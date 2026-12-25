@@ -30,6 +30,9 @@ STUB
 cat > "$TMP/OfflineMediaStubs.java" <<'STUB'
 package io.github.jackotom.hongguo.android;
 import java.io.*;import java.net.URI;import java.nio.file.Files;import java.util.function.Consumer;
+final class ProfileStorage {
+ static java.io.File cache(android.content.Context context,String relative){return new java.io.File(System.getProperty("java.io.tmpdir"),"hongguo-test-cache/"+relative);}
+}
 final class MainActivity extends android.content.Context {Consumer<String> callback;boolean isFinishing(){return false;}boolean isDestroyed(){return false;}void script(String value){callback.accept(value);}}
 final class HuangguoApi {
  static void attach(android.content.Context context){throw new AssertionError("Unexpected Huangguo request");}
