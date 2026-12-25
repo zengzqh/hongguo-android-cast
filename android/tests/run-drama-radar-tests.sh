@@ -15,6 +15,16 @@ public class Context {
     public Context getApplicationContext() { return this; }
 }
 STUB
+cat > "$TMP/ProfileStorage.java" <<'STUB'
+package io.github.jackotom.hongguo.android;
+final class ProfileStorage {
+    static java.io.File files(android.content.Context context,String relative) {
+        java.io.File base=context.getFilesDir();
+        if (base==null) base=new java.io.File(System.getProperty("java.io.tmpdir"));
+        return new java.io.File(base,relative);
+    }
+}
+STUB
 SOURCE="$ROOT/android/app/src/main/java/io/github/jackotom/hongguo/android"
 "$JAVA_HOME/bin/javac" --release 17 -encoding UTF-8 -cp "$JSON_JAR" -d "$TMP/classes" \
   "$TMP/android/os/Build.java" \

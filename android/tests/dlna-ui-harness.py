@@ -59,8 +59,11 @@ class DlnaCastService {interface Listener {void onSnapshot(DlnaSession.Snapshot 
 class BrowserCastService extends DlnaCastService {String url="http://192.168.1.2:1234/";String landingUrl(){return url;}interface Listener {void onSnapshot(DlnaSession.Snapshot s);}void removeListener(Listener l){calls.add("removeListener");}}
 interface SharedPreferences {int getInt(String key,int fallback);Editor edit();interface Editor {Editor putInt(String key,int value);void apply();}}
 class MemoryCastPreferences implements SharedPreferences {final java.util.Map<String,Integer> ints=new java.util.HashMap<>();public int getInt(String key,int fallback){Integer value=ints.get(key);return value==null?fallback:value;}public Editor edit(){return new Editor(){public Editor putInt(String key,int value){ints.put(key,value);return this;}public void apply(){}};}}
+final class ProfileStorage {
+ static SharedPreferences preferences(DlnaUiHarness context,String name,int mode){return context.getSharedPreferences(name,mode);}
+}
 class DlnaUiHarness {
- long lastProgressSavedAt;
+ long lastProgressSavedAt,currentPreparedAtMs;
  static final String CONNECTIVITY_SERVICE="connectivity",CLIPBOARD_SERVICE="clipboard";
  static final int MODE_PRIVATE=0;
  final MemoryCastPreferences castPreferences=new MemoryCastPreferences();
