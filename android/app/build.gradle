@@ -7,6 +7,12 @@ def releaseSigning = providers.gradleProperty('hongguoReleaseSigning').orElse('n
 if (!(releaseSigning in ['none', 'compatible', 'external'])) {
     throw new GradleException('Unknown hongguoReleaseSigning mode')
 }
+// Actions Debug builds pass false to omit the duplicate universal APK. Keep the
+// default enabled for existing local and release build scripts.
+def universalApkEnabled = providers.gradleProperty('hongguoUniversalApk').orElse('true').get()
+if (!(universalApkEnabled in ['true', 'false'])) {
+    throw new GradleException('Unknown hongguoUniversalApk mode')
+}
 def externalSigning = [:]
 if (releaseSigning == 'external') {
     [KEYSTORE: 'HONGGUO_RELEASE_KEYSTORE', STORE_PASSWORD: 'HONGGUO_RELEASE_STORE_PASSWORD', KEY_ALIAS: 'HONGGUO_RELEASE_KEY_ALIAS'].each { name, environmentName ->
@@ -62,12 +68,13 @@ android {
     packaging { jniLibs { keepDebugSymbols += '**/libhongguo_sdkx.so' } }
     // Per-ABI APKs: libVLC ships ~60MB of native libraries per architecture, so the software
     // decoder line ships one APK per ABI and the updater picks by the device's supported ABIs.
+    // The Actions Debug workflow disables the universal duplicate through the property above.
     splits {
         abi {
             enable true
             reset()
             include 'arm64-v8a', 'armeabi-v7a'
-            universalApk true
+            universalApk universalApkEnabled == 'true'
         }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }

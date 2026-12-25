@@ -74,8 +74,10 @@ jobs:
             tasks+=(":app:assemble${flavor^}Debug")
           done
 
-          gradle -p android "${tasks[@]}" --no-daemon --console=plain
-      - name: Collect APKs and checksums
+          # Deliver ABI-specific Debug APKs without the larger universal duplicate.
+          # The default remains enabled for local and release builds.
+          gradle -p android -PhongguoUniversalApk=false "${tasks[@]}" --no-daemon --console=plain
+      - name: Collect ABI-specific APKs and checksums
         shell: bash
         env:
           FLAVOR: ${{ inputs.flavor }}
@@ -91,26 +93,72 @@ jobs:
           shopt -s nullglob
           for flavor in "${flavors[@]}"; do
             output_dir="android/app/build/outputs/apk/$flavor/debug"
-            apks=("$output_dir"/*.apk)
-            if (( ${#apks[@]} == 0 )); then
-              echo "No APK was generated in $output_dir" >&2
+            universal=("$output_dir"/*-universal-debug.apk)
+            if (( ${#universal[@]} != 0 )); then
+              echo "Universal Debug APK was not disabled for $flavor" >&2
               exit 1
             fi
-            # Keep universal and per-ABI packages so the user can choose the
-            # right one for 64-bit and 32-bit devices.
-            cp "${apks[@]}" dist/android/
+            for abi in arm64-v8a armeabi-v7a; do
+              apks=("$output_dir"/*-"$abi"-debug.apk)
+              if (( ${#apks[@]} != 1 )); then
+                echo "Expected one $abi Debug APK in $output_dir, found ${#apks[@]}" >&2
+                exit 1
+              fi
+              destination="dist/android/$flavor-$abi"
+              mkdir -p "$destination"
+              cp "${apks[0]}" "$destination/"
+              (
+                cd "$destination"
+                sha256sum ./*.apk > SHA256SUMS.txt
+              )
+            done
           done
-
-          (
-            cd dist/android
-            sha256sum ./*.apk > SHA256SUMS.txt
-          )
-          ls -lh dist/android
-      - uses: actions/upload-artifact@v4
+          find dist/android -type f -printf '%p %s bytes\n' | sort
+      - name: Upload phone arm64 APK
+        if: inputs.flavor == 'all' || inputs.flavor == 'phone'
+        uses: actions/upload-artifact@v4
         with:
-          name: android-apk-${{ inputs.flavor }}
-          path: |
-            dist/android/*.apk
-            dist/android/SHA256SUMS.txt
+          name: android-apk-phone-arm64-v8a
+          path: dist/android/phone-arm64-v8a/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload phone 32-bit ARM APK
+        if: inputs.flavor == 'all' || inputs.flavor == 'phone'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-phone-armeabi-v7a
+          path: dist/android/phone-armeabi-v7a/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload TV arm64 APK
+        if: inputs.flavor == 'all' || inputs.flavor == 'tv'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-tv-arm64-v8a
+          path: dist/android/tv-arm64-v8a/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload TV 32-bit ARM APK
+        if: inputs.flavor == 'all' || inputs.flavor == 'tv'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-tv-armeabi-v7a
+          path: dist/android/tv-armeabi-v7a/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload native TV arm64 APK
+        if: inputs.flavor == 'all' || inputs.flavor == 'tvNative'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-tvNative-arm64-v8a
+          path: dist/android/tvNative-arm64-v8a/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload native TV 32-bit ARM APK
+        if: inputs.flavor == 'all' || inputs.flavor == 'tvNative'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-tvNative-armeabi-v7a
+          path: dist/android/tvNative-armeabi-v7a/*
           if-no-files-found: error
           retention-days: 14
