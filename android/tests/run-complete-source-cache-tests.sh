@@ -14,6 +14,7 @@ JAVA
 cat > "$TMP/Stubs.java" <<'JAVA'
 package io.github.jackotom.hongguo.android;
 import java.io.File;import java.nio.file.Files;import org.json.JSONObject;
+final class ProfileStorage {static File cache(android.content.Context context,String relative){return new File(context.getCacheDir(),relative);}}
 final class PlaybackSources {static void download(String u,File f,long m)throws Exception{Files.write(f.toPath(),new byte[]{2,3});}static void download(String u,File f,long m,String q)throws Exception{download(u,f,m);}}
 final class PlaybackPlaylist {static JSONObject owner(JSONObject fallback,JSONObject episode){return fallback;}}
 JAVA

@@ -19,6 +19,9 @@ JAVA
 cat > "$TMP/GuestBoundaryStubs.java" <<'JAVA'
 package io.github.jackotom.hongguo.android;
 import java.io.*;import java.net.*;import java.nio.file.*;import java.util.*;import org.json.*;
+final class ProfileStorage {
+    static File cache(android.content.Context context,String relative){return new File(context.getCacheDir(),relative);}
+}
 final class Fixture {static int appCalls;static final byte[] BYTES={1,2,3,4,5,6,7,8};interface Checked {void run()throws Exception;}}
 final class MainActivity extends android.content.Context {
     interface Callback {void call(String script)throws Exception;}
