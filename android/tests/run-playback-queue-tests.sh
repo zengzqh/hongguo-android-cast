@@ -9,6 +9,17 @@ if [[ ! -f "$JSON_JAR" ]]; then echo 'TEST_DEPENDENCY_MISSING set JSON_JAR to th
 SDK_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+cat > "$TMP/ProfileStorage.java" <<'JAVA'
+package io.github.jackotom.hongguo.android;
+final class ProfileStorage {
+    static android.content.SharedPreferences preferences(android.content.Context context,String name,int mode) {
+        return context.getSharedPreferences(name,mode);
+    }
+    static java.io.File externalFiles(android.content.Context context,String type) {
+        return context.getExternalFilesDir(type);
+    }
+}
+JAVA
 "$JAVA_HOME/bin/javac" -encoding UTF-8 -cp "$JSON_JAR:$SDK_JAR" -d "$TMP" \
-  "$ROOT/app/src/main/java/io/github/jackotom/hongguo/android/LegacyFiles.java" "$ROOT/app/src/main/java/io/github/jackotom/hongguo/android/LibraryStore.java" "$ROOT/tests/PlaybackQueueTest.java"
+  "$TMP/ProfileStorage.java" "$ROOT/app/src/main/java/io/github/jackotom/hongguo/android/LegacyFiles.java" "$ROOT/app/src/main/java/io/github/jackotom/hongguo/android/LibraryStore.java" "$ROOT/tests/PlaybackQueueTest.java"
 "$JAVA_HOME/bin/java" -cp "$TMP:$JSON_JAR:$SDK_JAR" io.github.jackotom.hongguo.android.PlaybackQueueTest
