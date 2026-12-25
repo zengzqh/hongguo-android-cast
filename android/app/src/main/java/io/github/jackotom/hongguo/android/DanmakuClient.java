@@ -31,7 +31,7 @@ final class DanmakuClient {
         Result(List<Item> items,String notice,boolean partial){this.items=Collections.unmodifiableList(new ArrayList<>(items));this.notice=notice;this.partial=partial;}
     }
     DanmakuClient(Context context) throws Exception {
-        SharedPreferences prefs=context.getApplicationContext().getSharedPreferences("official_danmaku_device_v1",Context.MODE_PRIVATE);
+        SharedPreferences prefs=ProfileStorage.preferences(context, "official_danmaku_device_v1",Context.MODE_PRIVATE);
         String d=prefs.getString("device",""),i=prefs.getString("install","");
         if(d.isEmpty()&&i.isEmpty()){d=newId();i=newId();if(!prefs.edit().putString("device",d).putString("install",i).commit())throw new IOException("弹幕设备配置保存未成功");}
         if(!validDevice(d)||!validDevice(i))throw new IOException("弹幕设备配置读取未成功");

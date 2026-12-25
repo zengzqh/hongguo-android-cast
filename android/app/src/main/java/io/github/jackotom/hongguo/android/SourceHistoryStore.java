@@ -15,7 +15,7 @@ final class SourceHistoryStore {
     private SourceHistoryStore() { }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return ProfileStorage.preferences(context, PREFS, Context.MODE_PRIVATE);
     }
 
     /** Parses `<sourceId>:<rawSeriesId>` into {sourceId, rawSeriesId} or null if invalid. */

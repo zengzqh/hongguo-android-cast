@@ -3102,9 +3102,9 @@ public final class PlayerActivity extends Activity {
             Toast.makeText(this, "投屏诊断已复制", Toast.LENGTH_LONG).show();
         } else Toast.makeText(this, "剪贴板尚未就绪，请重试", Toast.LENGTH_LONG).show();
     }
-    private int castMergeWindow() { return Math.max(1, getSharedPreferences("hongguo.cast", MODE_PRIVATE).getInt("mergeWindow", 1)); }
+    private int castMergeWindow() { return Math.max(1, ProfileStorage.preferences(this, "hongguo.cast", MODE_PRIVATE).getInt("mergeWindow", 1)); }
     private void setCastMergeWindow(int value) {
-        getSharedPreferences("hongguo.cast", MODE_PRIVATE).edit().putInt("mergeWindow", Math.max(1, value)).apply();
+        ProfileStorage.preferences(this, "hongguo.cast", MODE_PRIVATE).edit().putInt("mergeWindow", Math.max(1, value)).apply();
         Toast.makeText(this, "合并投屏已" + (value > 1 ? "设为每段 " + value + " 集；重新连接投屏后生效" : "关闭；重新连接投屏后生效"), Toast.LENGTH_LONG).show();
     }
     private void showMergeCastDialog() {

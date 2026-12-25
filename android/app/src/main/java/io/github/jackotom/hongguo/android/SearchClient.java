@@ -19,7 +19,7 @@ final class SearchClient {
     private static final ReentrantLock LOCK=new ReentrantLock();
     interface Transport { JSONObject request(String url,String method,Map<String,String> headers,byte[] body,long deadline)throws Exception; }
     static JSONObject search(Context context,JSONObject params)throws Exception {
-        return search(context.getSharedPreferences(PREFERENCES,Context.MODE_PRIVATE),params,AppTransport::searchRequest);
+        return search(ProfileStorage.preferences(context, PREFERENCES,Context.MODE_PRIVATE),params,AppTransport::searchRequest);
     }
     static JSONObject search(SharedPreferences preferences,JSONObject params,Transport transport)throws Exception {
         String keyword=text(params,"keyword",100,true),searchId=text(params,"searchId",512,false),passback=text(params,"passback",512,false);

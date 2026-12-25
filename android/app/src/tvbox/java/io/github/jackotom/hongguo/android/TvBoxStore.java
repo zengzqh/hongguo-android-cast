@@ -42,11 +42,13 @@ final class TvBoxStore {
         if (existing != null) return existing;
         synchronized (TvBoxStore.class) {
             if (instance == null) {
-                instance = new TvBoxStore(new File(context.getApplicationContext().getFilesDir(), "tvbox"));
+                instance = new TvBoxStore(ProfileStorage.files(context, "tvbox"));
             }
             return instance;
         }
     }
+
+    static synchronized void reset() { instance = null; }
 
     TvBoxStore(File rootDir) {
         this.rootDir = rootDir;
@@ -1149,6 +1151,7 @@ final class TvBoxStore {
         }
         String cleanUser = rawUser == null ? "" : rawUser.trim();
         String cleanPass = rawPass == null ? "" : rawPass;
+        if (clearPassword && !cleanPass.isEmpty()) throw new IOException("不能同时设置新密码和清除原密码");
         synchronized (lock) {
             JSONObject idx = readIndexLocked();
             JSONObject wd = idx.optJSONObject("webdav");

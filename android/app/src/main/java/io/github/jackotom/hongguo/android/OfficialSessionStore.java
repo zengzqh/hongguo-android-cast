@@ -11,7 +11,7 @@ final class OfficialSessionStore implements OfficialAccountFlow.Store {
     static final String NAME="hongguo_official_session_v1", KEY="encrypted_session";
     private final SharedPreferences prefs;
     private final Vault vault;
-    OfficialSessionStore(Context context){this(context.getSharedPreferences(NAME,Context.MODE_PRIVATE),new OfficialAccountVault());}
+    OfficialSessionStore(Context context){this(ProfileStorage.preferences(context, NAME,Context.MODE_PRIVATE),new OfficialAccountVault());}
     OfficialSessionStore(SharedPreferences prefs,Vault vault){this.prefs=prefs;this.vault=vault;}
     public synchronized JSONObject load()throws Exception {
         String encoded=prefs.getString(KEY,"");if(encoded.isEmpty())return null;if(encoded.length()>768*1024)throw new IOException("官方账号凭据过长");return new JSONObject(vault.open(encoded));

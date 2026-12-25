@@ -59,8 +59,8 @@ final class AppUpdater {
         int currentCode = 0; String currentName = BuildConfig.VERSION_NAME;
         try { PackageInfo installed = host.getPackageManager().getPackageInfo(host.getPackageName(), 0); currentCode = installed.versionCode; currentName = installed.versionName; } catch (PackageManager.NameNotFoundException ignored) { }
         installedCode = currentCode; installedName = currentName;
-        prefs = host.getSharedPreferences("hongguo_android_updates_v1", Context.MODE_PRIVATE);
-        directory = new File(host.getFilesDir(), "updates"); apk = new File(directory, "verified.apk"); partial = new File(directory, "download.part");
+        prefs = ProfileStorage.preferences(host, "hongguo_android_updates_v1", Context.MODE_PRIVATE);
+        directory = ProfileStorage.files(host, "updates"); apk = new File(directory, "verified.apk"); partial = new File(directory, "download.part");
     }
     private boolean pageAlive() { return page != null ? page.trusted() : !host.isFinishing() && !host.isDestroyed(); }
     private void pageScript(String source) { if (page != null) page.script(source); }

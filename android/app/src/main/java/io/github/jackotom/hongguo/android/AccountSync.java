@@ -9,6 +9,13 @@ import org.json.*;
 final class AccountSync {
     private static AccountSync instance;
     static synchronized AccountSync init(Context context){if(instance==null)try{instance=new AccountSync(context.getApplicationContext());}catch(Exception failure){throw new IllegalStateException("红果账号初始化未完成",failure);}return instance;}
+    static synchronized void reset(Context context) {
+        if (instance != null) instance.close();
+        instance = null;
+        LibraryStore.setHistoryFactory(null);
+        OfficialLibrary.resetAll();
+        init(context);
+    }
     static synchronized AccountSync get(){if(instance==null)throw new IllegalStateException("红果账号尚未初始化");return instance;}
     private final OfficialAccountFlow flow;
     private final OfficialLibrary library;

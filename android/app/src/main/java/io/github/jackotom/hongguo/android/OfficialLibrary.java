@@ -30,14 +30,15 @@ final class OfficialLibrary {
     private volatile Runnable onDirty;
 
     OfficialLibrary(Context context){
-        this(new FilePersistence(new File(context.getApplicationContext().getFilesDir(),"official-library-v1")),
+        this(new FilePersistence(ProfileStorage.files(context,"official-library-v1")),
             new GuestSource(){
-                public JSONArray rows()throws Exception{return new JSONArray(context.getApplicationContext().getSharedPreferences("hongguo_library_v1",Context.MODE_PRIVATE).getString("history","[]"));}
-                public JSONArray favorites()throws Exception{return new JSONArray(context.getApplicationContext().getSharedPreferences("hongguo_library_v1",Context.MODE_PRIVATE).getString("favorites","[]"));}
+                public JSONArray rows()throws Exception{return new JSONArray(ProfileStorage.preferences(context, "hongguo_library_v1",Context.MODE_PRIVATE).getString("history","[]"));}
+                public JSONArray favorites()throws Exception{return new JSONArray(ProfileStorage.preferences(context, "hongguo_library_v1",Context.MODE_PRIVATE).getString("favorites","[]"));}
             },System::currentTimeMillis);
     }
     OfficialLibrary(File directory,GuestSource guest,LongSupplier clock){this(new FilePersistence(directory),guest,clock);}
     OfficialLibrary(Persistence disk,GuestSource guest,LongSupplier clock){this.disk=disk;this.guest=guest;this.clock=clock;synchronized(INSTANCES){INSTANCES.add(this);}}
+    static void resetAll(){synchronized(INSTANCES){INSTANCES.clear();}}
     void setOnDirty(Runnable listener){onDirty=listener;}
     void select(String uid)throws Exception{
         if(uid==null||!uid.isEmpty()&&!validId(uid))throw new IOException("官方账号身份无效");

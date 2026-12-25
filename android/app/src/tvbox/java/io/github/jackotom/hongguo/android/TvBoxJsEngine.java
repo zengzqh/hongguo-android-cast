@@ -58,6 +58,11 @@ final class TvBoxJsEngine {
         this.store = TvBoxStore.shared(appContext);
     }
 
+    static synchronized void reset() {
+        if (instance != null) instance.clearAll();
+        instance = null;
+    }
+
     static TvBoxJsEngine shared(Context context) {
         TvBoxJsEngine existing = instance;
         if (existing != null) return existing;

@@ -1043,7 +1043,7 @@ final class TvBoxCastSource implements DlnaSession.Source {
     }
 
     private static File remuxCacheDir(Context context) throws IOException {
-        File dir = new File(context.getApplicationContext().getCacheDir(), "tvbox-cast-mp4");
+        File dir = ProfileStorage.cache(context, "tvbox-cast-mp4");
         if (LegacyFiles.isSymbolicLink(dir)) throw new IOException("TVBox 缓存目录无效");
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) throw new IOException("TVBox 缓存目录创建失败");
         return dir;

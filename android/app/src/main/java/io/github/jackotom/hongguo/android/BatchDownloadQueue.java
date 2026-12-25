@@ -36,6 +36,13 @@ final class BatchDownloadQueue {
         }
     }
 
+    static synchronized void reset() {
+        if (instance != null) {
+            instance.executor.shutdownNow();
+            instance = null;
+        }
+    }
+
     private final Context appContext;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "hongguo-batch-dl");
@@ -207,9 +214,9 @@ final class BatchDownloadQueue {
             cache.protect(sid, vid, index, plan.requestedQuality);
             try {
                 File prepared = cache.fetch(sid, vid, index, plan, plan.requestedQuality);
-                File directory = appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                File directory = ProfileStorage.externalFiles(appContext, Environment.DIRECTORY_DOWNLOADS);
                 if (directory == null || (!directory.isDirectory() && !directory.mkdirs()) || !directory.canWrite()) {
-                    directory = new File(appContext.getFilesDir(), "downloads");
+                    directory = ProfileStorage.files(appContext, "downloads");
                     if (!directory.isDirectory() && !directory.mkdirs()) {
                         throw new Exception("下载目录尚未准备");
                     }
@@ -218,8 +225,8 @@ final class BatchDownloadQueue {
                 LegacyFiles.copy(prepared, target, false);
                 String itemTitle = series.getString("title") + " · 第 " + index + " 集";
                 boolean internalOnly = !directory.getAbsolutePath().startsWith(
-                    appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) == null
-                        ? "\0" : appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath());
+                    ProfileStorage.externalFiles(appContext, Environment.DIRECTORY_DOWNLOADS) == null
+                        ? "\0" : ProfileStorage.externalFiles(appContext, Environment.DIRECTORY_DOWNLOADS).getAbsolutePath());
                 if (!internalOnly) {
                     try {
                         downloadId = downloads.addCompletedDownload(itemTitle, "红果 · 已准备的视频", false,

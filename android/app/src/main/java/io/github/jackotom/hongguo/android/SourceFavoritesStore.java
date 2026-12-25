@@ -15,7 +15,7 @@ final class SourceFavoritesStore {
     private SourceFavoritesStore() { }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return ProfileStorage.preferences(context, PREFS, Context.MODE_PRIVATE);
     }
 
     static synchronized JSONArray list(Context context) {

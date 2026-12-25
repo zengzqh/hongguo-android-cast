@@ -85,7 +85,7 @@ public final class MediaProvider extends ContentProvider {
                 new Thread(() -> { try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) { out.write(payload); } catch (IOException ignored) { } }, "MediaProvider-m3u").start();
                 return reader;
             }
-            File dir = new File(getContext().getCacheDir(), "playlists");
+            File dir = ProfileStorage.cache(getContext(), "playlists");
             File outFile = new File(dir, "series_" + uri.getQueryParameter("sid") + ".m3u");
             LegacyFiles.writeAllBytes(outFile, payload);
             return ParcelFileDescriptor.open(outFile, ParcelFileDescriptor.MODE_READ_ONLY);

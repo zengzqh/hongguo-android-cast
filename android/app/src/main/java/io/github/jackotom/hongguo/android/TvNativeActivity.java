@@ -87,6 +87,7 @@ public class TvNativeActivity extends Activity {
             catalogTheme = savedTheme != null && savedTheme.matches("cate_\\d{1,8}") ? savedTheme : "";
             libraryView = saved.getString("libraryView", "favorites");
         }
+        if (ProfileSession.isLocked()) mode = "settings";
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(TvUi.BACKGROUND);
@@ -224,6 +225,7 @@ public class TvNativeActivity extends Activity {
         worker.purge();
     }
     private void select(String nextMode, String nextCategory) {
+        if (ProfileSession.isLocked() && !"settings".equals(nextMode)) nextMode = "settings";
         boolean categoryChanged = !category.equals(nextCategory);
         invalidateLoad(); mode = nextMode; category = nextCategory; page = totalPages = 1; downloadError = false;
         feedOffset = 0; feedSession = "";
@@ -993,6 +995,11 @@ public class TvNativeActivity extends Activity {
                 Button openTvBox = settingRow("TVBox 订阅与点播", "打开 TVBox");
                 openTvBox.setOnClickListener(view -> TvPlay.launch(this, new Intent(this, TvBoxNativeActivity.class)));
             }
+            section("分用户使用");
+            JSONObject profileStatus = ProfileSession.status(this);
+            Button profiles = settingRow("当前用户", (profileStatus.optBoolean("locked", false) ? "已锁定 · " : "")
+                + profileStatus.optString("currentName", "默认用户"));
+            profiles.setOnClickListener(view -> showProfileManager());
             section("跨端同步与扫码伴侣");
             JSONObject dmrSt = TvCastReceiver.statusJson(this);
             boolean dmrOn = dmrSt.optBoolean("enabled", true);
@@ -1008,7 +1015,22 @@ public class TvNativeActivity extends Activity {
                 showSettings();
                 state(nowOn ? ("已开启投屏接收服务：" + nextSt.optString("deviceName", "红果原生 TV")) : "已关闭内置投屏接收服务", false, null);
             });
-            note("手机扫码可推送红果分享链接直开剧集、TVBox/IPTV 订阅、EPG、搜词或一键备份；WebDAV 支持自动双向增量同步。");
+            Button pairDevice = settingRow("手机与电视设备互联", dmrSt.optBoolean("paired", false)
+                ? ("已配对：" + dmrSt.optString("pairedDevice", "红果手机")) : "生成手机配对码");
+            pairDevice.setOnClickListener(view -> {
+                JSONObject paired = TvCastReceiver.startPairing(this);
+                String code = paired.optString("pairingCode", "");
+                String message = code.isEmpty() ? "配对码生成失败，请检查局域网后重试"
+                    : "在同一 Wi-Fi 的手机红果中打开「关于 → 手机与电视设备互联」，\n输入电视地址 " + paired.optString("ip", "") + ":" + paired.optInt("port", 49152)
+                    + "，并填写此六位配对码：\n\n" + code + "\n\n配对码 10 分钟有效。";
+                new AlertDialog.Builder(this).setTitle("手机与电视设备互联").setMessage(message)
+                    .setPositiveButton("已知", null)
+                    .setNegativeButton("清除已配对设备", (dialog, which) -> {
+                        TvCastReceiver.clearPairing(TvNativeActivity.this);
+                        showSettings();
+                    }).show();
+            });
+            note("手机扫码可推送红果分享链接直开剧集、TVBox/IPTV 订阅、EPG、WebDAV 配置、搜词或一键备份；WebDAV 支持自动双向增量同步。");
             Button lanCompanion = settingRow("局域网扫码伴侣", "开启扫码推送");
             lanCompanion.setOnClickListener(view -> TvSyncHelper.showLanCompanionDialog(this));
             Button webDavBtn = settingRow("WebDAV 跨端同步", "配置与同步");
@@ -1041,6 +1063,96 @@ public class TvNativeActivity extends Activity {
             refreshUpdateStatus();
         } catch (Exception error) { state(TvUi.message(error), false, () -> select("settings", category)); }
     }
+    private void showProfileManager() {
+        try {
+            JSONObject status = ProfileSession.status(this);
+            String title = (status.optBoolean("locked", false) ? "已锁定 · " : "") + status.optString("currentName", "默认用户");
+            String[] actions = {"创建用户", "切换 / 解锁", "修改当前密码", "锁定当前用户"};
+            new AlertDialog.Builder(this).setTitle("分用户使用 · " + title).setItems(actions, (dialog, which) -> {
+                if (which == 0) showCreateProfileDialog();
+                else if (which == 1) showProfileSelectDialog();
+                else if (which == 2) showProfilePasswordDialog();
+                else {
+                    try { ProfileSession.lock(TvNativeActivity.this); showSettings(); }
+                    catch (Exception error) { Toast.makeText(this, error.getMessage(), Toast.LENGTH_SHORT).show(); }
+                }
+            }).show();
+        } catch (Exception error) { Toast.makeText(this, error.getMessage(), Toast.LENGTH_SHORT).show(); }
+    }
+
+    private EditText profileInput(String hint, boolean password) {
+        EditText input = new EditText(this);
+        input.setHint(hint);
+        input.setSingleLine(true);
+        if (password) input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        return input;
+    }
+
+    private void showCreateProfileDialog() {
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
+        EditText name = profileInput("用户名称", false); EditText password = profileInput("密码（留空表示不设密码）", true);
+        box.addView(name); box.addView(password);
+        new AlertDialog.Builder(this).setTitle("创建独立用户").setView(box)
+            .setNegativeButton("取消", null).setPositiveButton("创建", (dialog, which) -> {
+                try {
+                    ProfileSession.createProfile(this, name.getText().toString(), password.getText().toString());
+                    showSettings();
+                } catch (Exception error) { Toast.makeText(this, error.getMessage(), Toast.LENGTH_SHORT).show(); }
+            }).show();
+    }
+
+    private void showProfileSelectDialog() {
+        try {
+            JSONObject status = ProfileSession.status(this);
+            JSONArray rows = status.optJSONArray("profiles");
+            if (rows == null || rows.length() == 0) return;
+            String[] labels = new String[rows.length()];
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                labels[i] = (row == null ? "用户" : row.optString("name", "用户")) + (row != null && row.optBoolean("current", false) ? "（当前）" : "");
+            }
+            new AlertDialog.Builder(this).setTitle("选择用户").setItems(labels, (dialog, which) -> {
+                JSONObject row = rows.optJSONObject(which);
+                if (row == null) return;
+                String id = row.optString("id", "");
+                try {
+                    if (row.optBoolean("current", false) && status.optBoolean("locked", false)) showProfileUnlockDialog(row);
+                    else {
+                        ProfileSession.selectProfile(this, id);
+                        if (ProfileSession.isLocked()) showProfileUnlockDialog(row);
+                        else showSettings();
+                    }
+                } catch (Exception error) { Toast.makeText(this, error.getMessage(), Toast.LENGTH_SHORT).show(); }
+            }).show();
+        } catch (Exception error) { Toast.makeText(this, error.getMessage(), Toast.LENGTH_SHORT).show(); }
+    }
+
+    private void showProfileUnlockDialog(JSONObject row) {
+        EditText password = profileInput("输入用户密码", true);
+        new AlertDialog.Builder(this).setTitle("解锁 " + row.optString("name", "用户")).setView(password)
+            .setNegativeButton("取消", null).setPositiveButton("解锁", (dialog, which) -> {
+                try {
+                    ProfileSession.unlock(this, row.optString("id", ""), password.getText().toString());
+                    showSettings();
+                } catch (Exception error) { Toast.makeText(this, error.getMessage(), Toast.LENGTH_SHORT).show(); }
+            }).show();
+    }
+
+    private void showProfilePasswordDialog() {
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
+        EditText oldPassword = profileInput("原密码（无密码可留空）", true);
+        EditText newPassword = profileInput("新密码（留空可移除密码）", true);
+        box.addView(oldPassword); box.addView(newPassword);
+        new AlertDialog.Builder(this).setTitle("修改当前用户密码").setView(box)
+            .setNegativeButton("取消", null).setPositiveButton("保存", (dialog, which) -> {
+                try {
+                    JSONObject status = ProfileSession.status(this);
+                    ProfileSession.setPassword(this, status.optString("currentId", ""), oldPassword.getText().toString(), newPassword.getText().toString());
+                    showSettings();
+                } catch (Exception error) { Toast.makeText(this, error.getMessage(), Toast.LENGTH_SHORT).show(); }
+            }).show();
+    }
+
     private void section(String title) {
         TextView heading = TvUi.heading(this, title, 19);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2); params.topMargin = dp(pagePanel.getChildCount() == 0 ? 0 : 16); params.bottomMargin = dp(6);
@@ -1275,6 +1387,10 @@ public class TvNativeActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume(); foreground = true; TvBoxHook.onActivityResumed(this); AccountSync.get().foreground();
+        if (ProfileSession.isLocked() && !"settings".equals(mode)) {
+            mode = "settings";
+            select("settings", category);
+        }
         rebuildNavigation();
         if (updates != null) { updates.resume(); refreshUpdateStatus(); }
         handler.removeCallbacks(heartbeat); handler.postDelayed(heartbeat, 1800);
@@ -1297,6 +1413,7 @@ public class TvNativeActivity extends Activity {
         if (updates != null) updates.pause(); AccountSync.get().flush(); super.onPause();
     }
     @Override public void onBackPressed() {
+        if (ProfileSession.isLocked()) { select("settings", category); showProfileManager(); return; }
         if (!mode.equals("catalog")) { select("catalog", category); focusNav("catalog"); return; }
         if (grid.hasFocus() || more.hasFocus()) { focusNav("catalog"); return; }
         super.onBackPressed();

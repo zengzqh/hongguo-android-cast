@@ -32,7 +32,7 @@ final class OfficialAccountVault implements OfficialSessionStore.Vault {
     OfficialAccountVault(){this(ALIAS,AAD);}
     /** Each credential kind owns its key alias and associated data, so slots never share a secret. */
     OfficialAccountVault(String alias, byte[] aad){if(alias==null||alias.isEmpty()||aad==null||aad.length==0)throw new IllegalArgumentException("凭据保险箱参数无效");this.alias=alias;this.aad=aad;}
-    static void init(Context context){if(context!=null)legacyKeyDir=new File(context.getApplicationContext().getFilesDir(),".vault");}
+    static void init(Context context){if(context!=null)legacyKeyDir=ProfileStorage.files(context,".vault");}
     static void initKeyDirectory(File dir){legacyKeyDir=dir;}
     private SecretKey key()throws Exception {
         if (Build.VERSION.SDK_INT < 23) throw new UnsupportedOperationException("AndroidKeyStore AES requires API 23+");

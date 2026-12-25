@@ -149,7 +149,7 @@ public final class DlnaCastService extends Service {
         private final Request request;private final PlaybackCache cache=PlaybackCache.get(DlnaCastService.this);private final LibraryStore store=new LibraryStore(DlnaCastService.this);
         private final PlaybackCache.QueueWindow window;
         private final DlnaPrefetch prefetch;
-        private final File mergedDirectory=new File(getCacheDir(),"hongguo-dlna-merged");
+        private final File mergedDirectory=ProfileStorage.cache(this,"hongguo-dlna-merged");
         /** Prepared window timing: maps a merged-file position back to a real queue position. */
         private volatile WindowMap pendingMap,activeMap;
         FileSource(Request request){

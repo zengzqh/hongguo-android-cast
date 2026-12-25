@@ -392,7 +392,7 @@ public final class TvBoxPlayerActivity extends Activity {
         store = TvBoxStore.shared(this);
         engine = TvBoxEngine.shared(this);
 
-        android.content.SharedPreferences prefs = getSharedPreferences(PREFS_FILE, MODE_PRIVATE);
+        android.content.SharedPreferences prefs = ProfileStorage.preferences(this, PREFS_FILE, MODE_PRIVATE);
         int savedSpeed = prefs.getInt("speedIndex", 2);
         speedIndex = (savedSpeed >= 0 && savedSpeed < SPEEDS.length) ? savedSpeed : 2;
         int savedRatio = prefs.getInt("ratioMode", 0);
@@ -1541,7 +1541,7 @@ public final class TvBoxPlayerActivity extends Activity {
 
     private void cycleSpeed() {
         speedIndex = (speedIndex + 1) % SPEEDS.length;
-        getSharedPreferences(PREFS_FILE, MODE_PRIVATE).edit().putInt("speedIndex", speedIndex).apply();
+        ProfileStorage.preferences(this, PREFS_FILE, MODE_PRIVATE).edit().putInt("speedIndex", speedIndex).apply();
         float spd = SPEEDS[speedIndex];
         speedBtn.setText(spd + "x");
         if (player != null) player.setPlaybackParameters(new PlaybackParameters(spd));
@@ -1551,7 +1551,7 @@ public final class TvBoxPlayerActivity extends Activity {
 
     private void cycleRatio() {
         ratioMode = (ratioMode + 1) % RATIO_LABELS.length;
-        getSharedPreferences(PREFS_FILE, MODE_PRIVATE).edit().putInt("ratioMode", ratioMode).apply();
+        ProfileStorage.preferences(this, PREFS_FILE, MODE_PRIVATE).edit().putInt("ratioMode", ratioMode).apply();
         ratioBtn.setText(RATIO_LABELS[ratioMode]);
         applyAspectRatio();
         showOsd("画面比例：" + RATIO_LABELS[ratioMode]);
@@ -1670,7 +1670,7 @@ public final class TvBoxPlayerActivity extends Activity {
         labels.add("字幕字号：" + SUBTITLE_SIZE_LABELS[subtitleSizeIndex] + "（点击切换为 " + SUBTITLE_SIZE_LABELS[nextSubIdx] + "）");
         actions.add(() -> {
             subtitleSizeIndex = nextSubIdx;
-            getSharedPreferences(PREFS_FILE, MODE_PRIVATE).edit().putInt("subtitleSizeIndex", subtitleSizeIndex).apply();
+            ProfileStorage.preferences(this, PREFS_FILE, MODE_PRIVATE).edit().putInt("subtitleSizeIndex", subtitleSizeIndex).apply();
             applySubtitleStyle();
             showOsd("字幕字号：" + SUBTITLE_SIZE_LABELS[subtitleSizeIndex]);
         });
@@ -1678,7 +1678,7 @@ public final class TvBoxPlayerActivity extends Activity {
         labels.add("字幕位置：" + SUBTITLE_POS_LABELS[subtitlePosIndex] + "（点击切换为 " + SUBTITLE_POS_LABELS[nextPosIdx] + "）");
         actions.add(() -> {
             subtitlePosIndex = nextPosIdx;
-            getSharedPreferences(PREFS_FILE, MODE_PRIVATE).edit().putInt("subtitlePosIndex", subtitlePosIndex).apply();
+            ProfileStorage.preferences(this, PREFS_FILE, MODE_PRIVATE).edit().putInt("subtitlePosIndex", subtitlePosIndex).apply();
             applySubtitleStyle();
             showOsd("字幕位置：" + SUBTITLE_POS_LABELS[subtitlePosIndex]);
         });
@@ -1754,7 +1754,7 @@ public final class TvBoxPlayerActivity extends Activity {
     private File writeShiftedLocalSubtitle() {
         if (localSubtitleRaw == null || localSubtitleRaw.isEmpty()) return null;
         try {
-            File dir = new File(getCacheDir(), "tvbox-sub");
+            File dir = ProfileStorage.cache(this, "tvbox-sub");
             if (!dir.exists()) dir.mkdirs();
             String ext = localSubtitleFormat == null || localSubtitleFormat.isEmpty() ? "srt" : localSubtitleFormat;
             File out = new File(dir, "local_sub_" + openGeneration + "_" + subtitleOffsetMs + "." + ext);
@@ -1901,7 +1901,7 @@ public final class TvBoxPlayerActivity extends Activity {
                     if (destroyed || gen != openGeneration) return;
                     if (!danmakuEnabled) {
                         danmakuEnabled = true;
-                        getSharedPreferences(PREFS_FILE, MODE_PRIVATE).edit().putBoolean("danmakuEnabled", true).apply();
+                        ProfileStorage.preferences(this, PREFS_FILE, MODE_PRIVATE).edit().putBoolean("danmakuEnabled", true).apply();
                     }
                     applyLoadedDanmaku(loaded, true);
                 });
@@ -1948,7 +1948,7 @@ public final class TvBoxPlayerActivity extends Activity {
         new AlertDialog.Builder(this)
             .setTitle("TVBox 弹幕设置")
             .setItems(opts, (d, which) -> {
-                android.content.SharedPreferences.Editor ed = getSharedPreferences(PREFS_FILE, MODE_PRIVATE).edit();
+                android.content.SharedPreferences.Editor ed = ProfileStorage.preferences(this, PREFS_FILE, MODE_PRIVATE).edit();
                 if (which == 0) {
                     danmakuEnabled = !danmakuEnabled;
                     ed.putBoolean("danmakuEnabled", danmakuEnabled).apply();

@@ -33,12 +33,12 @@ final class SourceRuntimeState {
     private final String source;
     SourceRuntimeState(Context context, String source) {
         Context app=context.getApplicationContext();
-        if (legacyKeyDir==null && app!=null) legacyKeyDir=new File(app.getFilesDir(),".vault");
-        preferences=(app==null?context:app).getSharedPreferences("android-source-state-v1",Context.MODE_PRIVATE);
+        if (legacyKeyDir==null && app!=null) legacyKeyDir=ProfileStorage.files(app,".vault");
+        preferences=ProfileStorage.preferences(app==null?context:app, "android-source-state-v1",Context.MODE_PRIVATE);
         this.source=source;
     }
     static void init(Context context) {
-        if (context!=null) legacyKeyDir=new File(context.getApplicationContext().getFilesDir(),".vault");
+        if (context!=null) legacyKeyDir=ProfileStorage.files(context,".vault");
     }
     private String location(String key) throws Exception {
         return SourceRuntimeSupport.hex(SourceRuntimeSupport.digest("SHA-256",(source+"\0"+key).getBytes(StandardCharsets.UTF_8)));

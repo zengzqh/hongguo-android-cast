@@ -32,7 +32,7 @@ final class MergeDownloads {
     /** Collects completed files of one series: deduped by episode index, sorted ascending. */
     static List<Source> collect(Context context, JSONArray rows, String seriesId) throws IOException {
         if (seriesId == null || !seriesId.matches("\\d{1,30}")) throw new IOException("剧集编号无效");
-        File directory = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        File directory = ProfileStorage.externalFiles(context, Environment.DIRECTORY_DOWNLOADS);
         Map<Integer, Source> byIndex = new HashMap<>();
         LinkedHashSet<String> problems = new LinkedHashSet<>();
         for (int at = 0; rows != null && at < rows.length(); at++) {

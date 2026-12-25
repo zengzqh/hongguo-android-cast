@@ -224,7 +224,7 @@ public final class IptvPlayerActivity extends Activity {
         PlayerFullscreen.prepareWindow(this);
 
         store = IptvStore.shared(this);
-        int savedRatio = getSharedPreferences(PREFS_FILE, MODE_PRIVATE).getInt("ratioMode", RATIO_FIT);
+        int savedRatio = ProfileStorage.preferences(this, PREFS_FILE, MODE_PRIVATE).getInt("ratioMode", RATIO_FIT);
         ratioMode = (savedRatio >= 0 && savedRatio < RATIO_LABELS.length) ? savedRatio : RATIO_FIT;
         sourceId = getIntent().getStringExtra("sourceId");
         String channelId = getIntent().getStringExtra("channelId");
@@ -1645,7 +1645,7 @@ public final class IptvPlayerActivity extends Activity {
 
     private void cycleAspectRatio() {
         ratioMode = (ratioMode + 1) % RATIO_LABELS.length;
-        getSharedPreferences(PREFS_FILE, MODE_PRIVATE).edit().putInt("ratioMode", ratioMode).apply();
+        ProfileStorage.preferences(this, PREFS_FILE, MODE_PRIVATE).edit().putInt("ratioMode", ratioMode).apply();
         applyAspectRatio();
         updateHudButtons();
         showGestureBadge("画面比例：" + RATIO_LABELS[ratioMode]);

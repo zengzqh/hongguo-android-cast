@@ -14,6 +14,7 @@ public final class HongguoApplication extends Application {
         if (BuildConfig.NATIVE_UI) {
             LegacyTlsCompat.install(this);
         }
+        ProfileSession.init(this);
         HardwareCodecGuard.init(this);
         OfficialAccountVault.init(this);
         TvBoxPanVault.init(this);
@@ -23,10 +24,10 @@ public final class HongguoApplication extends Application {
         AccountSync.init(this);
         // The registered playback identity survives process restarts on disk, like the
         // working TV clients' device store; a served identity keeps being served.
-        RegisteredPlaybackModel.identityStore(new java.io.File(getFilesDir(), "registered-identity.json"));
+        RegisteredPlaybackModel.identityStore(ProfileStorage.files(this, "registered-identity.json"));
         // Remote hot-switch for playback channel order, version profile and Medusa mode
         // (android/playback-runtime.json); loads cached policy synchronously and refreshes async.
-        PlaybackRuntimeConfig.install(new java.io.File(getFilesDir(), "playback-runtime-cache.json"));
+        PlaybackRuntimeConfig.install(ProfileStorage.files(this, "playback-runtime-cache.json"));
         // The official episode page previews only its accessible episodes since 2026-11-27; the
         // complete numeric list comes from the signed App detail on the same registered identity.
         SiteCatalog.completer(AppEpisodeList::load);
@@ -34,7 +35,7 @@ public final class HongguoApplication extends Application {
         // that cannot run it this is a no-op and playback keeps the signed-request ladder. A 32-bit
         // process reaches the arm64 adapter through the executable extracted into nativeLibraryDir.
         SdkDigestBridge.libraryDirectory(getApplicationInfo().nativeLibraryDir);
-        SdkPlaybackClient.install(new java.io.File(getFilesDir(), "sdk-playback"));
+        SdkPlaybackClient.install(ProfileStorage.files(this, "sdk-playback"));
         // Cast services and background downloads must resolve App episodes in pure Java without
         // routing through MainActivity's WebView, which Android pauses when switching apps.
         PlaybackSources.attachNative(RegisteredPlaybackLookup::resolve);

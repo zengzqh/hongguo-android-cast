@@ -159,6 +159,22 @@ public final class TvSyncHelper {
                 JSONObject st = store.savePanCredentials(new JSONObject().put(provider, value));
                 TvBoxBridge.notifyExternalStateUpdate(st, "已接收手机推送的网盘凭证（已加密保存）");
             }
+            @Override public void onPushWebDav(JSONObject config) throws Exception {
+                if (config == null) throw new IOException("WebDAV 配置不能为空");
+                String password = config.optString("password", "");
+                boolean clearPassword = config.optBoolean("clearPassword", false);
+                if (clearPassword && !password.isEmpty()) throw new IOException("不能同时设置新密码和清除原密码");
+                String url = config.optString("url", "").trim();
+                if (url.isEmpty()) throw new IOException("请填写 WebDAV 备份地址");
+                Boolean autoSync = config.has("autoSync") ? Boolean.valueOf(config.optBoolean("autoSync", false)) : null;
+                String mediaUrl = config.has("mediaUrl") ? config.optString("mediaUrl", "") : null;
+                Boolean mountMedia = config.has("mountMedia") ? Boolean.valueOf(config.optBoolean("mountMedia", true)) : null;
+                JSONObject state = store.saveWebDavConfig(url, config.optString("username", ""), password,
+                    clearPassword, autoSync, mediaUrl, mountMedia, false);
+                engine.resetRuntimes();
+                TvBoxBridge.notifyExternalStateUpdate(state, "已接收并加密保存手机推送的 WebDAV 配置");
+                if (Boolean.TRUE.equals(autoSync)) WebDavAutoSync.triggerOnStartup(app);
+            }
             @androidx.media3.common.util.UnstableApi
             @Override public void onPushPlayUrl(String title, String url) throws Exception {
                 JSONObject payload = new JSONObject()
@@ -237,7 +253,12 @@ public final class TvSyncHelper {
     static synchronized void stopLanServer() {
         if (lanServer != null) {
             lanServer.stop();
+            lanServer = null;
         }
+    }
+
+    static synchronized void resetLanServer() {
+        stopLanServer();
     }
 
     static JSONObject buildFullBackup(Context context) throws Exception {
@@ -353,7 +374,7 @@ public final class TvSyncHelper {
                     box.addView(urlTv, ulp);
 
                     TextView tip = TvUi.text(activity,
-                        "同一 Wi-Fi 下用手机微信/浏览器扫码，即可直接推送：\n• TVBox 订阅源 / 网盘 Cookie / 视频直链 / 实时弹幕\n• IPTV 直播订阅 / EPG 节目单\n• 手机打字直搜（红果短剧或 TVBox）与一键配置备份还原",
+                        "同一 Wi-Fi 下用手机微信/浏览器扫码，即可直接推送：\n• TVBox 订阅源 / 网盘 Cookie / WebDAV 备份信息 / 视频直链 / 实时弹幕\n• IPTV 直播订阅 / EPG 节目单\n• 手机打字直搜（红果短剧或 TVBox）与一键配置备份还原",
                         13, TvUi.MUTED);
                     LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
                     tlp.topMargin = TvUi.dp(activity, 8);
