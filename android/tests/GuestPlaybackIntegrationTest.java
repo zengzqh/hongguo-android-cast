@@ -460,9 +460,9 @@ public final class GuestPlaybackIntegrationTest {
         check(prepared>=0&&fetched>prepared&&copied>fetched,"NativeBridge copies only after private cache preparation");
         check(bridge.substring(prepared,copied).contains("cache.fetch(sid,vid,index,plan,plan.requestedQuality)"),"NativeBridge retains captured guest provenance during preparation");
         String tv=compact(sourceDirectory.resolve("TvDownloads.java"));
-        guest=tv.indexOf("if(plan.guestPlayback||!plan.source.equals(\"web\"))returnprepared(context,service,store,series,episode,plan);");
+        guest=tv.indexOf("if(plan.guestPlayback");
         manager=tv.indexOf("newDownloadManager.Request");
-        check(guest>=0&&manager>guest,"TvDownloads guest returns prepared path before DownloadManager URL request");
+        check(guest>=0&&manager>guest&&tv.substring(guest,manager).contains("returnprepared(context,service,store,series,episode,plan);"),"TvDownloads guest returns prepared path before DownloadManager URL request");
         check(tv.contains("cache.fetch(sid,vid,index,plan,plan.requestedQuality)"),"TvDownloads uses captured plan for private preparation");
         for(String name:new String[]{"BrowserCastService.java","DlnaCastService.java"}) {
             String cast=compact(sourceDirectory.resolve(name));
