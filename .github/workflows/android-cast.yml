@@ -26,6 +26,8 @@ on:
       - '.github/workflows/android-cast.yml'
 permissions:
   contents: read
+  # Temporary diagnostics for the current PR; removed after compiler errors are fixed.
+  pull-requests: write
 jobs:
   android-cast:
     runs-on: ubuntu-24.04
@@ -52,9 +54,20 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Compile all Android flavors (phone, tv, tvNative) against SDK 35
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           node scripts/build-android-source-modules.cjs
-          gradle -p android :app:compilePhoneDebugJavaWithJavac :app:compileTvDebugJavaWithJavac :app:compileTvNativeDebugJavaWithJavac --no-daemon --console=plain
+          set +e
+          gradle -p android :app:compilePhoneDebugJavaWithJavac :app:compileTvDebugJavaWithJavac :app:compileTvNativeDebugJavaWithJavac --no-daemon --console=plain > /tmp/hongguo-gradle.log 2>&1
+          status=$?
+          set -e
+          cat /tmp/hongguo-gradle.log
+          if [[ $status -ne 0 ]]; then
+            tail -c 60000 /tmp/hongguo-gradle.log > /tmp/hongguo-gradle-tail.log
+            gh pr comment 1 --repo "$GITHUB_REPOSITORY" --body-file /tmp/hongguo-gradle-tail.log || true
+            exit "$status"
+          fi
       - name: Verify all locked Android source modules
         run: |
           node --test scripts/check-android-source-bundle.test.cjs

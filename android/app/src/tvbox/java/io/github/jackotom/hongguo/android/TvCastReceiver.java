@@ -1030,12 +1030,20 @@ final class TvCastReceiver {
     static synchronized JSONObject startPairing(Context context) {
         if (context == null) return new JSONObject().put("ok", false).put("error", "设备上下文不可用");
         Context app = context.getApplicationContext();
+        if (BuildConfig.IS_TV) {
+            if (!isEnabled(app)) setEnabled(app, true);
+            ensureStartedIfTv(app);
+        }
+        JSONObject status = statusJson(app);
+        if (BuildConfig.IS_TV && !status.optBoolean("running", false)) {
+            return new JSONObject().put("ok", false).put("error", "电视接收服务尚未就绪，请检查 Wi-Fi 后重试");
+        }
         String code = String.format(Locale.ROOT, "%06d", PAIR_RANDOM.nextInt(1_000_000));
         pairingPrefs(app).edit()
             .putString("pairing_code", code)
             .putLong("pairing_code_at", System.currentTimeMillis())
             .apply();
-        return statusJson(app).put("ok", true).put("pairingCode", code);
+        return status.put("ok", true).put("pairingCode", code);
     }
 
     static synchronized JSONObject clearPairing(Context context) {
