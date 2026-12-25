@@ -28,7 +28,7 @@ Android SDK 路径使用本机 `local.properties` 或 `ANDROID_HOME`。构建出
 - `tvNative`：无 WebView 原生 TV Debug APK；
 - `all`：同时构建三种版本。
 
-工作流会安装 Node 22、Java 17、Android SDK 35、NDK 和 CMake，生成前端与来源模块后调用 Gradle。构建完成后，在该次 Actions 运行的 **Artifacts** 中下载 `android-apk-<flavor>`；归档同时包含 universal、`arm64-v8a` 和 `armeabi-v7a` 安装包及 `SHA256SUMS.txt`，保留 14 天。此入口只构建 Debug 包，不需要配置签名 Secret，也不会创建正式 Release；正式发行仍请使用本机兼容证书或外部签名流程。
+工作流会安装 Node 22、Java 17、Android SDK 35、NDK 和 CMake，生成前端与来源模块后调用 Gradle。Actions Debug 构建会关闭重复的 universal 包，只生成并单独上传 `arm64-v8a` 和 `armeabi-v7a` 安装包；每个 APK 都有独立的 `android-apk-<flavor>-<abi>` artifact 和 `SHA256SUMS.txt`，保留 14 天。请选择与设备架构匹配的包，64 位设备通常使用 `arm64-v8a`，32 位设备使用 `armeabi-v7a`。本地及 Release 构建的默认 universal 行为不变。此入口只构建 Debug 包，不需要配置签名 Secret，也不会创建正式 Release；正式发行仍请使用本机兼容证书或外部签名流程。
 
 ### WebDAV 扫码、分用户与设备互联
 
