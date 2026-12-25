@@ -28,6 +28,7 @@ permissions:
   contents: read
   # Temporary diagnostics for the current PR; removed after compiler errors are fixed.
   pull-requests: write
+  issues: write
 jobs:
   android-cast:
     runs-on: ubuntu-24.04
@@ -53,9 +54,8 @@ jobs:
       - name: Install source asset build dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Compile all Android flavors (phone, tv, tvNative) against SDK 35
+        id: compile
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           node scripts/build-android-source-modules.cjs
           set +e
@@ -63,11 +63,20 @@ jobs:
           status=$?
           set -e
           cat /tmp/hongguo-gradle.log
-          if [[ $status -ne 0 ]]; then
-            tail -c 60000 /tmp/hongguo-gradle.log > /tmp/hongguo-gradle-tail.log
-            gh pr comment 1 --repo "$GITHUB_REPOSITORY" --body-file /tmp/hongguo-gradle-tail.log || true
-            exit "$status"
-          fi
+          exit "$status"
+      - name: Attach compiler log to the current PR (temporary)
+        if: failure() && steps.compile.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const log = fs.readFileSync('/tmp/hongguo-gradle.log', 'utf8').slice(-60000);
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 1,
+              body: '```text\\n' + log + '\\n```'
+            });
       - name: Verify all locked Android source modules
         run: |
           node --test scripts/check-android-source-bundle.test.cjs
