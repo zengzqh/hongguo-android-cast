@@ -161,13 +161,9 @@ final class PeerDirectCast {
         }
     }
 
-    static JSONObject pairingStatus(Context context) {
-        try {
-            JSONArray devices = pairedDevices(context);
-            return new JSONObject().put("paired", devices.length() > 0).put("devices", devices);
-        } catch (Exception ignored) {
-            return new JSONObject().put("paired", false).put("devices", new JSONArray());
-        }
+    static JSONObject pairingStatus(Context context) throws Exception {
+        JSONArray devices = pairedDevices(context);
+        return new JSONObject().put("paired", devices.length() > 0).put("devices", devices);
     }
 
     static void unpairDevice(Context context, String udn) {
