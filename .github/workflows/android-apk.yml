@@ -39,12 +39,8 @@ jobs:
       # platform and build tools instead of relying on a developer's SDK.
       - uses: android-actions/setup-android@v4
         with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
-            ndk;28.2.13676358
-            cmake;3.22.1
+          # setup-android splits this input on spaces, not newlines.
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 ndk;28.2.13676358 cmake;3.22.1'
       - name: Install source asset build dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Generate Android UI and source modules
