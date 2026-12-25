@@ -1027,7 +1027,7 @@ final class TvCastReceiver {
     }
 
     /** Starts a short-lived pairing challenge. The code is shown by the TV UI, never broadcast. */
-    static synchronized JSONObject startPairing(Context context) {
+    static synchronized JSONObject startPairing(Context context) throws Exception {
         if (context == null) return new JSONObject().put("ok", false).put("error", "设备上下文不可用");
         Context app = context.getApplicationContext();
         if (BuildConfig.IS_TV) {

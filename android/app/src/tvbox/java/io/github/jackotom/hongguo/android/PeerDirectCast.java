@@ -126,26 +126,30 @@ final class PeerDirectCast {
     }
 
     private static void rememberPairing(Context context, PeerTarget original, PeerTarget paired, String token) {
-        SharedPreferences prefs = pairPrefs(context);
-        String identity = pairIdentity(paired);
-        String originalIdentity = pairIdentity(original);
-        prefs.edit().putString(pairTokenKey(identity), token).apply();
-        if (!originalIdentity.equals(identity)) prefs.edit().putString(pairTokenKey(originalIdentity), token).apply();
-        JSONArray rows = pairedDevices(context);
-        JSONArray next = new JSONArray();
-        for (int i = 0; i < rows.length(); i++) {
-            JSONObject row = rows.optJSONObject(i);
-            if (row == null || identity.equals(row.optString("udn", "")) || originalIdentity.equals(row.optString("udn", ""))) continue;
-            next.put(row);
+        try {
+            SharedPreferences prefs = pairPrefs(context);
+            String identity = pairIdentity(paired);
+            String originalIdentity = pairIdentity(original);
+            prefs.edit().putString(pairTokenKey(identity), token).apply();
+            if (!originalIdentity.equals(identity)) prefs.edit().putString(pairTokenKey(originalIdentity), token).apply();
+            JSONArray rows = pairedDevices(context);
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                if (row == null || identity.equals(row.optString("udn", "")) || originalIdentity.equals(row.optString("udn", ""))) continue;
+                next.put(row);
+            }
+            next.put(new JSONObject()
+                .put("udn", identity)
+                .put("name", paired.name)
+                .put("host", paired.host)
+                .put("port", paired.port)
+                .put("tokenKey", pairTokenKey(identity))
+                .put("pairedAt", System.currentTimeMillis()));
+            prefs.edit().putString("paired_devices", next.toString()).apply();
+        } catch (Exception ignored) {
+            // The bearer token is already stored; a malformed old device list must not block pairing.
         }
-        next.put(new JSONObject()
-            .put("udn", identity)
-            .put("name", paired.name)
-            .put("host", paired.host)
-            .put("port", paired.port)
-            .put("tokenKey", pairTokenKey(identity))
-            .put("pairedAt", System.currentTimeMillis()));
-        prefs.edit().putString("paired_devices", next.toString()).apply();
     }
 
     static JSONArray pairedDevices(Context context) {
@@ -158,20 +162,29 @@ final class PeerDirectCast {
     }
 
     static JSONObject pairingStatus(Context context) {
-        return new JSONObject().put("paired", pairedDevices(context).length() > 0).put("devices", pairedDevices(context));
+        try {
+            JSONArray devices = pairedDevices(context);
+            return new JSONObject().put("paired", devices.length() > 0).put("devices", devices);
+        } catch (Exception ignored) {
+            return new JSONObject().put("paired", false).put("devices", new JSONArray());
+        }
     }
 
     static void unpairDevice(Context context, String udn) {
         if (context == null || udn == null || udn.isEmpty()) return;
-        SharedPreferences prefs = pairPrefs(context);
-        JSONArray rows = pairedDevices(context), next = new JSONArray();
-        for (int i = 0; i < rows.length(); i++) {
-            JSONObject row = rows.optJSONObject(i);
-            if (row == null) continue;
-            if (udn.equals(row.optString("udn", ""))) prefs.edit().remove(row.optString("tokenKey", "")).apply();
-            else next.put(row);
+        try {
+            SharedPreferences prefs = pairPrefs(context);
+            JSONArray rows = pairedDevices(context), next = new JSONArray();
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                if (row == null) continue;
+                if (udn.equals(row.optString("udn", ""))) prefs.edit().remove(row.optString("tokenKey", "")).apply();
+                else next.put(row);
+            }
+            prefs.edit().putString("paired_devices", next.toString()).apply();
+        } catch (Exception ignored) {
+            // Keep the device list usable even if an old entry is malformed.
         }
-        prefs.edit().putString("paired_devices", next.toString()).apply();
     }
 
     /** Exchanges a short-lived TV pairing code for a bearer token used only by Hongguo direct cast. */

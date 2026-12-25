@@ -1018,17 +1018,21 @@ public class TvNativeActivity extends Activity {
             Button pairDevice = settingRow("手机与电视设备互联", dmrSt.optBoolean("paired", false)
                 ? ("已配对：" + dmrSt.optString("pairedDevice", "红果手机")) : "生成手机配对码");
             pairDevice.setOnClickListener(view -> {
-                JSONObject paired = TvCastReceiver.startPairing(this);
-                String code = paired.optString("pairingCode", "");
-                String message = code.isEmpty() ? "配对码生成失败，请检查局域网后重试"
-                    : "在同一 Wi-Fi 的手机红果中打开「关于 → 手机与电视设备互联」，\n输入电视地址 " + paired.optString("ip", "") + ":" + paired.optInt("port", 49152)
-                    + "，并填写此六位配对码：\n\n" + code + "\n\n配对码 10 分钟有效。";
-                new AlertDialog.Builder(this).setTitle("手机与电视设备互联").setMessage(message)
-                    .setPositiveButton("已知", null)
-                    .setNegativeButton("清除已配对设备", (dialog, which) -> {
-                        TvCastReceiver.clearPairing(TvNativeActivity.this);
-                        showSettings();
-                    }).show();
+                try {
+                    JSONObject paired = TvCastReceiver.startPairing(this);
+                    String code = paired.optString("pairingCode", "");
+                    String message = code.isEmpty() ? "配对码生成失败，请检查局域网后重试"
+                        : "在同一 Wi-Fi 的手机红果中打开「关于 → 手机与电视设备互联」，\n输入电视地址 " + paired.optString("ip", "") + ":" + paired.optInt("port", 49152)
+                        + "，并填写此六位配对码：\n\n" + code + "\n\n配对码 10 分钟有效。";
+                    new AlertDialog.Builder(this).setTitle("手机与电视设备互联").setMessage(message)
+                        .setPositiveButton("已知", null)
+                        .setNegativeButton("清除已配对设备", (dialog, which) -> {
+                            TvCastReceiver.clearPairing(TvNativeActivity.this);
+                            showSettings();
+                        }).show();
+                } catch (Exception error) {
+                    Toast.makeText(this, error.getMessage(), Toast.LENGTH_SHORT).show();
+                }
             });
             note("手机扫码可推送红果分享链接直开剧集、TVBox/IPTV 订阅、EPG、WebDAV 配置、搜词或一键备份；WebDAV 支持自动双向增量同步。");
             Button lanCompanion = settingRow("局域网扫码伴侣", "开启扫码推送");
