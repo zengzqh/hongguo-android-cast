@@ -167,15 +167,43 @@ jobs:
           path: /tmp/hongguo-regressions.log
           retention-days: 3
       - name: Build phone debug APK
+        id: apk
         run: |
-          node scripts/check-android-signer-offsets.cjs
-          node scripts/check-android-source-budget.cjs
-          node scripts/check-app-source-entitlement.cjs
-          npm run build:android:ui
-          node --test scripts/check-android-mac-source.test.mjs scripts/check-android-registered-model.test.mjs
-          npm run check:android
-          npm run check:android:playback
-          gradle -p android :app:assemblePhoneDebug --no-daemon --console=plain
+          set +e
+          ( set -e
+            node scripts/check-android-signer-offsets.cjs
+            node scripts/check-android-source-budget.cjs
+            node scripts/check-app-source-entitlement.cjs
+            npm run build:android:ui
+            node --test scripts/check-android-mac-source.test.mjs scripts/check-android-registered-model.test.mjs
+            npm run check:android
+            npm run check:android:playback
+            gradle -p android :app:assemblePhoneDebug --no-daemon --console=plain
+          ) > /tmp/hongguo-apk.log 2>&1
+          status=$?
+          set -e
+          cat /tmp/hongguo-apk.log
+          exit "$status"
+      - name: Attach APK build log to the current PR (temporary)
+        if: failure() && steps.apk.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const log = fs.readFileSync('/tmp/hongguo-apk.log', 'utf8').slice(-60000);
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 1,
+              body: '```text\\n' + log + '\\n```'
+            });
+      - name: Upload APK build diagnostics (temporary)
+        if: always() && steps.apk.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-build-diagnostics
+          path: /tmp/hongguo-apk.log
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         with:
           name: android-cast-phone-debug
