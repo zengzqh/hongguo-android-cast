@@ -26,9 +26,6 @@ on:
       - '.github/workflows/android-cast.yml'
 permissions:
   contents: read
-  # Temporary diagnostics for the current PR; removed after compiler errors are fixed.
-  pull-requests: write
-  issues: write
 jobs:
   android-cast:
     runs-on: ubuntu-24.04
@@ -54,29 +51,10 @@ jobs:
       - name: Install source asset build dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Compile all Android flavors (phone, tv, tvNative) against SDK 35
-        id: compile
         shell: bash
         run: |
           node scripts/build-android-source-modules.cjs
-          set +e
-          gradle -p android :app:compilePhoneDebugJavaWithJavac :app:compileTvDebugJavaWithJavac :app:compileTvNativeDebugJavaWithJavac --no-daemon --console=plain > /tmp/hongguo-gradle.log 2>&1
-          status=$?
-          set -e
-          cat /tmp/hongguo-gradle.log
-          exit "$status"
-      - name: Attach compiler log to the current PR (temporary)
-        if: failure() && steps.compile.outcome == 'failure'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const log = fs.readFileSync('/tmp/hongguo-gradle.log', 'utf8').slice(-60000);
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: 1,
-              body: '```text\\n' + log + '\\n```'
-            });
+          gradle -p android :app:compilePhoneDebugJavaWithJavac :app:compileTvDebugJavaWithJavac :app:compileTvNativeDebugJavaWithJavac --no-daemon --console=plain
       - name: Verify all locked Android source modules
         run: |
           node --test scripts/check-android-source-bundle.test.cjs
@@ -84,126 +62,57 @@ jobs:
       - name: Prepare existing Android JSON test dependency
         run: mvn -q dependency:get -Dartifact=com.vaadin.external.google:android-json:0.0.20131108.vaadin1
       - name: Run existing network, service-source and cache regressions
-        id: regressions
         run: |
-          tests=(
-            'bash android/tests/run-announcement-request-tests.sh'
-            'bash android/tests/run-tab-playback-signer-tests.sh'
-            'bash android/tests/run-account-signer-tests.sh'
-            'bash android/tests/run-registered-playback-model-tests.sh'
-            'node scripts/check-android-model-cancel-ownership.test.mjs'
-            'bash android/tests/run-playback-native-recovery-tests.sh'
-            'bash android/tests/run-official-transport-timeout-tests.sh'
-            'bash android/tests/run-guest-playback-resolver-tests.sh'
-            'bash android/tests/run-guest-playback-integration-tests.sh'
-            'bash android/tests/run-public-playback-verifier-tests.sh'
-            'bash android/tests/run-episode-resolver-tests.sh'
-            'bash android/tests/run-app-media-source-tests.sh'
-            'bash android/tests/run-initial-playback-tests.sh'
-            'bash android/tests/run-native-media-contract-tests.sh'
-            'bash android/tests/run-network-guard-tests.sh'
-            'bash android/tests/run-source-playback-sessions-tests.sh'
-            'bash android/tests/run-network-guard-race-tests.sh'
-            'bash android/tests/run-cast-playlist-source-tests.sh'
-            'bash android/tests/run-dlna-merged-source-tests.sh'
-            'bash android/tests/run-browser-cast-session-tests.sh'
-            'bash android/tests/run-dlna-prefetch-tests.sh'
-            'bash android/tests/run-cast-cache-window-tests.sh'
-            'bash android/tests/run-official-web-passport-tests.sh'
-            'bash android/tests/run-official-account-flow-tests.sh'
-            'bash android/tests/run-iptv-tests.sh'
-            'bash android/tests/run-iptv-player-hud-tests.sh'
-            'bash android/tests/run-tvbox-core-tests.sh'
-            'bash android/tests/run-background-audio-tests.sh'
-            'bash android/tests/run-source-cast-tests.sh'
-            'bash android/tests/run-drama-radar-tests.sh'
-            'bash android/tests/run-playback-progress-tests.sh'
-            'bash android/tests/run-player-hud-tests.sh'
-            'bash android/tests/run-update-policy-tests.sh'
-            'bash android/tests/run-legacy-compat-tests.sh'
-            'bash android/tests/run-dlna-ui-tests.sh'
-            'bash android/tests/run-browser-cast-ui-tests.sh'
-            'bash android/tests/run-p2-features-tests.sh'
-            'bash android/tests/run-p3-features-tests.sh'
-            'node --test scripts/check-android-search-suggestions.test.mjs'
-            'node scripts/check-android-browser-receiver.mjs'
-          )
-          : > /tmp/hongguo-regressions.log
-          failed=0
-          for test in "${tests[@]}"; do
-            printf '\\n=== %s ===\\n' "$test" >> /tmp/hongguo-regressions.log
-            set +e
-            ( eval "$test" ) > /tmp/hongguo-one-test.log 2>&1
-            status=$?
-            set -e
-            if [[ $status -ne 0 ]]; then
-              cat /tmp/hongguo-one-test.log >> /tmp/hongguo-regressions.log
-              printf '=== FAILED (%s): %s ===\\n' "$status" "$test" >> /tmp/hongguo-regressions.log
-              failed=1
-            else
-              printf '=== PASSED: %s ===\\n' "$test" >> /tmp/hongguo-regressions.log
-            fi
-          done
-          cat /tmp/hongguo-regressions.log
-          exit "$failed"
-      - name: Attach regression log to the current PR (temporary)
-        if: failure() && steps.regressions.outcome == 'failure'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const log = fs.readFileSync('/tmp/hongguo-regressions.log', 'utf8').slice(-60000);
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: 1,
-              body: '```text\\n' + log + '\\n```'
-            });
-      - name: Upload regression diagnostics (temporary)
-        if: always() && steps.regressions.outcome == 'failure'
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-regression-diagnostics
-          path: /tmp/hongguo-regressions.log
-          retention-days: 3
+          bash android/tests/run-announcement-request-tests.sh
+          bash android/tests/run-tab-playback-signer-tests.sh
+          bash android/tests/run-account-signer-tests.sh
+          bash android/tests/run-registered-playback-model-tests.sh
+          node scripts/check-android-model-cancel-ownership.test.mjs
+          bash android/tests/run-playback-native-recovery-tests.sh
+          bash android/tests/run-official-transport-timeout-tests.sh
+          bash android/tests/run-guest-playback-resolver-tests.sh
+          bash android/tests/run-guest-playback-integration-tests.sh
+          bash android/tests/run-public-playback-verifier-tests.sh
+          bash android/tests/run-episode-resolver-tests.sh
+          bash android/tests/run-app-media-source-tests.sh
+          bash android/tests/run-initial-playback-tests.sh
+          bash android/tests/run-native-media-contract-tests.sh
+          bash android/tests/run-network-guard-tests.sh
+          bash android/tests/run-source-playback-sessions-tests.sh
+          bash android/tests/run-network-guard-race-tests.sh
+          bash android/tests/run-cast-playlist-source-tests.sh
+          bash android/tests/run-dlna-merged-source-tests.sh
+          bash android/tests/run-browser-cast-session-tests.sh
+          bash android/tests/run-dlna-prefetch-tests.sh
+          bash android/tests/run-cast-cache-window-tests.sh
+          bash android/tests/run-official-web-passport-tests.sh
+          bash android/tests/run-official-account-flow-tests.sh
+          bash android/tests/run-iptv-tests.sh
+          bash android/tests/run-iptv-player-hud-tests.sh
+          bash android/tests/run-tvbox-core-tests.sh
+          bash android/tests/run-background-audio-tests.sh
+          bash android/tests/run-source-cast-tests.sh
+          bash android/tests/run-drama-radar-tests.sh
+          bash android/tests/run-playback-progress-tests.sh
+          bash android/tests/run-player-hud-tests.sh
+          bash android/tests/run-update-policy-tests.sh
+          bash android/tests/run-legacy-compat-tests.sh
+          bash android/tests/run-dlna-ui-tests.sh
+          bash android/tests/run-browser-cast-ui-tests.sh
+          bash android/tests/run-p2-features-tests.sh
+          bash android/tests/run-p3-features-tests.sh
+          node --test scripts/check-android-search-suggestions.test.mjs
+          node scripts/check-android-browser-receiver.mjs
       - name: Build phone debug APK
-        id: apk
         run: |
-          set +e
-          ( set -e
-            node scripts/check-android-signer-offsets.cjs
-            node scripts/check-android-source-budget.cjs
-            node scripts/check-app-source-entitlement.cjs
-            npm run build:android:ui
-            node --test scripts/check-android-mac-source.test.mjs scripts/check-android-registered-model.test.mjs
-            npm run check:android
-            npm run check:android:playback
-            gradle -p android :app:assemblePhoneDebug --no-daemon --console=plain
-          ) > /tmp/hongguo-apk.log 2>&1
-          status=$?
-          set -e
-          cat /tmp/hongguo-apk.log
-          exit "$status"
-      - name: Attach APK build log to the current PR (temporary)
-        if: failure() && steps.apk.outcome == 'failure'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const log = fs.readFileSync('/tmp/hongguo-apk.log', 'utf8').slice(-60000);
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: 1,
-              body: '```text\\n' + log + '\\n```'
-            });
-      - name: Upload APK build diagnostics (temporary)
-        if: always() && steps.apk.outcome == 'failure'
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-apk-build-diagnostics
-          path: /tmp/hongguo-apk.log
-          retention-days: 3
+          node scripts/check-android-signer-offsets.cjs
+          node scripts/check-android-source-budget.cjs
+          node scripts/check-app-source-entitlement.cjs
+          npm run build:android:ui
+          node --test scripts/check-android-mac-source.test.mjs scripts/check-android-registered-model.test.mjs
+          npm run check:android
+          npm run check:android:playback
+          gradle -p android :app:assemblePhoneDebug --no-daemon --console=plain
       - uses: actions/upload-artifact@v4
         with:
           name: android-cast-phone-debug
