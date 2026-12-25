@@ -160,7 +160,7 @@ jobs:
               body: '```text\\n' + log + '\\n```'
             });
       - name: Upload regression diagnostics (temporary)
-        if: steps.regressions.outcome == 'failure'
+        if: always() && steps.regressions.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
           name: android-regression-diagnostics

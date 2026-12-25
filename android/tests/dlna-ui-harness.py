@@ -41,7 +41,7 @@ import org.json.*;import java.util.*;import java.util.concurrent.*;
 final class BuildConfig {static boolean IS_TV=false;static final String VERSION_NAME="fixture";}
 final class Build {static final class VERSION {static final int SDK_INT=35;}}
 final class SourceHistoryStore{static void record(Object ctx,JSONObject s,JSONObject e,long p,long d,boolean flush){}}
-final class SoftDecoder{static boolean isPlaying(Object l){return false;}static void setPlaying(Object l,boolean p){}static long position(Object l){return 0;}static long duration(Object l){return 0;}static void seekTo(Object l,long ms){}static void flushProgress(Object l){}}
+final class SoftDecoder{static boolean isPlaying(Object l){return false;}static void setPlaying(Object l,boolean p){}static long position(Object l){return 0;}static long duration(Object l){return 0;}static void seekTo(Object l,long ms){}static void flushProgress(Object l){}static void stop(Object l){}}
 class TextView {String text="";boolean enabled;void setText(String s){text=s;}String getText(){return text;}void setEnabled(boolean b){enabled=b;}void setContentDescription(String s){}}
 class Button extends TextView {}
 class SeekBar extends TextView {int max,progress;void setMax(int n){max=n;}void setProgress(int n){progress=n;}}
@@ -82,7 +82,7 @@ class DlnaUiHarness {
  DlnaUiHarness()throws Exception {series=new JSONObject().put("seriesId","123").put("title","MOCK剧");for(int i=1;i<=4;i++)queue.add(new JSONObject().put("vid","v"+i).put("index",i));episode=queue.get(0);queueSeries=series;video.playing=true;}
  void showPlayerDialog(AlertDialog d){dialog=d;}void searchCastDevices(){searches++;}
  String castBackgroundButtonLabel(){return "后台保活：关闭省电限制";}void openCastBackgroundSettings(){}
- boolean isFinishing(){return false;}void cancelQualitySwitch(){cancelled++;}void cancelPlaybackWatchdogs(){}void discardPendingMedia(){discards++;}void releaseCurrent(){released++;}void showControls(){}void updateControlsState(){}void updateButtons(){renderCastControls();}void cancelCastDiscovery(){}void unbindService(Object c){unbinds++;}
+ boolean isFinishing(){return false;}void cancelQualitySwitch(){cancelled++;}void cancelPrewarm(){}void retireOldVideo(){}void clearQueuedSoftNext(){}boolean advanceQueuedSoftNext(int position){return false;}boolean promotePrewarm(int position){return false;}void cancelPlaybackWatchdogs(){}void discardPendingMedia(){discards++;}void releaseCurrent(){released++;}void showControls(){}void updateControlsState(){}void updateButtons(){renderCastControls();}void cancelCastDiscovery(){}void unbindService(Object c){unbinds++;}
  int audioOnlyPosition(){return lastGoodPosition;}long audioOnlyDuration(){return lastKnownDuration;}boolean syncListenNotification(boolean b){return true;}void stopListenMode(boolean u){listenMode=false;}void toggleAudioOnlyPlayback(){}void seekAudioOnly(long ms){}
  void loadAtInternal(int n,String u,int p,boolean paused,boolean recovering,boolean failedWeb){loads++;loadedAt=n;loadedPosition=p;}
  METHODS

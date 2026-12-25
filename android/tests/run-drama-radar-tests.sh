@@ -29,6 +29,7 @@ SOURCE="$ROOT/android/app/src/main/java/io/github/jackotom/hongguo/android"
 "$JAVA_HOME/bin/javac" --release 17 -encoding UTF-8 -cp "$JSON_JAR" -d "$TMP/classes" \
   "$TMP/android/os/Build.java" \
   "$TMP/android/content/Context.java" \
+  "$TMP/ProfileStorage.java" \
   "$SOURCE/UpdatePolicy.java" \
   "$SOURCE/DramaRadarClient.java" \
   "$SOURCE/DramaRadarRequests.java" \
