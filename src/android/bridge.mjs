@@ -11,7 +11,7 @@ const METHODS = new Set([
   'resetPlaybackIdentity',
   'sourceService',
   'showKeyboard', 'hideKeyboard', 'promptTextInput',
-  'getTvCastReceiver', 'setTvCastReceiver',
+  'getTvCastReceiver', 'setTvCastReceiver', 'startTvPairing', 'clearTvPairing', 'pairWithTv', 'getDeviceLinks', 'unpairDevice', 'getProfiles', 'createProfile', 'selectProfile', 'unlockProfile', 'lockProfile', 'setProfilePassword',
 ]);
 const pending = new Map();
 let sequence = 0;

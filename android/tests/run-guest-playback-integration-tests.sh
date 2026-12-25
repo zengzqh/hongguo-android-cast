@@ -19,13 +19,16 @@ JAVA
 cat > "$TMP/GuestBoundaryStubs.java" <<'JAVA'
 package io.github.jackotom.hongguo.android;
 import java.io.*;import java.net.*;import java.nio.file.*;import java.util.*;import org.json.*;
+final class ProfileStorage {
+    static File cache(android.content.Context context,String relative){return new File(context.getCacheDir(),relative);}
+}
 final class Fixture {static int appCalls;static final byte[] BYTES={1,2,3,4,5,6,7,8};interface Checked {void run()throws Exception;}}
 final class MainActivity extends android.content.Context {
     interface Callback {void call(String script)throws Exception;}
     Callback callback;MainActivity(){super(null);}boolean isFinishing(){return false;}boolean isDestroyed(){return false;}
     void script(String script)throws Exception{if(callback==null)throw new AssertionError("unexpected bridge request");callback.call(script);}
 }
-final class EpisodeResolver {
+final class EpisodeResolver { static final class ResolverException extends java.io.IOException { final String code; ResolverException(String code,String message){super(message);this.code=code;} }
     static class GuestFailure extends IOException {GuestFailure(String message){super(message);}}
     static final class GuestCodecFailure extends GuestFailure {GuestCodecFailure(String message){super(message);}}
     static final class GuestPublicUnavailable extends GuestFailure {GuestPublicUnavailable(String message){super(message);}}

@@ -24,7 +24,7 @@ final class PlayerOptions {
     private PlayerOptions() { }
     private static SharedPreferences preferences(Context context) {
         Context app = context.getApplicationContext();
-        return (app == null ? context : app).getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        return ProfileStorage.preferences(app == null ? context : app, FILE, Context.MODE_PRIVATE);
     }
     /** auto: system player first, fall back to Media3 / libVLC on decode errors;
      *  hw: never engage fallback decoder; sw: direct software decode (tvNative);

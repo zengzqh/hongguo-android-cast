@@ -13,7 +13,7 @@ final class OfficialWebSessionStore implements OfficialWebAccount.Store {
     private static final byte[] AAD="hongguo:official-web:session:v1".getBytes(StandardCharsets.UTF_8);
     private final SharedPreferences prefs;
     private final OfficialAccountVault vault;
-    OfficialWebSessionStore(Context context){this(context.getSharedPreferences(NAME,Context.MODE_PRIVATE),new OfficialAccountVault(ALIAS,AAD));}
+    OfficialWebSessionStore(Context context){this(ProfileStorage.preferences(context, NAME,Context.MODE_PRIVATE),new OfficialAccountVault(ALIAS,AAD));}
     OfficialWebSessionStore(SharedPreferences prefs,OfficialAccountVault vault){this.prefs=prefs;this.vault=vault;}
     public synchronized JSONObject load()throws Exception {
         String encoded=prefs.getString(KEY,"");if(encoded.isEmpty())return null;

@@ -43,7 +43,7 @@ final class TvBoxPanVault {
 
     static void init(Context context) {
         if (context != null) {
-            legacyKeyDir = new File(context.getApplicationContext().getFilesDir(), ".vault");
+            legacyKeyDir = ProfileStorage.files(context, ".vault");
         }
     }
 

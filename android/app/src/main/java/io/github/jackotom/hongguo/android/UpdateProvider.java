@@ -13,9 +13,9 @@ public final class UpdateProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
     private File file(Uri uri) throws FileNotFoundException {
         if (getContext() == null || !"content".equals(uri.getScheme()) || !(getContext().getPackageName() + ".updates").equals(uri.getAuthority()) || !"/apk".equals(uri.getPath()) || uri.getQuery() != null || uri.getFragment() != null) throw new FileNotFoundException("更新文件地址无效");
-        File value = new File(getContext().getFilesDir(), "updates/verified.apk");
+        File value = ProfileStorage.files(getContext(), "updates/verified.apk");
         if (!value.isFile()) throw new FileNotFoundException("更新包已清理，请重新下载");
-        try { File root = new File(getContext().getFilesDir(), "updates").getCanonicalFile(); if (!value.getCanonicalFile().equals(new File(root, "verified.apk"))) throw new FileNotFoundException("更新文件位置无效"); } catch (IOException invalid) { throw new FileNotFoundException("更新文件位置无效"); }
+        try { File root = ProfileStorage.files(getContext(), "updates").getCanonicalFile(); if (!value.getCanonicalFile().equals(new File(root, "verified.apk"))) throw new FileNotFoundException("更新文件位置无效"); } catch (IOException invalid) { throw new FileNotFoundException("更新文件位置无效"); }
         return value;
     }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {

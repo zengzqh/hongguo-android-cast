@@ -6,7 +6,7 @@
 - `tv`：横屏、Leanback 启动入口、遥控器导航，包名后缀 `.tv`，可与手机版共存。
 - `tvNative`：无 WebView 的独立原生 TV 版（面向系统 WebView 过旧的设备），包名后缀 `.tvnative`、独立版本线 0.1.x（本轮 0.1.31 / code32）、原生界面 + Java 取源，与上两者共存。本机数据与下载不跨包自动迁移；支持自己的自动更新渠道。详见根目录 README 的「下载与安装」与 `ANDROID.md`。
 
-手机／TV WebView 支持 Android 8.0 / API26 起；tvNative 支持 Android 6.0 / API23 起。编译 / target API35；Java17；AGP8.7.2。共享取源使用 OkHttp；tvNative 内置 libVLC 软件解码，核心库调用使用 desugaring。发行使用既有兼容证书签署 non-debuggable release；debug 包不走稳定更新渠道。
+手机／TV WebView 支持 Android 8.0 / API26 起，不降低此要求；tvNative 的实际 `minSdk` 为 21（Android 5.0+），Android 6.0 也可使用该包。编译 / target API35；Java17；AGP8.7.2。共享取源使用 OkHttp；tvNative 内置 libVLC 软件解码，核心库调用使用 desugaring。发行使用既有兼容证书签署 non-debuggable release；debug 包不走稳定更新渠道。
 
 ## 构建
 
@@ -18,6 +18,25 @@ JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" gradle :
 ```
 
 Android SDK 路径使用本机 `local.properties` 或 `ANDROID_HOME`。构建出的 APK 位于 `app/build/outputs/apk/phone/debug/` 与 `app/build/outputs/apk/tv/debug/`。
+
+### GitHub Actions 手动打包
+
+在 GitHub 仓库打开 **Actions → Android APK builder → Run workflow**，选择要构建的版本：
+
+- `phone`：手机 Debug APK；
+- `tv`：TV WebView Debug APK；
+- `tvNative`：无 WebView 原生 TV Debug APK；
+- `all`：同时构建三种版本。
+
+工作流会安装 Node 22、Java 17、Android SDK 35、NDK 和 CMake，生成前端与来源模块后调用 Gradle。构建完成后，在该次 Actions 运行的 **Artifacts** 中下载 `android-apk-<flavor>`；归档同时包含 universal、`arm64-v8a` 和 `armeabi-v7a` 安装包及 `SHA256SUMS.txt`，保留 14 天。此入口只构建 Debug 包，不需要配置签名 Secret，也不会创建正式 Release；正式发行仍请使用本机兼容证书或外部签名流程。
+
+### WebDAV 扫码、分用户与设备互联
+
+- 在 TV/当前设备的「局域网扫码伴侣」中打开二维码页面，手机可填写并上传 WebDAV 备份地址、用户名、应用密码、影视目录和自动同步选项；密码仅保存在设备的加密凭证存储中，不写入二维码或导出备份。
+- 「关于 → 分用户使用」可创建最多 8 个本地用户、设置/移除密码、切换和锁定。默认用户继续使用原有数据路径；其他用户使用独立 preferences/files/cache/download 命名空间，锁定时普通接口和扫码写入会被拒绝。
+- 「手机与电视设备互联」在电视端生成 10 分钟有效的六位配对码，手机填写电视 IP/端口和配对码即可连接。直投请求携带一次性配对令牌，电视端只保存令牌的 SHA-256 哈希；已有 DLNA 接收能力保留。
+
+这些功能仍需在目标机型上做实际编译、扫码、备份还原和配对验证；Actions artifact 是 Debug 构建产物，不是正式签名发行版。
 
 ## 本地桥
 

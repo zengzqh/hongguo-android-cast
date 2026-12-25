@@ -143,6 +143,13 @@ final class CastPlaylistSourceTest {
     }
 }
 
+final class ProfileStorage {
+    static File cache(Context context,String relative){return new File(context.getCacheDir(),relative);}
+    static File files(Context context,String relative){return new File(context.getCacheDir(),relative);}
+    static File externalFiles(Context context,String type){File directory=context.getExternalFilesDir(type);return directory==null?new File(context.getCacheDir(),type):directory;}
+    static android.content.SharedPreferences preferences(Context context,String name,int mode){return context.getSharedPreferences(name,mode);}
+}
+
 class CastPlaylistContext extends Context {
     final File root;final Map<String,Prefs> stores=new HashMap<>();CastPlaylistContext(File root){this.root=root;}
     public File getCacheDir(){return new File(root,"cache");}

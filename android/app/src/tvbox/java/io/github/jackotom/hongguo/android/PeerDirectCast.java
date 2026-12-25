@@ -16,12 +16,14 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -44,6 +46,7 @@ import org.json.JSONObject;
 final class PeerDirectCast {
     static final String INFO_PATH = "/hongguo-peer/info";
     static final String CAST_PATH = "/hongguo-peer/cast";
+    static final String PAIR_PATH = "/hongguo-peer/pair";
     static final int PEER_UDP_PORT = 49151;
     static final int DEFAULT_HTTP_PORT = 49152;
     static final int[] PEER_HTTP_PORTS = {49152, 49153, 49154, 49155};
@@ -62,14 +65,24 @@ final class PeerDirectCast {
         final String udn;
         final String version;
         final Set<String> capabilities;
+        String pairToken;
 
         PeerTarget(String host, int port, String name, String udn, String version, Set<String> capabilities) {
+            this(host, port, name, udn, version, capabilities, "");
+        }
+
+        PeerTarget(String host, int port, String name, String udn, String version, Set<String> capabilities, String pairToken) {
             this.host = host;
             this.port = port;
             this.name = name == null || name.isEmpty() ? "红果 TV" : name;
             this.udn = udn == null ? "" : udn;
             this.version = version == null ? "" : version;
             this.capabilities = capabilities == null ? Collections.emptySet() : Collections.unmodifiableSet(capabilities);
+            this.pairToken = pairToken == null ? "" : pairToken;
+        }
+
+        PeerTarget withPairToken(String token) {
+            return new PeerTarget(host, port, name, udn, version, capabilities, token);
         }
 
         boolean supports(String capability) {
@@ -82,6 +95,116 @@ final class PeerDirectCast {
     }
 
     private PeerDirectCast() {}
+
+    private static String pairIdentity(PeerTarget target) {
+        if (target == null) return "";
+        return !target.udn.isEmpty() ? target.udn : target.host + ":" + target.port;
+    }
+
+    private static String pairTokenKey(String identity) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(identity.getBytes(StandardCharsets.UTF_8));
+            StringBuilder out = new StringBuilder(digest.length * 2);
+            for (byte b : digest) out.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+            return "pair_token_" + out;
+        } catch (Exception impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    private static SharedPreferences pairPrefs(Context context) {
+        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    /** Restores a previously paired token when a TV is rediscovered after a DHCP address change. */
+    static void attachPairToken(Context context, PeerTarget target) {
+        if (context == null || target == null || target.pairToken != null && !target.pairToken.isEmpty()) return;
+        SharedPreferences prefs = pairPrefs(context);
+        String token = prefs.getString(pairTokenKey(pairIdentity(target)), "");
+        if (token.isEmpty() && !target.udn.isEmpty()) token = prefs.getString(pairTokenKey(target.host + ":" + target.port), "");
+        if (!token.isEmpty()) target.pairToken = token;
+    }
+
+    private static void rememberPairing(Context context, PeerTarget original, PeerTarget paired, String token) {
+        try {
+            SharedPreferences prefs = pairPrefs(context);
+            String identity = pairIdentity(paired);
+            String originalIdentity = pairIdentity(original);
+            prefs.edit().putString(pairTokenKey(identity), token).apply();
+            if (!originalIdentity.equals(identity)) prefs.edit().putString(pairTokenKey(originalIdentity), token).apply();
+            JSONArray rows = pairedDevices(context);
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                if (row == null || identity.equals(row.optString("udn", "")) || originalIdentity.equals(row.optString("udn", ""))) continue;
+                next.put(row);
+            }
+            next.put(new JSONObject()
+                .put("udn", identity)
+                .put("name", paired.name)
+                .put("host", paired.host)
+                .put("port", paired.port)
+                .put("tokenKey", pairTokenKey(identity))
+                .put("pairedAt", System.currentTimeMillis()));
+            prefs.edit().putString("paired_devices", next.toString()).apply();
+        } catch (Exception ignored) {
+            // The bearer token is already stored; a malformed old device list must not block pairing.
+        }
+    }
+
+    static JSONArray pairedDevices(Context context) {
+        if (context == null) return new JSONArray();
+        try {
+            return new JSONArray(pairPrefs(context).getString("paired_devices", "[]"));
+        } catch (Exception invalid) {
+            return new JSONArray();
+        }
+    }
+
+    static JSONObject pairingStatus(Context context) throws Exception {
+        JSONArray devices = pairedDevices(context);
+        return new JSONObject().put("paired", devices.length() > 0).put("devices", devices);
+    }
+
+    static void unpairDevice(Context context, String udn) {
+        if (context == null || udn == null || udn.isEmpty()) return;
+        try {
+            SharedPreferences prefs = pairPrefs(context);
+            JSONArray rows = pairedDevices(context), next = new JSONArray();
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                if (row == null) continue;
+                if (udn.equals(row.optString("udn", ""))) prefs.edit().remove(row.optString("tokenKey", "")).apply();
+                else next.put(row);
+            }
+            prefs.edit().putString("paired_devices", next.toString()).apply();
+        } catch (Exception ignored) {
+            // Keep the device list usable even if an old entry is malformed.
+        }
+    }
+
+    /** Exchanges a short-lived TV pairing code for a bearer token used only by Hongguo direct cast. */
+    static JSONObject pairWithTv(Context context, PeerTarget target, String code, String deviceName) throws Exception {
+        if (context == null || target == null) throw new IOException("电视地址无效");
+        String cleanCode = code == null ? "" : code.trim();
+        if (!cleanCode.matches("[0-9]{6}")) throw new IOException("配对码必须是六位数字");
+        String cleanName = deviceName == null ? "" : deviceName.trim();
+        if (cleanName.length() > 80) cleanName = cleanName.substring(0, 80);
+        validatePeerEndpoint(target.host, target.port, false);
+        JSONObject payload = new JSONObject().put("code", cleanCode).put("deviceName", cleanName);
+        JSONObject response = exchangeJson(target.host, target.port, "POST", PAIR_PATH,
+            payload.toString().getBytes(StandardCharsets.UTF_8), CAST_TIMEOUT_MS, false);
+        if (!response.optBoolean("ok", false)) throw new IOException(response.optString("error", "电视拒绝了配对请求"));
+        String token = response.optString("token", "");
+        if (!token.matches("[A-Za-z0-9_-]{32,128}")) throw new IOException("电视返回的配对令牌无效");
+        String udn = response.optString("udn", target.udn);
+        PeerTarget paired = new PeerTarget(target.host, target.port, response.optString("name", target.name), udn,
+            target.version, target.capabilities, token);
+        target.pairToken = token;
+        rememberPairing(context, target, paired, token);
+        rememberLastPeer(context, paired);
+        return new JSONObject().put("ok", true).put("paired", true).put("name", paired.name).put("udn", udn);
+    }
 
     static PeerTarget probeFromDlnaDevice(DlnaDevice device, boolean allowLoopbackForTest) {
         return probeFromDlnaDevice(null, device, allowLoopbackForTest);
@@ -103,6 +226,7 @@ final class PeerDirectCast {
             if (port != dlnaPort && !canConnectTcp(device.host, port, 350)) continue;
             PeerTarget found = probeHostPort(device.host, port, allowLoopbackForTest);
             if (found != null) {
+                attachPairToken(context, found);
                 rememberLastPeer(context, found);
                 return found;
             }
@@ -122,6 +246,7 @@ final class PeerDirectCast {
         final Set<String> seenKeys = Collections.synchronizedSet(new HashSet<>());
         final Consumer<PeerTarget> emit = peer -> {
             if (peer == null || isCancelled.getAsBoolean()) return;
+            attachPairToken(context, peer);
             if (requiredCap != null && !requiredCap.isEmpty() && !peer.supports(requiredCap)) return;
             rememberLastPeer(context, peer);
             if (seenKeys.add(peer.dedupKey())) {
@@ -372,6 +497,7 @@ final class PeerDirectCast {
             .put("speed", speed > 0 ? speed : 1.0)
             .put("autoplay", autoplay)
             .put("danmaku", danmaku);
+        if (!target.pairToken.isEmpty()) payload.put("pairToken", target.pairToken);
         return postCast(target, payload, allowLoopbackForTest);
     }
 
@@ -437,6 +563,7 @@ final class PeerDirectCast {
 
     private static JSONObject postCast(PeerTarget target, JSONObject payload, boolean allowLoopbackForTest) throws Exception {
         validatePeerEndpoint(target.host, target.port, allowLoopbackForTest);
+        if (!target.pairToken.isEmpty()) payload.put("pairToken", target.pairToken);
         byte[] body = payload.toString().getBytes(StandardCharsets.UTF_8);
         JSONObject res = exchangeJson(target.host, target.port, "POST", CAST_PATH, body, CAST_TIMEOUT_MS, allowLoopbackForTest);
         if (!res.optBoolean("ok", false)) {

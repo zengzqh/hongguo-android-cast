@@ -22,11 +22,11 @@ final class TvDownloads {
     /** App-private internal fallback directory when external sdcardfs denies writes (Android 6.0)
      *  or when an Android 4.x TV box has no writable external storage mounted. */
     static File internalDownloadsDir(Context context) {
-        return new File(context.getFilesDir(), "downloads");
+        return ProfileStorage.files(context, "downloads");
     }
     static File downloadDirectory(Context context, JSONObject row) {
         if (row != null && "internal".equals(row.optString("storage"))) return internalDownloadsDir(context);
-        return context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        return ProfileStorage.externalFiles(context, Environment.DIRECTORY_DOWNLOADS);
     }
     static File preparedFile(Context context, JSONObject row) {
         return LibraryStore.preparedFile(downloadDirectory(context, row), row);
@@ -34,7 +34,7 @@ final class TvDownloads {
     /** Probes actual writeability so Android 6.0 sdcardfs EACCES is caught before copying large MP4s. */
     static boolean isExternalDownloadsWritable(Context context) {
         try {
-            File dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            File dir = ProfileStorage.externalFiles(context, Environment.DIRECTORY_DOWNLOADS);
             if (dir == null || LegacyFiles.isSymbolicLink(dir)) return false;
             if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) return false;
             File probe = new File(dir, ".write_probe_" + UUID.randomUUID());
@@ -111,7 +111,7 @@ final class TvDownloads {
             File ready = cache.fetch(sid, vid, index, plan, plan.requestedQuality);
             if (Thread.currentThread().isInterrupted()) throw new java.io.InterruptedIOException("下载准备已取消");
             String filename = sid + "_" + index + "_" + UUID.randomUUID() + ".mp4";
-            File externalDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            File externalDir = ProfileStorage.externalFiles(context, Environment.DIRECTORY_DOWNLOADS);
             boolean savedExternal = false;
             if (externalDir != null && !LegacyFiles.isSymbolicLink(externalDir)) {
                 try {
@@ -263,7 +263,7 @@ final class TvDownloads {
         int index = cursor.getColumnIndex(column); return index < 0 || cursor.isNull(index) ? "" : cursor.getString(index);
     }
     private static File recover(Context context, LibraryStore store, JSONObject row, Cursor cursor) throws Exception {
-        File directory = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        File directory = ProfileStorage.externalFiles(context, Environment.DIRECTORY_DOWNLOADS);
         File owned = LibraryStore.recoverPreparedFile(directory, row, text(cursor, DownloadManager.COLUMN_LOCAL_URI), cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)), text(cursor, DownloadManager.COLUMN_DESCRIPTION));
         if (owned != null) store.bindPreparedDownload(row.getLong("id"), directory, owned);
         return owned;

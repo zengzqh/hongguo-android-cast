@@ -31,7 +31,7 @@ final class LibraryStore {
     private final SharedPreferences preferences;
     private final HistoryAccess accountHistory;
     LibraryStore(Context context) {
-        preferences = context.getSharedPreferences("hongguo_library_v1", Context.MODE_PRIVATE);
+        preferences = ProfileStorage.preferences(context, "hongguo_library_v1", Context.MODE_PRIVATE);
         HistoryFactory factory=historyFactory;accountHistory=factory==null?null:factory.open();
     }
     private JSONArray historyRows() throws JSONException { return accountHistory==null?read("history"):accountHistory.rows(); }
@@ -167,7 +167,7 @@ final class LibraryStore {
     /** Synchronous disk barrier for application replacement; call only off the UI thread. */
     static void checkpoint(Context context) throws IOException {
         synchronized (LibraryStore.class) {
-            SharedPreferences prefs = context.getSharedPreferences("hongguo_library_v1", Context.MODE_PRIVATE);
+            SharedPreferences prefs = ProfileStorage.preferences(context, "hongguo_library_v1", Context.MODE_PRIVATE);
             // A new generation snapshots the entire current preference map, including pending apply writes.
             if (!prefs.edit().putLong("update_checkpoint_at", System.currentTimeMillis()).commit())
                 throw new IOException("本机观看记录保存未完成，请稍后重试更新");
@@ -263,7 +263,7 @@ final class LibraryStore {
     static JSONObject exportGuestBackup(Context context) throws JSONException {
         if (context == null) return new JSONObject();
         synchronized (LibraryStore.class) {
-            SharedPreferences prefs = context.getApplicationContext().getSharedPreferences("hongguo_library_v1", Context.MODE_PRIVATE);
+            SharedPreferences prefs = ProfileStorage.preferences(context, "hongguo_library_v1", Context.MODE_PRIVATE);
             JSONArray favs;
             JSONArray hist;
             try { favs = new JSONArray(prefs.getString("favorites", "[]")); } catch (JSONException ignored) { favs = new JSONArray(); }
@@ -285,7 +285,7 @@ final class LibraryStore {
     static String importGuestBackup(Context context, JSONObject data) throws JSONException {
         if (context == null || data == null) return "";
         synchronized (LibraryStore.class) {
-            SharedPreferences prefs = context.getApplicationContext().getSharedPreferences("hongguo_library_v1", Context.MODE_PRIVATE);
+            SharedPreferences prefs = ProfileStorage.preferences(context, "hongguo_library_v1", Context.MODE_PRIVATE);
             int restoredFavs = 0;
             int restoredHist = 0;
             SharedPreferences.Editor editor = prefs.edit();
@@ -511,7 +511,7 @@ final class LibraryStore {
         throw new IOException("下载删除状态保存未成功，请重试；已删除的视频文件不会恢复");
     }
     static File preparedFile(Context context,JSONObject row) {
-        return preparedFile(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),row);
+        return preparedFile(ProfileStorage.externalFiles(context, Environment.DIRECTORY_DOWNLOADS),row);
     }
     static File preparedFile(File directory,JSONObject row) {
         try {

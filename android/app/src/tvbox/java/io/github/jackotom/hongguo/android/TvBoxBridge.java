@@ -32,21 +32,33 @@ final class TvBoxBridge {
         "syncLivesToIptv", "savePanCredentials", "openPanLogin", "clearCaches",
         "toggleFavorite", "recordHistory", "removeHistory", "clearHistory",
         "startLanPush", "stopLanPush", "getLanPushStatus", "probeSites",
-        "saveWebDavConfig", "testWebDav", "webDavUpload", "webDavRestore", "webDavCheckUpdate",
+        "saveWebDavConfig", "testWebDav", "webDavUpload", "webDavRestore", "webDavCheckUpdate", "webDavMergeSync",
         "home", "category", "detail", "search", "searchAll", "searchAllStream", "cancelSearchAll", "play", "siteAction", "openPlayer"
     ));
 
     private static volatile TvBoxBridge activeBridge;
     private final MainActivity activity;
-    private final TvBoxStore store;
-    private final TvBoxEngine engine;
+    private TvBoxStore store;
+    private TvBoxEngine engine;
     private final TvBoxLanPushServer lanPush;
     private final ThreadPoolExecutor worker = new ThreadPoolExecutor(2, 6, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(32));
     private final java.util.concurrent.atomic.AtomicReference<String> activeSearchId = new java.util.concurrent.atomic.AtomicReference<>("");
     private volatile boolean closed;
 
+    static void refreshActiveProfile() {
+        TvBoxBridge bridge = activeBridge;
+        if (bridge != null && !bridge.closed) bridge.refreshProfile();
+    }
+
+    private void refreshProfile() {
+        // The fields are replaced only after ProfileSession has reset the underlying singletons.
+        this.store = TvBoxStore.shared(activity);
+        this.engine = TvBoxEngine.shared(activity);
+    }
+
     TvBoxBridge(MainActivity activity) {
         this.activity = activity;
+        ProfileSession.init(activity);
         TvBoxHostApi.attachAppContext(activity);
         activeBridge = this;
         this.store = TvBoxStore.shared(activity);
@@ -70,6 +82,23 @@ final class TvBoxBridge {
                 engine.resetRuntimes();
                 emitEvent("state", state);
                 emitEvent("notice", new JSONObject().put("text", "已接收并保存手机推送的网盘凭证"));
+            }
+            @Override public void onPushWebDav(JSONObject config) throws Exception {
+                if (config == null) throw new IOException("WebDAV 配置不能为空");
+                String password = config.optString("password", "");
+                boolean clearPassword = config.optBoolean("clearPassword", false);
+                if (clearPassword && !password.isEmpty()) throw new IOException("不能同时设置新密码和清除原密码");
+                String stateUrl = config.optString("url", "").trim();
+                if (stateUrl.isEmpty()) throw new IOException("请填写 WebDAV 备份地址");
+                Boolean autoSync = config.has("autoSync") ? Boolean.valueOf(config.optBoolean("autoSync", false)) : null;
+                String mediaUrl = config.has("mediaUrl") ? config.optString("mediaUrl", "") : null;
+                Boolean mountMedia = config.has("mountMedia") ? Boolean.valueOf(config.optBoolean("mountMedia", true)) : null;
+                JSONObject state = store.saveWebDavConfig(stateUrl, config.optString("username", ""), password,
+                    clearPassword, autoSync, mediaUrl, mountMedia, false);
+                engine.resetRuntimes();
+                emitEvent("state", state);
+                emitEvent("notice", new JSONObject().put("text", "已接收并加密保存手机推送的 WebDAV 配置"));
+                if (Boolean.TRUE.equals(autoSync)) WebDavAutoSync.triggerOnStartup(activity);
             }
             @Override public void onPushPlayUrl(String title, String url) throws Exception {
                 if (TvBoxHttp.validateUri(url, false) == null) throw new IOException("视频链接无效，仅支持 http / https");
@@ -171,6 +200,10 @@ final class TvBoxBridge {
 
         activity.runOnUiThread(() -> {
             if (closed || !activity.trusted()) return;
+            if (ProfileSession.isLocked()) {
+                respond(id, null, "当前用户已锁定，请先在「分用户使用」中解锁");
+                return;
+            }
             if ("pickConfigFile".equals(method)) {
                 final String preferredName = params.optString("name", "");
                 boolean launched = activity.pickIptvFile((uri, error) -> {

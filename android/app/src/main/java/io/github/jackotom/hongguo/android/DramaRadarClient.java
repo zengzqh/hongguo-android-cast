@@ -106,7 +106,7 @@ final class DramaRadarClient {
     }
 
     static JSONObject fetch(Context context, boolean force, BooleanSupplier cancelled) {
-        File cacheFile = context == null ? null : new File(context.getFilesDir(), CACHE_FILE);
+        File cacheFile = context == null ? null : ProfileStorage.files(context, CACHE_FILE);
         return fetch(cacheFile, force, System.currentTimeMillis(), cancelled, DramaRadarClient::httpGet);
     }
 

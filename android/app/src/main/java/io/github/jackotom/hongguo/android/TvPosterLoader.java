@@ -122,7 +122,7 @@ final class TvPosterLoader {
                         if (candidate == null || candidate.isEmpty()) continue;
                         try {
                             if (temporary != null) { temporary.delete(); temporary = null; }
-                            temporary = File.createTempFile("tv-poster-", ".image", context.getCacheDir());
+                            temporary = File.createTempFile("tv-poster-", ".image", ProfileStorage.cacheDirectory(context));
                             NetworkGuard.download(candidate, temporary, 3 * 1024 * 1024);
                             BitmapFactory.Options options = new BitmapFactory.Options(); options.inJustDecodeBounds = true;
                             BitmapFactory.decodeFile(temporary.getPath(), options);

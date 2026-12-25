@@ -54,6 +54,11 @@ final class TvBoxJarLoader {
         }
     }
 
+    static synchronized void reset() {
+        if (instance != null) instance.clearAll();
+        instance = null;
+    }
+
     synchronized void clearAll() {
         for (Spider sp : spiders.values()) {
             try { sp.destroy(); } catch (Throwable ignored) {}

@@ -26,6 +26,8 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -66,6 +68,8 @@ final class TvCastReceiver {
     private static final int PORT_MAX = 49172;
     private static final int MAX_REQ_BODY = 512 * 1024;
     private static final String PREFS_NAME = "tv_cast_receiver_v1";
+    private static final long PAIR_CODE_TTL_MS = 10 * 60 * 1000L;
+    private static final SecureRandom PAIR_RANDOM = new SecureRandom();
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService SOURCE_HANDOFF_POOL = Executors.newSingleThreadExecutor(r -> {
@@ -81,6 +85,8 @@ final class TvCastReceiver {
 
     private static Engine activeEngine;
     private static WifiManager.MulticastLock multicastLock;
+    private static int pairingFailures;
+    private static long pairingFailureWindow;
 
     static final class DmrState {
         final String transportState;
@@ -125,6 +131,7 @@ final class TvCastReceiver {
         private final String appVersion;
         private final Controller controller;
         private final boolean allowLoopbackForTest;
+        private final Context app;
         private final AtomicBoolean running = new AtomicBoolean(false);
 
         private volatile String lanIp = "";
@@ -141,11 +148,16 @@ final class TvCastReceiver {
         private volatile String nextMeta = "";
 
         Engine(String udnUuid, String friendlyName, String appVersion, Controller controller, boolean allowLoopbackForTest) {
+            this(udnUuid, friendlyName, appVersion, controller, allowLoopbackForTest, null);
+        }
+
+        Engine(String udnUuid, String friendlyName, String appVersion, Controller controller, boolean allowLoopbackForTest, Context app) {
             this.udnUuid = udnUuid;
             this.friendlyName = friendlyName;
             this.appVersion = appVersion == null || appVersion.isEmpty() ? "1.0" : appVersion;
             this.controller = controller;
             this.allowLoopbackForTest = allowLoopbackForTest;
+            this.app = app == null ? null : app.getApplicationContext();
         }
 
         synchronized int startHttp(String hostIp, int preferredPort) throws IOException {
@@ -520,6 +532,18 @@ final class TvCastReceiver {
                 handleConnectionSoap(headers, body, out);
                 return;
             }
+            if ("POST".equals(method) && PeerDirectCast.PAIR_PATH.equals(path)) {
+                try {
+                    JSONObject payload = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                    JSONObject paired = pairDevice(app, payload, senderIp);
+                    writeHttp(out, 200, "application/json; charset=utf-8", paired.toString(), null);
+                } catch (Exception err) {
+                    String errMsg = err.getMessage() == null || err.getMessage().isEmpty() ? "配对请求无效" : err.getMessage();
+                    writeHttp(out, 200, "application/json; charset=utf-8",
+                        new JSONObject().put("ok", false).put("error", errMsg).toString(), null);
+                }
+                return;
+            }
             if ("GET".equals(method) && PeerDirectCast.INFO_PATH.equals(path)) {
                 JSONObject info = new JSONObject()
                     .put("ok", true)
@@ -534,6 +558,7 @@ final class TvCastReceiver {
             if ("POST".equals(method) && PeerDirectCast.CAST_PATH.equals(path)) {
                 try {
                     JSONObject payload = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                    authorizePeerCast(app, payload, headers);
                     String msg = controller.onPeerCast(payload, senderIp);
                     JSONObject ok = new JSONObject()
                         .put("ok", true)
@@ -948,7 +973,7 @@ final class TvCastReceiver {
         try {
             String udn = readOrCreateUdn(app);
             String name = buildFriendlyName();
-            Engine engine = new Engine(udn, name, BuildConfig.VERSION_NAME, buildAndroidController(app), false);
+            Engine engine = new Engine(udn, name, BuildConfig.VERSION_NAME, buildAndroidController(app), false, app);
             engine.startHttp(lan.ip, PeerDirectCast.DEFAULT_HTTP_PORT);
             engine.startSsdp(lan.nif);
             engine.startPeerUdp(lan.nif, PeerDirectCast.PEER_UDP_PORT);
@@ -983,8 +1008,109 @@ final class TvCastReceiver {
             out.put("deviceName", buildFriendlyName());
             out.put("ip", running ? activeEngine.hostIp() : "");
             out.put("port", running ? activeEngine.port() : 0);
+            if (context != null) {
+                SharedPreferences prefs = pairingPrefs(context);
+                String code = prefs.getString("pairing_code", "");
+                long created = prefs.getLong("pairing_code_at", 0L);
+                long remaining = created > 0L ? PAIR_CODE_TTL_MS - (System.currentTimeMillis() - created) : 0L;
+                out.put("paired", !prefs.getString("paired_token_hash", "").isEmpty());
+                out.put("pairedDevice", prefs.getString("paired_device", ""));
+                out.put("pairingCode", remaining > 0L ? code : "");
+                out.put("pairingExpiresIn", Math.max(0L, remaining / 1000L));
+            }
         } catch (Exception ignored) {}
         return out;
+    }
+
+    private static SharedPreferences pairingPrefs(Context context) {
+        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    /** Starts a short-lived pairing challenge. The code is shown by the TV UI, never broadcast. */
+    static synchronized JSONObject startPairing(Context context) throws Exception {
+        if (context == null) return new JSONObject().put("ok", false).put("error", "设备上下文不可用");
+        Context app = context.getApplicationContext();
+        if (BuildConfig.IS_TV) {
+            if (!isEnabled(app)) setEnabled(app, true);
+            ensureStartedIfTv(app);
+        }
+        JSONObject status = statusJson(app);
+        if (BuildConfig.IS_TV && !status.optBoolean("running", false)) {
+            return new JSONObject().put("ok", false).put("error", "电视接收服务尚未就绪，请检查 Wi-Fi 后重试");
+        }
+        String code = String.format(Locale.ROOT, "%06d", PAIR_RANDOM.nextInt(1_000_000));
+        pairingPrefs(app).edit()
+            .putString("pairing_code", code)
+            .putLong("pairing_code_at", System.currentTimeMillis())
+            .apply();
+        return status.put("ok", true).put("pairingCode", code);
+    }
+
+    static synchronized JSONObject clearPairing(Context context) {
+        if (context != null) pairingPrefs(context).edit()
+            .remove("pairing_code").remove("pairing_code_at")
+            .remove("paired_token_hash").remove("paired_device").remove("paired_ip").remove("paired_at")
+            .apply();
+        return statusJson(context);
+    }
+
+    /** Validates a pairing challenge and returns a token once; only its SHA-256 hash is persisted. */
+    static JSONObject pairDevice(Context context, JSONObject payload, String senderIp) throws Exception {
+        if (context == null || payload == null) throw new IOException("配对请求无效");
+        if (senderIp != null && !DlnaNetwork.isPrivateIpv4(senderIp)
+            && !"127.0.0.1".equals(senderIp) && !"::1".equals(senderIp)) throw new IOException("仅允许局域网设备配对");
+        String code = payload.optString("code", "").trim();
+        if (!code.matches("[0-9]{6}")) throw new IOException("请输入六位数字配对码");
+        String name = payload.optString("deviceName", "红果手机").trim().replaceAll("[\\p{Cc}<>]", "");
+        if (name.isEmpty()) name = "红果手机";
+        if (name.length() > 80) name = name.substring(0, 80);
+        synchronized (TvCastReceiver.class) {
+            long now = System.currentTimeMillis();
+            if (now - pairingFailureWindow > 5 * 60 * 1000L) { pairingFailureWindow = now; pairingFailures = 0; }
+            if (pairingFailures >= 5) throw new IOException("配对尝试过多，请等待 5 分钟后重试");
+            SharedPreferences prefs = pairingPrefs(context);
+            String expected = prefs.getString("pairing_code", "");
+            long created = prefs.getLong("pairing_code_at", 0L);
+            if (expected.isEmpty() || created <= 0L || now - created > PAIR_CODE_TTL_MS || now < created) {
+                throw new IOException("配对码已过期，请在电视端重新生成");
+            }
+            if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII), code.getBytes(StandardCharsets.US_ASCII))) {
+                pairingFailures++;
+                pairingFailureWindow = now;
+                throw new IOException("配对码错误，请检查电视上的六位数字");
+            }
+            String token = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
+            prefs.edit()
+                .putString("paired_token_hash", sha256(token))
+                .putString("paired_device", name)
+                .putString("paired_ip", senderIp == null ? "" : senderIp)
+                .putLong("paired_at", now)
+                .remove("pairing_code").remove("pairing_code_at")
+                .apply();
+            pairingFailures = 0;
+            return new JSONObject().put("ok", true).put("token", token)
+                .put("udn", "uuid:" + readOrCreateUdn(context.getApplicationContext()))
+                .put("name", buildFriendlyName());
+        }
+    }
+
+    /** Once a device is paired, legacy unauthenticated cast requests are no longer accepted. */
+    static void authorizePeerCast(Context context, JSONObject payload, Map<String, String> headers) throws Exception {
+        if (context == null) return;
+        String expected = pairingPrefs(context).getString("paired_token_hash", "");
+        if (expected == null || expected.isEmpty()) return;
+        String supplied = payload == null ? "" : payload.optString("pairToken", "");
+        if (supplied.isEmpty() && headers != null) supplied = headers.get("x-hongguo-pair-token") == null ? "" : headers.get("x-hongguo-pair-token");
+        if (supplied.isEmpty() || !MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII), sha256(supplied).getBytes(StandardCharsets.US_ASCII))) {
+            throw new IOException("设备尚未配对或令牌已失效，请在电视端重新配对");
+        }
+    }
+
+    private static String sha256(String value) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest((value == null ? "" : value).getBytes(StandardCharsets.UTF_8));
+        StringBuilder out = new StringBuilder(digest.length * 2);
+        for (byte b : digest) out.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+        return out.toString();
     }
 
     private static String readOrCreateUdn(Context app) {

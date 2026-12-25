@@ -66,11 +66,13 @@ final class IptvStore {
         if (existing != null) return existing;
         synchronized (IptvStore.class) {
             if (instance == null) {
-                instance = new IptvStore(new File(context.getApplicationContext().getFilesDir(), "iptv"));
+                instance = new IptvStore(ProfileStorage.files(context, "iptv"));
             }
             return instance;
         }
     }
+
+    static synchronized void reset() { instance = null; }
 
     /** Package-private constructor for offline tests. */
     IptvStore(File rootDir) {

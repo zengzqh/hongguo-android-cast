@@ -87,6 +87,12 @@ package io.github.jackotom.hongguo.android;
 final class OfficialSessionStore {
   interface Vault { String seal(String value) throws Exception; String open(String value) throws Exception; }
 }
+final class ProfileStorage {
+  static java.io.File files(android.content.Context context,String relative) {
+    java.io.File base=context.getFilesDir();
+    return base==null?new java.io.File(relative):new java.io.File(base,relative);
+  }
+}
 JAVA
 
 # Generate an untrusted self-signed certificate to verify CompositeTrustManager strictly rejects it.

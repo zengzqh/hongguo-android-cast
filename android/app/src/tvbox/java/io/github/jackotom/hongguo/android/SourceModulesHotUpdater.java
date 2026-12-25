@@ -84,7 +84,7 @@ final class SourceModulesHotUpdater {
     private SourceModulesHotUpdater() {}
 
     static File hotRoot(Context context) {
-        return new File(context.getFilesDir(), DIR_NAME);
+        return ProfileStorage.files(context, DIR_NAME);
     }
 
     static List<CandidateRoute> buildRoutes(String preferredKey) {

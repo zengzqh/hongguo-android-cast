@@ -70,6 +70,15 @@ final class TvBoxEngine {
         }
     }
 
+    static synchronized void reset() {
+        if (instance != null) {
+            instance.resetRuntimes();
+            instance.searchPool.shutdownNow();
+            instance.probePool.shutdownNow();
+        }
+        instance = null;
+    }
+
     void resetRuntimes() {
         jarLoader.clearAll();
         jsEngine.clearAll();

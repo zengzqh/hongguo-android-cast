@@ -55,9 +55,14 @@ final class SourceService {
         return sharedInstance;
     }
 
+    static synchronized void reset() {
+        if (sharedInstance != null) sharedInstance.close();
+        sharedInstance = null;
+    }
+
     SourceService(Context context) {
         this.context = context.getApplicationContext();
-        preferences = this.context.getSharedPreferences("android-source-settings-v1", Context.MODE_PRIVATE);
+        preferences = ProfileStorage.preferences(this.context, "android-source-settings-v1", Context.MODE_PRIVATE);
     }
 
     private void initialize() {

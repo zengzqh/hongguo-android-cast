@@ -18,9 +18,9 @@ import org.json.*;
 final class NativeBridge {
     private final MainActivity activity;
     private volatile boolean closed;
-    private final LibraryStore store;
+    private LibraryStore store;
     private final DownloadManager downloads;
-    private final SourceService sources;
+    private SourceService sources;
     private final ThreadPoolExecutor worker = new ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(16));
     // Page races have their own bounded lane and never queue behind media preparation.
     private final ThreadPoolExecutor httpWorker = new ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(8));
@@ -35,15 +35,29 @@ final class NativeBridge {
     private final ThreadPoolExecutor searchWorker = new ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS, new SynchronousQueue<>());
     // Login/cloud control never occupies source or media request workers.
     private final ThreadPoolExecutor accountWorker = new ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS, new SynchronousQueue<>());
-    private static final Set<String> METHODS = new HashSet<>(Arrays.asList("getInfo", "httpGet", "cancelHttp", "appRequest", "appDeviceIdentity", "appEpisodeList", "appRegisteredModel", "appResolveResult", "getLibrary", "getSeriesHistory", "removeHistory", "removeHistoryBatch", "clearHistory", "toggleFavorite", "play", "download", "downloadBatch", "getBatchDownloadStatus", "cancelBatchDownload", "getDownloads", "deleteDownload", "playDownload", "getPlaybackCache", "clearPlaybackCache", "getPlaybackConfig", "refreshPlaybackConfig", "getPlaybackOptions", "setPlaybackOptions", "getSearchHistory", "addSearchHistory", "removeSearchHistory", "clearSearchHistory", "searchQuery", "openExternal", "resetPlaybackIdentity", "getAccount", "officialSendCode", "officialLoginSMS", "officialVerifyMFA", "officialCancelLogin", "officialLogout", "officialSync", "officialImportGuest", "officialWebQrcode", "officialWebPoll", "officialWebLogout", "officialWebCancel", "getAnnouncements", "getDramaRadar", "searchNewReleases", "homeFeed", "seriesReviews", "mergeDownloads", "getMergedVideos", "deleteMergedVideo", "playMergedVideo", "sourceService", "showKeyboard", "hideKeyboard", "promptTextInput", "getTvCastReceiver", "setTvCastReceiver"));
+    private static final Set<String> METHODS = new HashSet<>(Arrays.asList("getInfo", "httpGet", "cancelHttp", "appRequest", "appDeviceIdentity", "appEpisodeList", "appRegisteredModel", "appResolveResult", "getLibrary", "getSeriesHistory", "removeHistory", "removeHistoryBatch", "clearHistory", "toggleFavorite", "play", "download", "downloadBatch", "getBatchDownloadStatus", "cancelBatchDownload", "getDownloads", "deleteDownload", "playDownload", "getPlaybackCache", "clearPlaybackCache", "getPlaybackConfig", "refreshPlaybackConfig", "getPlaybackOptions", "setPlaybackOptions", "getSearchHistory", "addSearchHistory", "removeSearchHistory", "clearSearchHistory", "searchQuery", "openExternal", "resetPlaybackIdentity", "getAccount", "officialSendCode", "officialLoginSMS", "officialVerifyMFA", "officialCancelLogin", "officialLogout", "officialSync", "officialImportGuest", "officialWebQrcode", "officialWebPoll", "officialWebLogout", "officialWebCancel", "getAnnouncements", "getDramaRadar", "searchNewReleases", "homeFeed", "seriesReviews", "mergeDownloads", "getMergedVideos", "deleteMergedVideo", "playMergedVideo", "sourceService", "showKeyboard", "hideKeyboard", "promptTextInput", "getTvCastReceiver", "setTvCastReceiver", "startTvPairing", "clearTvPairing", "pairWithTv", "getDeviceLinks", "unpairDevice", "getProfiles", "createProfile", "selectProfile", "unlockProfile", "lockProfile", "setProfilePassword"));
     private final BatchDownloadQueue.Listener batchListener = this::emitBatchDownloadStatus;
     NativeBridge(MainActivity activity) {
         this.activity = activity;
+        ProfileSession.init(activity);
         store = new LibraryStore(activity);
         downloads = (DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE);
         sources = SourceService.shared(activity);
         PlaybackSources.share(sources);
         BatchDownloadQueue.shared(activity).attachListener(batchListener);
+    }
+
+    private void refreshProfileRuntime() {
+        store = new LibraryStore(activity);
+        sources = SourceService.shared(activity);
+        PlaybackSources.share(sources);
+        BatchDownloadQueue.shared(activity).attachListener(batchListener);
+        TvBoxBridge.refreshActiveProfile();
+    }
+
+    private static boolean isProfileMethod(String method) {
+        return "getProfiles".equals(method) || "createProfile".equals(method) || "selectProfile".equals(method)
+            || "unlockProfile".equals(method) || "lockProfile".equals(method) || "setProfilePassword".equals(method);
     }
     @JavascriptInterface public void postMessage(String message) {
         if (message == null || message.length() > 256 * 1024 || message.getBytes(StandardCharsets.UTF_8).length > 256 * 1024) return;
@@ -58,6 +72,10 @@ final class NativeBridge {
         } catch (JSONException error) { return; }
         activity.runOnUiThread(() -> {
             if (closed || !activity.trusted()) return;
+            if (ProfileSession.isLocked() && !isProfileMethod(method)) {
+                respond(id, null, "当前用户已锁定，请先解锁");
+                return;
+            }
             // Announcements are optional and may stall in system DNS. Keep them out of
             // playback/control workers, including after a WebView reload.
             if (method.equals("getAnnouncements")) {
@@ -497,10 +515,53 @@ final class NativeBridge {
                 }
                 break;
             }
+            case "getProfiles": respond(id, ProfileSession.status(activity), null); break;
+            case "createProfile": {
+                JSONObject result = ProfileSession.createProfile(activity, params.optString("name", ""), params.optString("password", ""));
+                respond(id, result, null);
+                break;
+            }
+            case "selectProfile": {
+                JSONObject result = ProfileSession.selectProfile(activity, params.optString("id", ""));
+                refreshProfileRuntime();
+                respond(id, result, null);
+                break;
+            }
+            case "unlockProfile": {
+                JSONObject result = ProfileSession.unlock(activity, params.optString("id", ""), params.optString("password", ""));
+                refreshProfileRuntime();
+                respond(id, result, null);
+                break;
+            }
+            case "lockProfile": {
+                JSONObject result = ProfileSession.lock(activity);
+                refreshProfileRuntime();
+                respond(id, result, null);
+                break;
+            }
+            case "setProfilePassword": {
+                JSONObject result = ProfileSession.setPassword(activity, params.optString("id", ""),
+                    params.optString("currentPassword", ""), params.optString("newPassword", ""));
+                refreshProfileRuntime();
+                respond(id, result, null);
+                break;
+            }
             case "getPlaybackOptions": respond(id, PlayerOptions.read(activity), null); break;
             case "setPlaybackOptions": respond(id, PlayerOptions.update(activity, params), null); break;
             case "getTvCastReceiver": respond(id, TvCastReceiver.statusJson(activity), null); break;
             case "setTvCastReceiver": respond(id, TvCastReceiver.setEnabled(activity, params.optBoolean("enabled", true)), null); break;
+            case "startTvPairing": respond(id, TvCastReceiver.startPairing(activity), null); break;
+            case "clearTvPairing": respond(id, TvCastReceiver.clearPairing(activity), null); break;
+            case "pairWithTv": {
+                String host = params.optString("host", "").trim();
+                int port = params.optInt("port", PeerDirectCast.DEFAULT_HTTP_PORT);
+                PeerDirectCast.PeerTarget target = new PeerDirectCast.PeerTarget(host, port, params.optString("name", "红果 TV"), "", "",
+                    new HashSet<>(Arrays.asList("hongguo", "source", "iptv", "stream")));
+                respond(id, PeerDirectCast.pairWithTv(activity, target, params.optString("code", ""), params.optString("deviceName", "红果手机")), null);
+                break;
+            }
+            case "getDeviceLinks": respond(id, PeerDirectCast.pairingStatus(activity), null); break;
+            case "unpairDevice": PeerDirectCast.unpairDevice(activity, params.optString("udn", "")); respond(id, PeerDirectCast.pairingStatus(activity), null); break;
             case "getSearchHistory": respond(id, store.searchHistory(), null); break;
             case "addSearchHistory": respond(id, store.addSearchHistory(params), null); break;
             case "removeSearchHistory": respond(id, store.removeSearchHistory(params), null); break;
@@ -550,7 +611,7 @@ final class NativeBridge {
                     File target = null;
                     try {
                         java.util.List<MergeDownloads.Source> sources = MergeDownloads.collect(activity, records, seriesId);
-                        File directory = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                        File directory = ProfileStorage.externalFiles(activity, Environment.DIRECTORY_DOWNLOADS);
                         if (directory == null || (!directory.isDirectory() && !directory.mkdirs())) throw new Exception("下载目录尚未准备");
                         merged = File.createTempFile("merge-", ".mp4", directory);
                         Mp4Concat.concat(sources.stream().map(source -> source.file).collect(java.util.stream.Collectors.toList()), merged);
@@ -577,7 +638,7 @@ final class NativeBridge {
             }
             case "getMergedVideos": {
                 JSONArray rows = store.mergedVideos(), listing = new JSONArray();
-                java.io.File directory = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                java.io.File directory = ProfileStorage.externalFiles(activity, Environment.DIRECTORY_DOWNLOADS);
                 for (int i = 0; i < rows.length(); i++) {
                     JSONObject row = rows.optJSONObject(i); if (row == null) continue;
                     java.io.File file = LibraryStore.mergedFile(directory, row);
@@ -590,7 +651,7 @@ final class NativeBridge {
                 long mergedId = DownloadDeletion.confirmedId(params);
                 JSONObject row = store.mergedVideo(mergedId);
                 if (row == null) throw new Exception("合并记录不存在，请刷新后重试");
-                java.io.File target = LibraryStore.mergedFile(activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), row);
+                java.io.File target = LibraryStore.mergedFile(ProfileStorage.externalFiles(activity, Environment.DIRECTORY_DOWNLOADS), row);
                 if (target != null && !LegacyFiles.deleteIfExists(target))
                     throw new Exception("合并视频文件删除未完成，请重试");
                 store.finishMergedVideo(mergedId);
@@ -600,7 +661,7 @@ final class NativeBridge {
                 long mergedId = params.optLong("id", -1);
                 JSONObject row = store.mergedVideo(mergedId);
                 if (row == null) throw new Exception("合并记录不存在，请刷新后重试");
-                java.io.File file = LibraryStore.mergedFile(activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), row);
+                java.io.File file = LibraryStore.mergedFile(ProfileStorage.externalFiles(activity, Environment.DIRECTORY_DOWNLOADS), row);
                 if (file == null) throw new Exception("合并视频文件已被移除");
                 JSONObject series = LibraryStore.series(row.getJSONObject("series")), episode = LibraryStore.episode(row.getJSONObject("episode"));
                 play(id, series, episode, new JSONArray().put(episode), Uri.fromFile(file).toString(), true, params);
@@ -611,7 +672,7 @@ final class NativeBridge {
                 Object owner=new Object();
                 try {
                     UpdateInstallCheckpoint.prepareDownloadDeletion(activity,owner);
-                    respond(id,DownloadDeletion.delete(store,activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),new DownloadDeletion.Provider() {
+                    respond(id,DownloadDeletion.delete(store,ProfileStorage.externalFiles(activity, Environment.DIRECTORY_DOWNLOADS),new DownloadDeletion.Provider() {
                         public DownloadDeletion.Record query(long downloadId) throws Exception {
                             if(downloads==null)throw new java.io.IOException("系统下载服务暂不可用，请重试");
                             try(Cursor cursor=downloads.query(new DownloadManager.Query().setFilterById(downloadId))) {
@@ -795,7 +856,7 @@ final class NativeBridge {
         cache.protect(sid, vid, index, plan.requestedQuality);
         try {
             java.io.File prepared = cache.fetch(sid, vid, index, plan, plan.requestedQuality);
-            java.io.File directory = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            java.io.File directory = ProfileStorage.externalFiles(activity, Environment.DIRECTORY_DOWNLOADS);
             if (directory == null || (!directory.isDirectory() && !directory.mkdirs())) throw new Exception("下载目录尚未准备");
             target = new java.io.File(directory, sid + "_" + index + "_" + UUID.randomUUID() + ".mp4");
             LegacyFiles.copy(prepared, target, false);
@@ -836,7 +897,7 @@ final class NativeBridge {
     }
     private java.io.File recoverPreparedFile(JSONObject row,Cursor cursor) {
         try {
-            java.io.File directory=activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            java.io.File directory=ProfileStorage.externalFiles(activity, Environment.DIRECTORY_DOWNLOADS);
             long bytes=cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
             java.io.File recovered=LibraryStore.recoverPreparedFile(directory,row,cursorText(cursor,DownloadManager.COLUMN_LOCAL_URI),bytes,cursorText(cursor,DownloadManager.COLUMN_DESCRIPTION));
             if(recovered==null)return null;

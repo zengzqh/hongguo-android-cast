@@ -12,7 +12,7 @@ final class OfficialSeriesService {
     private final SharedPreferences prefs;
     private final LinkedHashMap<String,Entry> cache=new LinkedHashMap<String,Entry>(16,.75f,true){@Override protected boolean removeEldestEntry(Map.Entry<String,OfficialSeriesService.Entry> e){return size()>32;}};
     private static final class Entry{final String json;final long at;Entry(JSONObject value){json=value.toString();at=System.nanoTime();}}
-    OfficialSeriesService(Context context){prefs=context.getApplicationContext().getSharedPreferences("hongguo_series_device_v1",Context.MODE_PRIVATE);}
+    OfficialSeriesService(Context context){prefs=ProfileStorage.preferences(context, "hongguo_series_device_v1",Context.MODE_PRIVATE);}
     JSONObject load(String sid,Consumer<OfficialApiClient> active) throws Exception {
         OfficialSeasons.query(sid);if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("系列剧读取已取消");
         synchronized(cache){Entry e=cache.get(sid);if(e!=null&&System.nanoTime()-e.at<600_000_000_000L)return new JSONObject(e.json);}

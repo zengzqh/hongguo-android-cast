@@ -135,7 +135,7 @@ final class SourceCastRemuxer {
     }
 
     private static File cacheDir(Context context) throws IOException {
-        File dir = new File(context.getApplicationContext().getCacheDir(), "ext-cast-mp4");
+        File dir = ProfileStorage.cache(context, "ext-cast-mp4");
         if (LegacyFiles.isSymbolicLink(dir)) throw new IOException("外源缓存目录无效");
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) throw new IOException("外源缓存目录创建失败");
         return dir;

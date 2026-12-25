@@ -39,6 +39,7 @@ final class TvBoxLanPushServer {
         default String onPushDanmaku(String url, String rawContent) throws Exception { throw new IOException("当前版本不支持弹幕推送"); }
         default JSONObject onExportBackup() throws Exception { throw new IOException("当前版本不支持配置导出"); }
         default String onImportBackup(JSONObject backup) throws Exception { throw new IOException("当前版本不支持配置导入"); }
+        default void onPushWebDav(JSONObject config) throws Exception { throw new IOException("当前版本不支持 WebDAV 推送"); }
         default void onPushSearch(String target, String keyword) throws Exception { throw new IOException("当前版本不支持搜索推送"); }
         default void onPushHongguoSeries(String seriesId) throws Exception { throw new IOException("当前版本不支持短剧直达推送"); }
         default String onPushHongguoTitle(String dramaTitle) throws Exception {
@@ -197,6 +198,10 @@ final class TvBoxLanPushServer {
                     writeResp(out, 403, "application/json; charset=utf-8", "{\"ok\":false,\"error\":\"访问凭证无效，请重新扫码\"}");
                     return;
                 }
+                if (ProfileSession.isLocked()) {
+                    writeJson(out, 423, new JSONObject().put("ok", false).put("error", "当前用户已锁定，请先解锁"));
+                    return;
+                }
                 try {
                     JSONObject backup = listener.onExportBackup();
                     writeAttachmentJson(out, "hongguo-backup.json", backup == null ? "{}" : backup.toString(2));
@@ -218,6 +223,10 @@ final class TvBoxLanPushServer {
                 }
                 if (!token.equals(req.optString("token", ""))) {
                     writeResp(out, 403, "application/json; charset=utf-8", "{\"ok\":false,\"error\":\"推送口令已过期，请重新扫码\"}");
+                    return;
+                }
+                if (ProfileSession.isLocked()) {
+                    writeJson(out, 423, new JSONObject().put("ok", false).put("error", "当前用户已锁定，请先解锁"));
                     return;
                 }
                 String action = req.optString("action", "");
@@ -246,6 +255,11 @@ final class TvBoxLanPushServer {
                     } else if ("danmaku_push".equals(action)) {
                         String msg = listener.onPushDanmaku(req.optString("url", ""), req.optString("content", ""));
                         writeJson(out, 200, new JSONObject().put("ok", true).put("message", msg == null || msg.isEmpty() ? "弹幕已推送到播放器" : msg));
+                    } else if ("webdav".equals(action)) {
+                        JSONObject config = req.optJSONObject("config");
+                        if (config == null) throw new IOException("请提供有效的 WebDAV 配置");
+                        listener.onPushWebDav(config);
+                        writeJson(out, 200, new JSONObject().put("ok", true).put("message", "WebDAV 配置已安全保存到当前设备"));
                     } else if ("import_backup".equals(action)) {
                         JSONObject backup = req.optJSONObject("backup");
                         if (backup == null) throw new IOException("请提供有效的备份 JSON 内容");
@@ -676,7 +690,16 @@ final class TvBoxLanPushServer {
             + "<option value='pikpak'>PikPak (Token)</option></select>"
             + "<label>Cookie 或 Token 内容</label><textarea id='panVal' placeholder='粘贴完整 Cookie 或 Token，留空可清除'></textarea>"
             + "<button onclick=\"send('pan',{provider:v('panProv'),value:v('panVal')},this)\">保存到设备</button></div>"
-            + "<div class='card'><h2>3. 推送视频直链播放</h2>"
+            + "<div class='card'><h2>3. 扫码上传 WebDAV 备份信息</h2>"
+            + "<p class='sub' style='margin:0 0 8px'>填写后保存到当前设备的 WebDAV 模块；密码仅通过本机加密存储，不会写入二维码或备份文件。</p>"
+            + "<label>WebDAV 备份地址（公网请使用 HTTPS）</label><input id='wdUrl' placeholder='https://example.com/dav/hongguo/'/>"
+            + "<label>用户名（可选）</label><input id='wdUser' autocomplete='username'/>"
+            + "<label>应用密码（留空保持设备原密码）</label><input type='password' id='wdPass' autocomplete='current-password'/>"
+            + "<label>影视目录（可选，默认复用备份地址）</label><input id='wdMedia' placeholder='https://example.com/dav/media/'/>"
+            + "<label style='display:flex;gap:8px;align-items:center'><input type='checkbox' id='wdAuto' style='width:auto'/> 开启启动与退播自动双向同步</label>"
+            + "<label style='display:flex;gap:8px;align-items:center'><input type='checkbox' id='wdClearPass' style='width:auto'/> 清除设备原密码（与新密码不能同时使用）</label>"
+            + "<button onclick=\"send('webdav',{config:{url:v('wdUrl'),username:v('wdUser'),password:raw('wdPass'),mediaUrl:v('wdMedia'),autoSync:document.getElementById('wdAuto').checked,mountMedia:true,clearPassword:document.getElementById('wdClearPass').checked}},this)\">保存 WebDAV 配置</button></div>"
+            + "<div class='card'><h2>4. 推送视频直链播放</h2>"
             + "<label>标题（可选）</label><input id='playTitle' placeholder='推送影片'/>"
             + "<label>视频地址（m3u8 / mp4 / flv / mkv）</label><input id='playUrl' placeholder='https://...'/>"
             + "<button onclick=\"send('play',{title:v('playTitle'),url:v('playUrl')},this)\">立即推送播放</button></div>"
@@ -706,6 +729,7 @@ final class TvBoxLanPushServer {
             + "</div><div id='msg'></div><script>"
             + "const TOKEN=" + JSONObject.quote(tok) + ";"
             + "const v=id=>document.getElementById(id).value.trim();"
+            + "const raw=id=>document.getElementById(id).value;"
             + "function toast(text,ok){const m=document.getElementById('msg');m.textContent=text;m.className=ok?'ok':'err';m.style.display='block';clearTimeout(window._t);window._t=setTimeout(()=>m.style.display='none',4200);}"
             + "async function send(action,data,btn){btn.disabled=true;try{const r=await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN,action,...data})});const j=await r.json();toast(j.ok?(j.message||'推送成功'):(j.error||'推送失败'),!!j.ok);}catch(e){toast('网络异常：'+e.message,false);}finally{btn.disabled=false;}}"
             + "function loadBackupFile(inp){const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{document.getElementById('bkBody').value=String(r.result||'');toast('已读取备份文件，请点导入还原',true);};r.readAsText(f);}"

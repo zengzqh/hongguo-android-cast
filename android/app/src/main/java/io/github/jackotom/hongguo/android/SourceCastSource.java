@@ -58,14 +58,14 @@ final class SourceCastSource implements DlnaSession.Source {
     }
 
     static String readMode(Context context) {
-        String raw = context.getApplicationContext().getSharedPreferences("hongguo.cast", Context.MODE_PRIVATE)
+        String raw = ProfileStorage.preferences(context, "hongguo.cast", Context.MODE_PRIVATE)
             .getString("externalCastMode", MODE_PROXY);
         return MODE_MP4.equals(raw) ? MODE_MP4 : MODE_PROXY;
     }
 
     static void saveMode(Context context, String mode) {
         String clean = MODE_MP4.equals(mode) ? MODE_MP4 : MODE_PROXY;
-        context.getApplicationContext().getSharedPreferences("hongguo.cast", Context.MODE_PRIVATE)
+        ProfileStorage.preferences(context, "hongguo.cast", Context.MODE_PRIVATE)
             .edit().putString("externalCastMode", clean).apply();
     }
 

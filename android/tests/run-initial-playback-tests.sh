@@ -31,7 +31,9 @@ final class HuangguoApi {
  static String episodeUrl(String sid,int index){throw new AssertionError("Unexpected Huangguo request");}
 }
 final class PublicPlaybackVerifier {static final long MAX_FILE_BYTES=96L*1024*1024;static void verify(java.io.File f,double seconds,int w,int h)throws Exception{throw new AssertionError("Unexpected guest verification");}}
-final class EpisodeResolver {static class GuestFailure extends java.io.IOException {GuestFailure(String message){super(message);}}static final class GuestCodecFailure extends GuestFailure {GuestCodecFailure(String message){super(message);}}static final class GuestPublicUnavailable extends GuestFailure {GuestPublicUnavailable(String message){super(message);}}
+final class SourceService { String openPlaybackSession(String s,String id,String v,int vi)throws Exception{throw new IOException("offline");} }
+final class SourceMediaProxy { static String openBySessionId(String s)throws Exception{throw new IOException("offline");} }
+final class EpisodeResolver { static final class ResolverException extends java.io.IOException { final String code; ResolverException(String code,String message){super(message);this.code=code;} }static class GuestFailure extends java.io.IOException {GuestFailure(String message){super(message);}}static final class GuestCodecFailure extends GuestFailure {GuestCodecFailure(String message){super(message);}}static final class GuestPublicUnavailable extends GuestFailure {GuestPublicUnavailable(String message){super(message);}}
  static boolean hasKnownNoWebRoute(String sid,String vid){return false;}static boolean hasTokenizedWebPreview(String sid,String vid){return false;}static void trace(String message){}
  static org.json.JSONObject resolveInfo(String sid,String vid)throws Exception{return new org.json.JSONObject().put("url",resolve(sid,vid)).put("vid",vid).put("seriesId",sid).put("source","web");}
 static int calls;static String result;static String resolve(String sid,String vid)throws Exception{calls++;if(result!=null)return result;throw new IOException("synthetic web miss");}}

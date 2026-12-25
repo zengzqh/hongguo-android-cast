@@ -15,7 +15,7 @@ final class TvNativePrefs {
 
     private static SharedPreferences prefs(Context context) {
         Context app = context.getApplicationContext();
-        return (app == null ? context : app).getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        return ProfileStorage.preferences(app == null ? context : app, FILE, Context.MODE_PRIVATE);
     }
 
     static boolean showSources(Context context) {

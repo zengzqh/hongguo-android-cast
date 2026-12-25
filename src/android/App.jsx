@@ -1099,6 +1099,146 @@ function Downloads({ notify }) {
   </>;
 }
 
+function ProfilePanel({ notify }) {
+  const [state, setState] = useState({ profiles: [], currentId: '', currentName: '', locked: false });
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [selectedId, setSelectedId] = useState('');
+  const [unlockPassword, setUnlockPassword] = useState('');
+  const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' });
+  const [busy, setBusy] = useState(false);
+  const inputStyle = { width: '100%', boxSizing: 'border-box', padding: '9px 10px', borderRadius: 8, border: '1px solid #46505f', background: '#111820', color: '#f4f6fa' };
+  const load = useCallback(async () => {
+    try {
+      const next = await nativeCall('getProfiles');
+      if (next) {
+        setState(next);
+        setSelectedId(next.currentId || '');
+      }
+    } catch (_) { /* No native bridge in the desktop preview. */ }
+  }, []);
+  useEffect(() => {
+    load();
+    window.addEventListener('androidresume', load);
+    return () => window.removeEventListener('androidresume', load);
+  }, [load]);
+  const run = async (method, params, message, reload = false) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const next = await nativeCall(method, params || {});
+      if (next) setState(next);
+      if (message) notify(message);
+      if (reload) window.setTimeout(() => window.location.reload(), 150);
+      else await load();
+    } catch (error) { notify(errorText(error)); }
+    finally { setBusy(false); }
+  };
+  const profiles = Array.isArray(state.profiles) ? state.profiles : [];
+  return <section className="about-section" aria-label="分用户使用">
+    <h2>分用户使用</h2>
+    <p className="cache-note">每个用户拥有独立的本地记录、收藏、下载和 TVBox 配置。可为用户设置密码；默认用户保留原数据，升级时不会迁移或删除。</p>
+    {state.locked && <p role="alert">当前用户已锁定，请输入密码解锁。</p>}
+    <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
+      {profiles.map(profile => <div key={profile.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '7px 0', borderBottom: '1px solid #29313d' }}>
+        <span style={{ flex: 1 }}>{profile.name}{profile.current ? '（当前）' : ''}{profile.hasPassword ? ' · 已设密码' : ' · 无密码'}</span>
+        {profile.current && profile.hasPassword && <button type="button" className="button" disabled={busy} onClick={() => run('lockProfile', {}, '已锁定当前用户', true)}>锁定</button>}
+        {!profile.current && <button type="button" className="button primary" disabled={busy} onClick={() => run('selectProfile', { id: profile.id }, `已切换到 ${profile.name}`, true)}>使用此用户</button>}
+      </div>)}
+    </div>
+    {state.locked && <div style={{ display: 'grid', gap: 8, maxWidth: 560, marginBottom: 12 }}>
+      <label>解锁 {state.currentName || '当前用户'}<input type="password" autoComplete="current-password" style={inputStyle} value={unlockPassword} onChange={event => setUnlockPassword(event.target.value)} /></label>
+      <button type="button" className="button primary" disabled={busy || !unlockPassword} onClick={() => run('unlockProfile', { id: state.currentId, password: unlockPassword }, '解锁成功', true)}>解锁</button>
+    </div>}
+    <div style={{ display: 'grid', gap: 8, maxWidth: 560 }}>
+      <label>新用户名称<input style={inputStyle} maxLength="32" value={name} onChange={event => setName(event.target.value)} placeholder="例如：家人" /></label>
+      <label>新用户密码（留空表示不设密码）<input type="password" autoComplete="new-password" style={inputStyle} value={password} onChange={event => setPassword(event.target.value)} /></label>
+      <button type="button" className="button" disabled={busy || !name.trim()} onClick={() => run('createProfile', { name, password }, '用户创建成功', true)}>创建用户</button>
+    </div>
+    {!state.locked && state.currentId && <div style={{ display: 'grid', gap: 8, maxWidth: 560, marginTop: 12 }}>
+      <strong>修改当前用户密码</strong>
+      <label>原密码（无密码用户可留空）<input type="password" autoComplete="current-password" style={inputStyle} value={passwords.currentPassword} onChange={event => setPasswords(previous => ({ ...previous, currentPassword: event.target.value }))} /></label>
+      <label>新密码（留空可移除密码）<input type="password" autoComplete="new-password" style={inputStyle} value={passwords.newPassword} onChange={event => setPasswords(previous => ({ ...previous, newPassword: event.target.value }))} /></label>
+      <button type="button" className="button" disabled={busy} onClick={() => run('setProfilePassword', { id: state.currentId, ...passwords }, '密码已更新', true)}>保存密码</button>
+    </div>}
+  </section>;
+}
+
+function DeviceLinkPanel({ isTv, notify }) {
+  const [form, setForm] = useState({ host: '', port: '49152', code: '', deviceName: '红果手机' });
+  const [devices, setDevices] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [pairingCode, setPairingCode] = useState('');
+  const [pairedDevice, setPairedDevice] = useState('');
+  const [receiver, setReceiver] = useState(null);
+  const load = useCallback(async () => {
+    try {
+      const links = await nativeCall('getDeviceLinks');
+      setDevices(Array.isArray(links?.devices) ? links.devices : []);
+      if (isTv) {
+        const status = await nativeCall('getTvCastReceiver');
+        setReceiver(status || null);
+        setPairingCode(status?.pairingCode || '');
+        setPairedDevice(status?.pairedDevice || '');
+      }
+    } catch (_) { /* The panel remains usable when no native bridge is present. */ }
+  }, [isTv]);
+  useEffect(() => {
+    load();
+    window.addEventListener('androidresume', load);
+    return () => window.removeEventListener('androidresume', load);
+  }, [load]);
+  const update = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
+  const startPairing = async () => {
+    setBusy(true);
+    try {
+      const status = await nativeCall('startTvPairing');
+      setPairingCode(status?.pairingCode || '');
+      setReceiver(status || null);
+      notify(status?.pairingCode ? `电视配对码：${status.pairingCode}（10 分钟有效）` : '请先开启电视直投服务');
+    } catch (error) { notify(errorText(error)); }
+    finally { setBusy(false); }
+  };
+  const pair = async event => {
+    event?.preventDefault?.();
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await nativeCall('pairWithTv', {
+        host: form.host.trim(), port: Number(form.port), code: form.code.trim(), deviceName: form.deviceName.trim(),
+      });
+      setForm(previous => ({ ...previous, code: '' }));
+      notify(`已连接 ${result?.name || '电视'}；之后可从投屏设备列表选择它`);
+      await load();
+    } catch (error) { notify(errorText(error)); }
+    finally { setBusy(false); }
+  };
+  const unpair = async udn => {
+    setBusy(true);
+    try { await nativeCall('unpairDevice', { udn }); await load(); notify('已解除设备配对'); }
+    catch (error) { notify(errorText(error)); }
+    finally { setBusy(false); }
+  };
+  const inputStyle = { width: '100%', boxSizing: 'border-box', padding: '9px 10px', borderRadius: 8, border: '1px solid #46505f', background: '#111820', color: '#f4f6fa' };
+  return <section className="about-section" aria-label="手机与电视设备互联">
+    <h2>手机与电视设备互联</h2>
+    <p className="cache-note">同一 Wi-Fi 下先在电视端生成六位配对码，再在手机填写电视 IP、端口和配对码。配对后使用原有「投屏」设备列表即可直投。</p>
+    {isTv ? <div className="playback-setting">
+      <div><strong>{pairedDevice ? `已配对：${pairedDevice}` : '尚未配对手机'}</strong><p>{pairingCode ? `当前配对码：${pairingCode}（10 分钟内有效）` : '生成临时配对码后，在手机红果「关于」页填写。'}</p></div>
+      <button type="button" className="button primary" disabled={busy} onClick={startPairing}>{busy ? '处理中…' : '生成配对码'}</button>
+      {pairedDevice && <button type="button" className="button" disabled={busy} onClick={async () => { try { await nativeCall('clearTvPairing'); setPairedDevice(''); setPairingCode(''); notify('已清除电视配对信息'); } catch (error) { notify(errorText(error)); } }}>清除配对</button>}
+    </div> : <form onSubmit={pair} style={{ display: 'grid', gap: 10, maxWidth: 560 }}>
+      <label>电视 IP<input required style={inputStyle} value={form.host} onChange={event => update('host', event.target.value)} placeholder="192.168.1.20" /></label>
+      <label>端口<input required style={inputStyle} type="number" min="1" max="65535" value={form.port} onChange={event => update('port', event.target.value)} /></label>
+      <label>六位配对码<input required style={inputStyle} inputMode="numeric" pattern="[0-9]{6}" maxLength="6" value={form.code} onChange={event => update('code', event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" /></label>
+      <label>手机显示名称<input style={inputStyle} maxLength="80" value={form.deviceName} onChange={event => update('deviceName', event.target.value)} /></label>
+      <button type="submit" className="button primary" disabled={busy}>{busy ? '连接中…' : '连接并配对电视'}</button>
+    </form>}
+    {devices.length > 0 && <div style={{ marginTop: 12 }}><strong>已配对的设备</strong>{devices.map(device => <div key={device.udn || `${device.host}:${device.port}`} style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8 }}><span style={{ flex: 1 }}>{device.name || device.udn} · {device.host}:{device.port}</span><button type="button" className="button" disabled={busy} onClick={() => unpair(device.udn)}>解除</button></div>)}</div>}
+    {receiver?.running && <p className="cache-note">电视接收服务：{receiver.deviceName} · {receiver.ip}:{receiver.port}</p>}
+  </section>;
+}
+
 function About({ info, notify, accountFocus, announcementsRef, juguoSettings, sourcesSettings, tvboxSettings }) {
   const [cache, setCache] = useState({ busy: true });
   const [clearing, setClearing] = useState(false);
@@ -1366,6 +1506,8 @@ function About({ info, notify, accountFocus, announcementsRef, juguoSettings, so
   return <>
     <header className="page-heading"><h1>关于</h1></header>
     <AccountPanel isTv={!!info.isTv} focusRequest={accountFocus} />
+    <ProfilePanel notify={notify} />
+    <DeviceLinkPanel isTv={!!info.isTv} notify={notify} />
     <UpdatePanel />
     {info.isTv && <section className="about-section" aria-label="局域网投屏与红果直投接收设置">
       <h2>局域网投屏与红果直投接收</h2>

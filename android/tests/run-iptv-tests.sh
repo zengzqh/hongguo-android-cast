@@ -36,6 +36,11 @@ package io.github.jackotom.hongguo.android;
 final class LegacyTlsCompat {
   static void configure(okhttp3.OkHttpClient.Builder b) {}
 }
+final class ProfileStorage {
+  static java.io.File files(android.content.Context context,String relative) {
+    return new java.io.File(context.getFilesDir(),relative);
+  }
+}
 EOF
 
 "$JAVA_HOME/bin/javac" --release 17 -encoding UTF-8 -cp "$CP" -d "$TMP" \

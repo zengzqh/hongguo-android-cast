@@ -14,8 +14,10 @@ final class PlaybackCache {
     private static PlaybackCache instance;
     private final PlaybackCachePolicy policy;
     private PlaybackCache(Context context) {
-        policy = new PlaybackCachePolicy(new File(context.getApplicationContext().getCacheDir(), "playback-v2"), BUDGET_BYTES, MAX_FILE_BYTES, CAST_BUDGET_BYTES, PlaybackSources::download);
+        policy = new PlaybackCachePolicy(ProfileStorage.cache(context, "playback-v2"), BUDGET_BYTES, MAX_FILE_BYTES, CAST_BUDGET_BYTES, PlaybackSources::download);
     }
+    static synchronized void reset() { instance = null; }
+
     static synchronized PlaybackCache get(Context context) {
         if (instance == null) instance = new PlaybackCache(context);
         return instance;
