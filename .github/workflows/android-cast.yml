@@ -84,47 +84,68 @@ jobs:
       - name: Prepare existing Android JSON test dependency
         run: mvn -q dependency:get -Dartifact=com.vaadin.external.google:android-json:0.0.20131108.vaadin1
       - name: Run existing network, service-source and cache regressions
+        id: regressions
         run: |
-          bash android/tests/run-announcement-request-tests.sh
-          bash android/tests/run-tab-playback-signer-tests.sh
-          bash android/tests/run-account-signer-tests.sh
-          bash android/tests/run-registered-playback-model-tests.sh
-          node scripts/check-android-model-cancel-ownership.test.mjs
-          bash android/tests/run-playback-native-recovery-tests.sh
-          bash android/tests/run-official-transport-timeout-tests.sh
-          bash android/tests/run-guest-playback-resolver-tests.sh
-          bash android/tests/run-guest-playback-integration-tests.sh
-          bash android/tests/run-public-playback-verifier-tests.sh
-          bash android/tests/run-episode-resolver-tests.sh
-          bash android/tests/run-app-media-source-tests.sh
-          bash android/tests/run-initial-playback-tests.sh
-          bash android/tests/run-native-media-contract-tests.sh
-          bash android/tests/run-network-guard-tests.sh
-          bash android/tests/run-source-playback-sessions-tests.sh
-          bash android/tests/run-network-guard-race-tests.sh
-          bash android/tests/run-cast-playlist-source-tests.sh
-          bash android/tests/run-dlna-merged-source-tests.sh
-          bash android/tests/run-browser-cast-session-tests.sh
-          bash android/tests/run-dlna-prefetch-tests.sh
-          bash android/tests/run-cast-cache-window-tests.sh
-          bash android/tests/run-official-web-passport-tests.sh
-          bash android/tests/run-official-account-flow-tests.sh
-          bash android/tests/run-iptv-tests.sh
-          bash android/tests/run-iptv-player-hud-tests.sh
-          bash android/tests/run-tvbox-core-tests.sh
-          bash android/tests/run-background-audio-tests.sh
-          bash android/tests/run-source-cast-tests.sh
-          bash android/tests/run-drama-radar-tests.sh
-          bash android/tests/run-playback-progress-tests.sh
-          bash android/tests/run-player-hud-tests.sh
-          bash android/tests/run-update-policy-tests.sh
-          bash android/tests/run-legacy-compat-tests.sh
-          bash android/tests/run-dlna-ui-tests.sh
-          bash android/tests/run-browser-cast-ui-tests.sh
-          bash android/tests/run-p2-features-tests.sh
-          bash android/tests/run-p3-features-tests.sh
-          node --test scripts/check-android-search-suggestions.test.mjs
-          node scripts/check-android-browser-receiver.mjs
+          set +e
+          ( set -e
+            bash android/tests/run-announcement-request-tests.sh
+            bash android/tests/run-tab-playback-signer-tests.sh
+            bash android/tests/run-account-signer-tests.sh
+            bash android/tests/run-registered-playback-model-tests.sh
+            node scripts/check-android-model-cancel-ownership.test.mjs
+            bash android/tests/run-playback-native-recovery-tests.sh
+            bash android/tests/run-official-transport-timeout-tests.sh
+            bash android/tests/run-guest-playback-resolver-tests.sh
+            bash android/tests/run-guest-playback-integration-tests.sh
+            bash android/tests/run-public-playback-verifier-tests.sh
+            bash android/tests/run-episode-resolver-tests.sh
+            bash android/tests/run-app-media-source-tests.sh
+            bash android/tests/run-initial-playback-tests.sh
+            bash android/tests/run-native-media-contract-tests.sh
+            bash android/tests/run-network-guard-tests.sh
+            bash android/tests/run-source-playback-sessions-tests.sh
+            bash android/tests/run-network-guard-race-tests.sh
+            bash android/tests/run-cast-playlist-source-tests.sh
+            bash android/tests/run-dlna-merged-source-tests.sh
+            bash android/tests/run-browser-cast-session-tests.sh
+            bash android/tests/run-dlna-prefetch-tests.sh
+            bash android/tests/run-cast-cache-window-tests.sh
+            bash android/tests/run-official-web-passport-tests.sh
+            bash android/tests/run-official-account-flow-tests.sh
+            bash android/tests/run-iptv-tests.sh
+            bash android/tests/run-iptv-player-hud-tests.sh
+            bash android/tests/run-tvbox-core-tests.sh
+            bash android/tests/run-background-audio-tests.sh
+            bash android/tests/run-source-cast-tests.sh
+            bash android/tests/run-drama-radar-tests.sh
+            bash android/tests/run-playback-progress-tests.sh
+            bash android/tests/run-player-hud-tests.sh
+            bash android/tests/run-update-policy-tests.sh
+            bash android/tests/run-legacy-compat-tests.sh
+            bash android/tests/run-dlna-ui-tests.sh
+            bash android/tests/run-browser-cast-ui-tests.sh
+            bash android/tests/run-p2-features-tests.sh
+            bash android/tests/run-p3-features-tests.sh
+            node --test scripts/check-android-search-suggestions.test.mjs
+            node scripts/check-android-browser-receiver.mjs
+          ) > /tmp/hongguo-regressions.log 2>&1
+          status=$?
+          set -e
+          cat /tmp/hongguo-regressions.log
+          exit "$status"
+      - name: Attach regression log to the current PR (temporary)
+        if: failure() && steps.regressions.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const log = fs.readFileSync('/tmp/hongguo-regressions.log', 'utf8').slice(-60000);
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 1,
+              body: '```text\\n' + log + '\\n```'
+            });
       - name: Build phone debug APK
         run: |
           node scripts/check-android-signer-offsets.cjs
