@@ -7,13 +7,18 @@ trap 'rm -rf "$work"' EXIT
 # This test does not claim to demux/decode on Android or validate an emulator.
 sed '/^import android.media./d' android/app/src/main/java/io/github/jackotom/hongguo/android/PublicPlaybackVerifier.java > "$work/PublicPlaybackVerifier.java"
 cp android/tests/PublicPlaybackVerifierTest.java "$work/"
+mkdir -p "$work/android/os"
+cat > "$work/android/os/Build.java" <<'JAVA'
+package android.os;
+public final class Build { public static final class VERSION { public static int SDK_INT = 35; } }
+JAVA
 java_bin="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 javac_bin="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
 if command -v "$javac_bin" >/dev/null 2>&1; then
-  "$javac_bin" -source 17 -target 17 -encoding UTF-8 -d "$work/classes" "$work"/*.java
+  "$javac_bin" -source 17 -target 17 -encoding UTF-8 -d "$work/classes" "$work"/*.java "$work/android/os/Build.java"
 else
   # Some minimal JDK images ship the compiler module but not a javac launcher.
-  "$java_bin" -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -encoding UTF-8 -d "$work/classes" "$work"/*.java
+  "$java_bin" -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -encoding UTF-8 -d "$work/classes" "$work"/*.java "$work/android/os/Build.java"
 fi
 args=("$work")
 if [[ $# -gt 0 ]]; then
