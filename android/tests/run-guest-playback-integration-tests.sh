@@ -25,7 +25,7 @@ final class MainActivity extends android.content.Context {
     Callback callback;MainActivity(){super(null);}boolean isFinishing(){return false;}boolean isDestroyed(){return false;}
     void script(String script)throws Exception{if(callback==null)throw new AssertionError("unexpected bridge request");callback.call(script);}
 }
-final class EpisodeResolver {
+final class EpisodeResolver { static final class ResolverException extends java.io.IOException { final String code; ResolverException(String code,String message){super(message);this.code=code;} }
     static class GuestFailure extends IOException {GuestFailure(String message){super(message);}}
     static final class GuestCodecFailure extends GuestFailure {GuestCodecFailure(String message){super(message);}}
     static final class GuestPublicUnavailable extends GuestFailure {GuestPublicUnavailable(String message){super(message);}}
