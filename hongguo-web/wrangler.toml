@@ -1,8 +1,0 @@
-name = "hongguo-web"
-pages_build_output_dir = "dist"
-compatibility_date = "2025-12-01"
-compatibility_flags = ["nodejs_compat"]
-
-# This is a Pages project: use `wrangler pages deploy`, not `wrangler deploy`.
-# Production D1 is bound as DB in the Pages Dashboard; do not commit its ID.
-# Local D1 is supplied by npm run pages:dev and wrangler.local.toml.

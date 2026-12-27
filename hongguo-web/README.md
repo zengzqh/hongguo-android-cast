@@ -12,8 +12,8 @@ hongguo-web/
 ├── public/                 品牌图标、宣传插画、Cloudflare 响应头
 ├── src/                    React 网页、登录/设置/后台与本地追剧、历史存储
 ├── tests/                  官网、账号权限、API 与浏览器交互测试
-├── wrangler.toml           Cloudflare Pages 生产配置（绑定在 Dashboard 设置）
 ├── wrangler.local.toml     仅用于本地 D1 迁移，不含生产数据库 ID
+├── .gitignore              忽略默认 Wrangler 配置，生产绑定在 Cloudflare Dashboard 管理
 ├── package.json            构建、预览、测试、数据库与部署脚本
 └── package-lock.json       固定依赖版本
 ```
@@ -63,8 +63,9 @@ npm run pages:dev       # 构建并使用 Wrangler 模拟 Pages + Functions + �
    | Build output directory | `dist` |
    | Deploy command（仅当面板提供此字段） | 留空，让 Pages 自动部署；如必须填写，使用 `npx wrangler pages deploy dist --project-name hongguo-web --branch main`。不要填写 `npx wrangler deploy`。 |
    | Node.js 版本 | 设置环境变量 `NODE_VERSION=22`（至少 22.13） |
+   | Functions 兼容设置（Dashboard） | 兼容日期 `2025-12-01`，兼容标志 `nodejs_compat`；生产和使用的预览环境都要设置。 |
 
-4. 在 Cloudflare Dashboard 打开 **Workers & Pages → D1 → Create database**，创建 `hongguo-web`。在 Pages 项目 **Settings → Functions → D1 database bindings** 中，添加绑定 `DB`，选择该数据库。生产与预览环境可以使用不同数据库；不要把生产账号数据绑定给公开的预览环境。
+4. 在 Cloudflare Dashboard 打开 **Workers & Pages → D1 → Create database**，创建 `hongguo-web`。在 Pages 项目 **Settings → Bindings**（部分界面为 **Settings → Functions → D1 database bindings**）中，选择 **Production**，点击 **Add → D1 database**，绑定名填 `DB`，选择该数据库。预览环境如需使用，请单独绑定另一数据库；不要把生产账号数据绑定给公开的预览环境。保存后重新部署，绑定才生效。
 5. 在本机登录 Cloudflare 并运行迁移（首次部署或数据库变更时执行）：
 
    ```bash
@@ -81,11 +82,21 @@ npm run pages:dev       # 构建并使用 Wrangler 模拟 Pages + Functions + �
 
 ### 部署报错：Workers-specific command in a Pages project
 
-如果日志出现 `It looks like you've run a Workers-specific command in a Pages project`，说明部署步骤执行了 `wrangler deploy`（Workers 命令），而仓库的 `wrangler.toml` 明确配置为 Pages；这不是 D1、管理员密钥或前端构建错误。请检查：
+如果日志出现 `It looks like you've run a Workers-specific command in a Pages project`，说明部署步骤执行了 `wrangler deploy`（Workers 命令），而旧版本的 `wrangler.toml` 明确配置为 Pages；这不是 D1、管理员密钥或前端构建错误。请检查：
 
 - 当前项目是否创建为 **Workers / Workers Builds**：如果是，请改建 **Pages → Connect to Git** 项目，设置根目录 `hongguo-web`、生产分支 `main`，并重新配置 D1 绑定与环境变量。若名称已被 Worker 占用，可给 Pages 使用其他项目名，并同步修改手动部署命令中的 `--project-name`。
 - 如果已经是 Pages 项目且有自定义 Deploy command：删除该字段，让 Pages 自动部署；如果面板不允许留空，使用 `npx wrangler pages deploy dist --project-name hongguo-web --branch main`。不要使用 `npx wrangler deploy`，也不要把它加到 Build command。
-- 只需在 `main` 重新部署；不要在仓库根目录部署，也不要为了绕过这个错误把 `pages_build_output_dir` 改成 Worker 配置，否则现有 Pages Functions 和 D1 绑定方式会改变。
+- 只需在 `main` 重新部署；不要在仓库根目录部署。不要为了绕过这个错误添加默认 `wrangler.toml` / `wrangler.json(c)`，否则 Cloudflare 会再次把配置文件作为唯一来源。
+
+### 绑定加号灰色 / 无法添加
+
+Cloudflare Pages 一旦从默认 `wrangler.toml` / `wrangler.json(c)` 读取到 `pages_build_output_dir`，配置文件就成为唯一来源，Dashboard 中相同字段只读，**绑定加号会不可用**。旧版本仓库含该字段但没有生产 D1 绑定，导致不能从 Dashboard 添加。现版本已移除默认 Wrangler 文件，保留仅供本地使用的 `wrangler.local.toml`；生产的兼容设置、D1 绑定和机密由 Dashboard 管理。
+
+1. 确认 `main` 已包含此修改，并在 Cloudflare 重新部署 `main`（仅改 Dashboard 不会移除旧部署的配置文件）。
+2. 在 Pages 项目选择 **Settings → Bindings**，切换到 **Production**，添加 **D1 database**，绑定名 `DB`，选择实际数据库。
+3. 在 **Settings → Functions** 确认兼容日期 `2025-12-01`、兼容标志 `nodejs_compat`；保存后重新部署。若仍显示只读，确认最新部署使用了删除默认配置后的提交，不要重新添加默认 Wrangler 文件。
+
+参考：[Cloudflare 官方说明：Wrangler 配置是唯一来源，删除后重新部署即可恢复 Dashboard 编辑](https://developers.cloudflare.com/pages/functions/wrangler-configuration/#source-of-truth)。
 
 ### 可选：Wrangler 手动部署
 
