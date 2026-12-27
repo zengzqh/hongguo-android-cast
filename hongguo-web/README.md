@@ -109,6 +109,8 @@ Cloudflare Pages 一旦从默认 `wrangler.toml` / `wrangler.json(c)` 读取到 
 | HTTP 503，`reason: DB_INIT_FAILED` 或 `ACCOUNT_SERVICE_ERROR` | 检查 D1 数据库及迁移；在 `hongguo-web/` 运行 `npm run db:migrate`，并查看 Pages Functions 日志。 |
 | HTTP 503，`reason: DB_SCHEMA_MISMATCH` | 注册所需的账号表或列不完整；检查 D1 旧表结构及迁移，不要直接删除生产数据。 |
 | HTTP 404 / HTML，或页面提示接口未找到 | Pages Functions 未部署；确认项目类型为 Pages、根目录为 `hongguo-web`、输出目录为 `dist`，不要用 `wrangler deploy`。 |
+| HTTP 405，`code: METHOD_NOT_ALLOWED`（`GET /api/auth/register`） | 这是注册接口，不是网页；浏览器地址栏使用 GET。请打开网站首页的 `/#register`，在表单中注册；表单会发送 `POST /api/auth/register`。 |
+| HTTP 404，JSON `code: NOT_FOUND`（`POST /api/auth/register`） | 确认实际请求方法与地址，检查最新部署是否已包含当前 `main`。不要把浏览器地址栏打开注册接口与表单提交混为一谈。 |
 | HTTP 503 / HTML | 查看最新 Pages Functions 日志，并确认兼容日期 `2025-12-01`、标志 `nodejs_compat`。 |
 
 网页注册页会显示具体错误，并提供「重新检查」按钮；修复配置并重新部署后可直接重试，无需清空浏览器数据。账号服务就绪以 `/api/auth/status` 为准；即使旧会话查询失败，仍可继续注册。若浏览器仍显示旧版本，请重新部署 `main` 并强制刷新页面。

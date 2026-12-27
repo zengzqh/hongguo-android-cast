@@ -209,6 +209,7 @@ async function patchUser(store, currentUser, target, data, now) {
 export async function handleAccountApi(request, options = {}) {
   const url = new URL(request.url), path = url.pathname.replace(/\/$/, ''), now = Date.now();
   try {
+    if (path === '/api/auth/register' && request.method !== 'POST') return json({ error: '注册接口仅支持 POST；请打开网页 /#register，通过注册表单提交。', code: 'METHOD_NOT_ALLOWED', method: request.method, path }, 405, { Allow: 'POST' });
     if (!['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'].includes(request.method)) throw http('不支持该请求方式。', 405, 'METHOD_NOT_ALLOWED');
     if (!['GET', 'HEAD'].includes(request.method) && !sameOrigin(request)) throw http('跨站请求被拒绝。', 403, 'CSRF');
     const database = typeof options.getDb === 'function' ? await options.getDb() : options.db || options.env?.DB;
@@ -257,6 +258,6 @@ export async function handleAccountApi(request, options = {}) {
       }
       throw http('接口不存在。', 404, 'NOT_FOUND');
     }
-    throw http('接口不存在。', 404, 'NOT_FOUND');
+    return json({ error: '接口不存在。', code: 'NOT_FOUND', method: request.method, path }, 404);
   } catch (error) { if (error?.status) return json({ error: error.message, code: error.code }, error.status, error.retry ? { 'Retry-After': String(error.retry) } : {}); console.error('Account API failed', error); return json({ error: '账号服务暂时不可用，请检查 D1 绑定及 Pages Functions 日志。', code: 'ACCOUNT_UNAVAILABLE', reason: 'ACCOUNT_SERVICE_ERROR', configured: false }, 503); }
 }

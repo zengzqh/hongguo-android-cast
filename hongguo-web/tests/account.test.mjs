@@ -121,6 +121,20 @@ test('profile, account preferences and password updates are authenticated and re
   db.close();
 });
 
+test('registration endpoint distinguishes browser GET from a form POST', async () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    const get = await call(db, '/api/auth/register');
+    assert.equal(get.status, 405); assert.equal(get.headers.get('allow'), 'POST');
+    assert.deepEqual(await get.json(), { error: '注册接口仅支持 POST；请打开网页 /#register，通过注册表单提交。', code: 'METHOD_NOT_ALLOWED', method: 'GET', path: '/api/auth/register' });
+    const head = await call(db, '/api/auth/register', { method: 'HEAD' }); assert.equal(head.status, 405); assert.equal(head.headers.get('allow'), 'POST');
+    const wrong = await call(db, '/api/auth/register', { method: 'PATCH' }); assert.equal(wrong.status, 405); assert.equal((await wrong.json()).method, 'PATCH');
+    const post = await register(db, 'route@example.test'); assert.equal(post.status, 200); assert.equal((await post.json()).user.role, 'user');
+    const trailing = await call(db, '/api/auth/register/', { method: 'POST', body: { email: 'trailing@example.test', password } }); assert.equal(trailing.status, 200);
+    const missing = await call(db, '/api/auth/unknown', { method: 'POST' }); assert.equal(missing.status, 404); assert.deepEqual(await missing.json(), { error: '接口不存在。', code: 'NOT_FOUND', method: 'POST', path: '/api/auth/unknown' });
+  } finally { db.close(); }
+});
+
 test('CSRF, invalid data, rate limits and missing database are handled explicitly', async () => {
   const db = new DatabaseSync(':memory:');
   const csrf = await call(db, '/api/auth/register', { method: 'POST', originHeader: 'https://evil.example', body: { email: 'x@example.test', password } });
