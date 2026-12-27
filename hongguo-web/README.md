@@ -100,17 +100,18 @@ Cloudflare Pages 一旦从默认 `wrangler.toml` / `wrangler.json(c)` 读取到 
 
 ### 注册显示“账号服务不可用”
 
-先在实际部署域名打开 `/api/auth/status`（例如 `https://你的域名/api/auth/status`），不需要登录；正常应返回 JSON，且 `configured` 为 `true`。普通注册不需要 `ADMIN_SETUP_TOKEN`，该机密只用于初始化首位管理员。
+先在实际部署域名打开 `/api/auth/status`（例如 `https://你的域名/api/auth/status`），不需要登录；正常应返回 JSON，且 `configured` 为 `true`（新版另含 `registrationReady:true`，并验证注册所需的表和列）。普通注册不需要 `ADMIN_SETUP_TOKEN`，该机密只用于初始化首位管理员。
 
 | 返回结果 | 处理 |
 | --- | --- |
 | HTTP 503，`reason: DB_NOT_BOUND` | 在 Pages 项目 **Production → Settings → Bindings** 添加类型为 **D1 database** 的绑定，名称必须是 `DB`；保存后重新部署。 |
 | HTTP 503，`reason: DB_INVALID_BINDING` | `DB` 不是有效的 D1 绑定；检查是否误填为普通环境变量或选错资源类型。 |
 | HTTP 503，`reason: DB_INIT_FAILED` 或 `ACCOUNT_SERVICE_ERROR` | 检查 D1 数据库及迁移；在 `hongguo-web/` 运行 `npm run db:migrate`，并查看 Pages Functions 日志。 |
+| HTTP 503，`reason: DB_SCHEMA_MISMATCH` | 注册所需的账号表或列不完整；检查 D1 旧表结构及迁移，不要直接删除生产数据。 |
 | HTTP 404 / HTML，或页面提示接口未找到 | Pages Functions 未部署；确认项目类型为 Pages、根目录为 `hongguo-web`、输出目录为 `dist`，不要用 `wrangler deploy`。 |
 | HTTP 503 / HTML | 查看最新 Pages Functions 日志，并确认兼容日期 `2025-12-01`、标志 `nodejs_compat`。 |
 
-网页注册页会显示具体错误，并提供「重新检查」按钮；修复配置并重新部署后可直接重试，无需清空浏览器数据。
+网页注册页会显示具体错误，并提供「重新检查」按钮；修复配置并重新部署后可直接重试，无需清空浏览器数据。账号服务就绪以 `/api/auth/status` 为准；即使旧会话查询失败，仍可继续注册。若浏览器仍显示旧版本，请重新部署 `main` 并强制刷新页面。
 
 ### 可选：Wrangler 手动部署
 
