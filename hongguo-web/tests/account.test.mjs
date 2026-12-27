@@ -133,6 +133,17 @@ test('CSRF, invalid data, rate limits and missing database are handled explicitl
   const limited = await call(db, '/api/auth/register', { method: 'POST', body: { email: 'invalid', password } });
   assert.equal(limited.status, 429); assert.ok(limited.headers.get('retry-after'));
   const missing = await handleApi(request('/api/auth/session'));
-  assert.equal(missing.status, 503); assert.equal((await missing.json()).code, 'ACCOUNT_UNAVAILABLE');
+  assert.equal(missing.status, 503); const missingData = await missing.json(); assert.equal(missingData.code, 'ACCOUNT_UNAVAILABLE'); assert.equal(missingData.reason, 'DB_NOT_BOUND');
   db.close();
+});
+
+test('account service distinguishes invalid and failed D1 bindings without exposing internals', async () => {
+  const invalid = await handleApi(request('/api/auth/status'), { env: { DB: 'not-a-d1-binding' } });
+  assert.equal(invalid.status, 503); const invalidData = await invalid.json(); assert.equal(invalidData.reason, 'DB_INVALID_BINDING'); assert.match(invalidData.error, /不是普通环境变量/);
+  const failedDb = { prepare() { return {}; }, batch() { return Promise.reject(new Error('private database detail')); } };
+  const previous = console.error; console.error = () => {};
+  try {
+    const failed = await handleApi(request('/api/auth/status'), { env: { DB: failedDb } });
+    assert.equal(failed.status, 503); const failedData = await failed.json(); assert.equal(failedData.reason, 'DB_INIT_FAILED'); assert.match(failedData.error, /迁移/); assert.doesNotMatch(JSON.stringify(failedData), /private database detail/);
+  } finally { console.error = previous; }
 });

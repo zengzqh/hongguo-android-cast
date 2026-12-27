@@ -32,12 +32,14 @@ const page = await instance.newPage({ viewport: { width: 1440, height: 950 }, de
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 let online = false;
+let authFailure = true;
 let identityRegistered = true;
 let configRefreshed = false;
 let mediaFixture = null;
 const calls = [];
 await page.route('**/api/**', async route => {
   const url = new URL(route.request().url());
+  if (url.pathname === '/api/auth/session' && authFailure) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: '账号服务尚未配置，请在 Cloudflare Pages 的 Production 绑定 D1 数据库（变量名 DB），然后重新部署。', code: 'ACCOUNT_UNAVAILABLE', reason: 'DB_NOT_BOUND', configured: false }) });
   if (/^\/api\/(auth|account|admin)(?:\/|$)/.test(url.pathname)) return route.continue();
   calls.push(url.pathname + url.search);
   const send = (value, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(value) });
@@ -60,6 +62,12 @@ try {
   await page.getByRole('heading', { name: '欢迎回来' }).waitFor();
   assert.equal(await page.getByRole('dialog').count(), 0);
   assert.equal(calls.length, 0);
+  await page.getByText('账号服务尚未配置，请在 Cloudflare Pages 的 Production 绑定 D1 数据库（变量名 DB），然后重新部署。', { exact: true }).waitFor();
+  assert.equal(await page.locator('.account-submit').isDisabled(), true);
+  authFailure = false;
+  await page.getByRole('button', { name: '重新检查' }).click();
+  await page.getByRole('status').filter({ hasText: '账号服务尚未配置' }).waitFor({ state: 'detached' });
+  await page.waitForFunction(() => !document.querySelector('.account-submit')?.disabled);
   await page.goto(origin, { waitUntil: 'networkidle' });
   await page.getByRole('heading', { name: '欢迎回来' }).waitFor();
   assert.equal(calls.length, 0);

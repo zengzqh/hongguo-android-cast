@@ -1,10 +1,20 @@
 export async function api(path, options = {}) {
-  const response = await fetch(`./api/${path}`, { ...options, headers: { Accept: 'application/json', ...options.headers } });
+  const auth = path.startsWith('auth/');
+  let response;
+  try { response = await fetch(`./api/${path}`, { ...options, headers: { Accept: 'application/json', ...options.headers } }); }
+  catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    throw Object.assign(new Error(auth ? '无法连接账号服务，请检查网络后重试。' : '无法连接服务，请检查网络后重试。'), { code: 'NETWORK_ERROR' });
+  }
   let value;
-  try { value = await response.json(); } catch { throw new Error('服务返回了无法识别的数据，请稍后重试。'); }
+  try { value = await response.json(); } catch {
+    const message = response.status === 404 ? (auth ? '账号接口未找到（404），请确认 Pages Functions 已部署。' : '接口不存在（404）。') : response.status >= 500 ? (auth ? `账号接口暂时不可用（HTTP ${response.status}），请检查 Pages Functions 部署日志。` : `服务暂时不可用（HTTP ${response.status}）。`) : '服务返回了无法识别的数据，请稍后重试。';
+    throw Object.assign(new Error(message), { status: response.status, code: response.status === 404 ? 'API_NOT_FOUND' : 'INVALID_API_RESPONSE' });
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw Object.assign(new Error('服务返回了无法识别的数据，请稍后重试。'), { status: response.status, code: 'INVALID_API_RESPONSE' });
   if (!response.ok) {
-    if (response.status === 401 && !path.startsWith('auth/') && typeof window !== 'undefined') window.dispatchEvent(new Event('hongguo:unauthorized'));
-    throw Object.assign(new Error(value.error || '请求未完成，请稍后重试。'), { status: response.status, code: value.code });
+    if (response.status === 401 && !auth && typeof window !== 'undefined') window.dispatchEvent(new Event('hongguo:unauthorized'));
+    throw Object.assign(new Error(value.error || '请求未完成，请稍后重试。'), { status: response.status, code: value.code, reason: value.reason });
   }
   return value;
 }
