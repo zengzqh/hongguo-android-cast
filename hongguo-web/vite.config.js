@@ -1,9 +1,10 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
 import { handleApi } from './api/handler.mjs';
 
-function apiMiddleware() {
+function apiMiddleware(env) {
   const middleware = async (req, res, next) => {
     if (!req.url?.startsWith('/api/')) return next();
     try {
@@ -17,7 +18,7 @@ function apiMiddleware() {
         headers: req.headers,
         ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: Readable.toWeb(req), duplex: 'half' }),
       });
-      const response = await handleApi(request, { getDb: async () => (await import('./api/local-store.mjs')).localDatabase() });
+      const response = await handleApi(request, { env });
       res.statusCode = response.status;
       response.headers.forEach((value, key) => res.setHeader(key, value));
       if (req.method === 'HEAD' || !response.body) return res.end();
@@ -38,10 +39,15 @@ function apiMiddleware() {
   };
 }
 
-export default defineConfig({
-  base: './',
-  plugins: [react(), apiMiddleware()],
-  server: { host: '0.0.0.0', port: 5173, allowedHosts: true },
-  preview: { host: '0.0.0.0', port: 4173, allowedHosts: true },
-  build: { target: 'es2020', outDir: 'dist', emptyOutDir: true },
+export default defineConfig(({ mode }) => {
+  const root = fileURLToPath(new URL('.', import.meta.url));
+  const site = loadEnv(mode, root, 'SITE_'), web = loadEnv(mode, root, 'WEB_');
+  const env = { SITE_PASSWORD: site.SITE_PASSWORD, WEB_PASSWORD: web.WEB_PASSWORD };
+  return {
+    base: './',
+    plugins: [react(), apiMiddleware(env)],
+    server: { host: '0.0.0.0', port: 5173, allowedHosts: true },
+    preview: { host: '0.0.0.0', port: 4173, allowedHosts: true },
+    build: { target: 'es2020', outDir: 'dist', emptyOutDir: true },
+  };
 });

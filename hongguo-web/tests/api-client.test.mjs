@@ -9,8 +9,8 @@ const withFetch = async (fetcher, action) => {
 };
 
 test('API client preserves service diagnostics from JSON', async () => {
-  await withFetch(async () => new Response(JSON.stringify({ error: 'D1 未绑定', code: 'ACCOUNT_UNAVAILABLE', reason: 'DB_NOT_BOUND' }), { status: 503, headers: { 'Content-Type': 'application/json' } }), async () => {
-    await assert.rejects(api('auth/status'), error => error.message === 'D1 未绑定' && error.status === 503 && error.code === 'ACCOUNT_UNAVAILABLE' && error.reason === 'DB_NOT_BOUND');
+  await withFetch(async () => new Response(JSON.stringify({ error: '访问密码尚未配置', code: 'ACCOUNT_UNAVAILABLE', reason: 'PASSWORD_NOT_CONFIGURED' }), { status: 503, headers: { 'Content-Type': 'application/json' } }), async () => {
+    await assert.rejects(api('auth/status'), error => error.message === '访问密码尚未配置' && error.status === 503 && error.code === 'ACCOUNT_UNAVAILABLE' && error.reason === 'PASSWORD_NOT_CONFIGURED');
   });
 });
 
@@ -18,8 +18,8 @@ test('API client preserves method, path and failure stage for auth route diagnos
   await withFetch(async () => new Response(JSON.stringify({ error: '接口不存在。', code: 'NOT_FOUND', method: 'POST', path: '/api/auth/unknown' }), { status: 404, headers: { 'Content-Type': 'application/json' } }), async () => {
     await assert.rejects(api('auth/unknown', { method: 'POST' }), error => error.status === 404 && error.code === 'NOT_FOUND' && error.method === 'POST' && error.path === '/api/auth/unknown');
   });
-  await withFetch(async () => new Response(JSON.stringify({ error: '账号请求检查暂时不可用。', code: 'ACCOUNT_UNAVAILABLE', reason: 'AUTH_RATE_LIMIT_FAILED', stage: 'rate-limit' }), { status: 503, headers: { 'Content-Type': 'application/json' } }), async () => {
-    await assert.rejects(api('auth/login', { method: 'POST' }), error => error.status === 503 && error.reason === 'AUTH_RATE_LIMIT_FAILED' && error.stage === 'rate-limit');
+  await withFetch(async () => new Response(JSON.stringify({ error: '访问服务暂时不可用。', code: 'ACCOUNT_UNAVAILABLE', reason: 'ACCESS_SERVICE_ERROR', stage: 'login' }), { status: 503, headers: { 'Content-Type': 'application/json' } }), async () => {
+    await assert.rejects(api('auth/login', { method: 'POST' }), error => error.status === 503 && error.reason === 'ACCESS_SERVICE_ERROR' && error.stage === 'login');
   });
 });
 

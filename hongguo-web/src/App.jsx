@@ -3,7 +3,7 @@ import Icon from './icons.jsx';
 import { api, coverProxy, seriesInput, shareLink } from './api.js';
 import { compact, readPreferenceStore, readStore, saveFavorite, saveHistory, timeText, writeStore } from './storage.js';
 import { DEFAULT_PREFERENCES, normalizePreferences } from './preferences.js';
-import { AdminPanel, AuthPanel, SettingsPanel } from './account.jsx';
+import { AuthPanel, SettingsPanel } from './account.jsx';
 
 const CATEGORIES = [
   { id: 'real-drama', label: '真人剧', short: '真人', icon: 'film', description: '都市情感 · 甜宠逆袭', color: 'real' },
@@ -21,7 +21,7 @@ const NAV = [
   { id: 'library', label: '我的追剧', short: '追剧', icon: 'heart' },
   { id: 'history', label: '观看历史', short: '历史', icon: 'history' },
 ];
-const TITLES = { discover: '发现短剧', rank: '热播榜', search: '搜索短剧', library: '我的追剧', history: '观看历史', login: '登录', settings: '设置', admin: '管理后台' };
+const TITLES = { discover: '发现短剧', rank: '热播榜', search: '搜索短剧', library: '我的追剧', history: '观看历史', login: '访问登录', settings: '设置' };
 const SUGGESTIONS = ['甜宠', '逆袭', '都市', '古装', '重生', '悬疑'];
 const HERO = [
   { first: '好剧开场，', second: '一集入坑。', text: '甜宠、逆袭、悬疑……好故事不止一种。', sub: '打开红果，发现你的下一部心头好。' },
@@ -199,7 +199,7 @@ function Detail({ selected, close, favorites, toggleFavorite, history, recordHis
 }
 
 function About({ close }) {
-  return <Modal close={close} label="关于红果短剧网页端" className="about-modal"><button type="button" className="icon-button modal-close" onClick={close} aria-label="关闭关于"><Icon name="close" size={23} /></button><Brand /><h2>好剧，随时开场。</h2><p>这是红果短剧的第三方网页客户端，不是红果官方产品，也未获官方背书。内容与可播放范围以红果上游返回为准，不提供付费分集解锁。</p><p>追剧、观看历史与搜索历史只保存在当前浏览器，不会上传；清理浏览器数据后会丢失。网页账号独立于红果官方账号，登录后可同步播放偏好。网页不接入 IPTV、TVBox 或其他影视来源。</p><div className="about-links"><a className="button primary" href="https://hongguoduanju.com/" target="_blank" rel="noreferrer">前往红果官网 <Icon name="external" size={17} /></a><a className="button secondary" href={REPO} target="_blank" rel="noreferrer"><Icon name="github" size={19} />查看项目</a></div></Modal>;
+  return <Modal close={close} label="关于红果短剧网页端" className="about-modal"><button type="button" className="icon-button modal-close" onClick={close} aria-label="关闭关于"><Icon name="close" size={23} /></button><Brand /><h2>好剧，随时开场。</h2><p>这是红果短剧的第三方网页客户端，不是红果官方产品，也未获官方背书。内容与可播放范围以红果上游返回为准，不提供付费分集解锁。</p><p>追剧、观看历史、搜索历史与播放偏好只保存在当前浏览器，不会上传；清理浏览器数据后会丢失。访问密码独立于红果官方账号。网页不接入 IPTV、TVBox 或其他影视来源。</p><div className="about-links"><a className="button primary" href="https://hongguoduanju.com/" target="_blank" rel="noreferrer">前往红果官网 <Icon name="external" size={17} /></a><a className="button secondary" href={REPO} target="_blank" rel="noreferrer"><Icon name="github" size={19} />查看项目</a></div></Modal>;
 }
 
 export default function App() {
@@ -235,22 +235,20 @@ export default function App() {
   const applyUser = useCallback(user => {
     sessionEpoch.current++;
     setSessionInfo(value => ({ ...value, user, configured: true, serviceError: '' }));
-    if (user?.preferences) setPreferences(normalizePreferences(user.preferences));
   }, []);
   useEffect(() => {
     let live = true, ready = false; const controller = new AbortController(), epoch = sessionEpoch.current; setSessionReady(false);
-    const read = path => api(path, { signal: controller.signal, cache: 'no-store' }).then(value => { if (value?.configured !== true || value.registrationReady === false) throw new Error(value?.error || '账号服务暂时不可用，请稍后重试。'); return value; });
+    const read = path => api(path, { signal: controller.signal, cache: 'no-store' }).then(value => { if (value?.configured !== true) throw new Error(value?.error || '访问服务暂时不可用，请稍后重试。'); return value; });
     const accept = value => {
       if (!live || epoch !== sessionEpoch.current) return; ready = true;
-      setSessionInfo(previous => ({ ...previous, bootstrapError: undefined, bootstrapMessage: undefined, ...value, user: value.user === undefined ? previous.user : value.user, serviceError: '' }));
-      if (value.user?.preferences) setPreferences(normalizePreferences(value.user.preferences));
+      setSessionInfo(previous => ({ ...previous, ...value, user: value.user === undefined ? previous.user : value.user, serviceError: '' }));
       setSessionReady(true);
     };
     const requests = [read('auth/status').then(accept), read('auth/session').then(accept)];
     Promise.allSettled(requests).then(results => {
       if (!live || ready || epoch !== sessionEpoch.current) return;
       const error = results[0].status === 'rejected' ? results[0].reason : results[1].status === 'rejected' ? results[1].reason : null;
-      setSessionInfo(value => ({ ...value, configured: false, serviceError: error?.message || '账号服务暂时不可用，请稍后重试。' })); setSessionReady(true);
+      setSessionInfo(value => ({ ...value, configured: false, serviceError: error?.message || '访问服务暂时不可用，请稍后重试。' })); setSessionReady(true);
     });
     const unauthorized = () => { if (live) { sessionEpoch.current++; setSessionInfo(value => ({ ...value, user: null })); } };
     window.addEventListener('hongguo:unauthorized', unauthorized);
@@ -260,7 +258,7 @@ export default function App() {
   useEffect(() => { if (!writeStore('favorites', favorites)) notify('浏览器未允许保存，追剧仅在当前会话有效。'); }, [favorites]);
   useEffect(() => { writeStore('history', history); }, [history]);
   useEffect(() => { writeStore('search', searchHistory); }, [searchHistory]);
-  useEffect(() => { if (!sessionInfo.user) writeStore('preferences', preferences); }, [preferences, sessionInfo.user?.id]);
+  useEffect(() => { writeStore('preferences', preferences); }, [preferences]);
   useEffect(() => {
     const keyboard = event => {
       if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName) && !selected && !about) { event.preventDefault(); searchRef.current?.focus(); }
@@ -281,8 +279,7 @@ export default function App() {
   const authenticated = user => {
     applyUser(user);
     if (selected) return;
-    if (user.role === 'admin' && ['login', 'discover'].includes(view)) navigate('admin');
-    else if (view === 'login') navigate('discover');
+    if (view === 'login') navigate('discover');
   };
   const open = item => {
     if (!item?.seriesId || !sessionInfo.user) return;
@@ -293,7 +290,7 @@ export default function App() {
   const closeAbout = useCallback(() => setAbout(false), []);
   const clearData = key => { if (key === 'history') setHistory([]); if (key === 'favorites') setFavorites([]); if (key === 'search') setSearchHistory([]); };
   const logout = async () => {
-    try { await api('auth/logout', { method: 'POST' }); sessionEpoch.current++; setSessionInfo(value => ({ ...value, user: null })); setPreferences(normalizePreferences(readPreferenceStore(DEFAULT_PREFERENCES))); navigate('login'); notify('已退出登录。'); }
+    try { await api('auth/logout', { method: 'POST' }); sessionEpoch.current++; setSessionInfo(value => ({ ...value, user: null })); navigate('login'); notify('已退出登录。'); }
     catch (error) { notify(error.message || '暂时无法退出，请重试。'); }
   };
   const toggleFavorite = item => { const clean = compact(item); if (clean) setFavorites(value => saveFavorite(value, clean)); };
@@ -330,15 +327,14 @@ export default function App() {
   const gated = !sessionInfo.user;
   const displayedView = gated ? 'login' : view;
   return <div className={`app-shell${gated ? ' auth-gated' : ''}`}>
-    <aside className="sidebar"><button type="button" className="brand-button" onClick={() => navigate('discover')} aria-label="红果短剧首页"><Brand /></button><div className="sidebar-separator" />
-      {!gated && <><div className="nav-caption">探索好剧</div><nav aria-label="主导航">{NAV.map(item => <button type="button" key={item.id} className={`nav-item${view === item.id ? ' active' : ''}`} onClick={() => navigate(item.id)} aria-label={item.label} aria-current={view === item.id ? 'page' : undefined}><Icon name={item.icon} size={21} /><span>{item.label}</span>{item.id === 'library' && favorites.length ? <small>{favorites.length}</small> : null}</button>)}</nav></>}
-      <div className="sidebar-bottom"><div className="sidebar-promo"><div className="sidebar-promo-icon"><Icon name="sparkles" size={19} /></div><div><strong>好剧，随时开场。</strong><span>不用安装，打开就看。</span></div></div><button type="button" className={`nav-item about-link${view === 'settings' ? ' active' : ''}`} onClick={() => navigate('settings')} aria-label="设置" aria-current={view === 'settings' ? 'page' : undefined}><Icon name="settings" size={20} /><span>设置</span></button><button type="button" className={`nav-item about-link${view === 'admin' ? ' active' : ''}`} onClick={() => navigate('admin')} aria-label="管理后台" aria-current={view === 'admin' ? 'page' : undefined}><Icon name="shield" size={20} /><span>管理后台</span></button><button type="button" className="nav-item about-link" onClick={() => setAbout(true)}><Icon name="info" size={20} /><span>关于网页端</span><Icon name="external" size={15} /></button><div className="sidebar-footer"><span>红果短剧 · 网页版</span><span>v1.0</span></div></div>
-    </aside>
-    <div className="workspace"><header className="topbar"><div className="top-title"><button type="button" className="mobile-brand" onClick={() => navigate('discover')} aria-label="红果短剧首页"><Brand compact /></button><span className="desktop-title">{TITLES[displayedView]}</span><span className="web-badge"><i />网页版</span></div>{!gated && <form className="global-search" onSubmit={event => { event.preventDefault(); submit(input); }} role="search"><Icon name="search" size={20} /><input ref={searchRef} type="search" value={input} onChange={event => setInput(event.target.value)} placeholder="搜索短剧 / 粘贴红果链接" aria-label="搜索短剧或粘贴红果链接" maxLength={4096} /><kbd>/</kbd>{input && <button type="button" aria-label="清空搜索" onClick={() => { setInput(''); searchRef.current?.focus(); }}><Icon name="close" size={17} /></button>}</form>}<button type="button" className="icon-button top-about" onClick={() => setAbout(true)} aria-label="关于网页端"><Icon name="info" size={22} /></button><button type="button" className={`top-account${['login', 'settings'].includes(view) ? ' active' : ''}`} onClick={() => navigate(sessionInfo.user ? 'settings' : 'login')} aria-label={sessionInfo.user ? '我的账号' : '登录'}><Icon name="user" size={20} /><span>{sessionInfo.user ? sessionInfo.user.name : '登录'}</span></button>{sessionInfo.user && <button type="button" className="icon-button logout-button" onClick={logout} aria-label="退出登录" title="退出登录"><Icon name="logout" size={20} /></button>}</header>
+    {!gated && <aside className="sidebar"><button type="button" className="brand-button" onClick={() => navigate('discover')} aria-label="红果短剧首页"><Brand /></button><div className="sidebar-separator" />
+      <div className="nav-caption">探索好剧</div><nav aria-label="主导航">{NAV.map(item => <button type="button" key={item.id} className={`nav-item${view === item.id ? ' active' : ''}`} onClick={() => navigate(item.id)} aria-label={item.label} aria-current={view === item.id ? 'page' : undefined}><Icon name={item.icon} size={21} /><span>{item.label}</span>{item.id === 'library' && favorites.length ? <small>{favorites.length}</small> : null}</button>)}</nav>
+      <div className="sidebar-bottom"><div className="sidebar-promo"><div className="sidebar-promo-icon"><Icon name="sparkles" size={19} /></div><div><strong>好剧，随时开场。</strong><span>不用安装，打开就看。</span></div></div><button type="button" className={`nav-item about-link${view === 'settings' ? ' active' : ''}`} onClick={() => navigate('settings')} aria-label="设置" aria-current={view === 'settings' ? 'page' : undefined}><Icon name="settings" size={20} /><span>设置</span></button><button type="button" className="nav-item about-link" onClick={() => setAbout(true)}><Icon name="info" size={20} /><span>关于网页端</span><Icon name="external" size={15} /></button><div className="sidebar-footer"><span>红果短剧 · 网页版</span><span>v1.0</span></div></div>
+    </aside>}
+    <div className="workspace"><header className="topbar"><div className="top-title">{gated ? <div className="login-brand"><Brand /></div> : <button type="button" className="mobile-brand" onClick={() => navigate('discover')} aria-label="红果短剧首页"><Brand compact /></button>}<span className="desktop-title">{TITLES[displayedView]}</span><span className="web-badge"><i />网页版</span></div>{!gated && <><form className="global-search" onSubmit={event => { event.preventDefault(); submit(input); }} role="search"><Icon name="search" size={20} /><input ref={searchRef} type="search" value={input} onChange={event => setInput(event.target.value)} placeholder="搜索短剧 / 粘贴红果链接" aria-label="搜索短剧或粘贴红果链接" maxLength={4096} /><kbd>/</kbd>{input && <button type="button" aria-label="清空搜索" onClick={() => { setInput(''); searchRef.current?.focus(); }}><Icon name="close" size={17} /></button>}</form><button type="button" className="icon-button top-about" onClick={() => setAbout(true)} aria-label="关于网页端"><Icon name="info" size={22} /></button><button type="button" className="icon-button logout-button" onClick={logout} aria-label="退出登录" title="退出登录"><Icon name="logout" size={20} /></button></>}</header>
       <main ref={contentRef} className="main-content" id="main-content">
         {(gated || view === 'login') && <AuthPanel key={displayedView} sessionInfo={{ ...sessionInfo, checking: !sessionReady }} onAuthenticated={authenticated} notify={notify} retrySession={() => setSessionRevision(value => value + 1)} />}
-        {!gated && view === 'settings' && <SettingsPanel user={sessionInfo.user} sessionInfo={sessionInfo} preferences={preferences} onPreferences={setPreferences} onUser={applyUser} navigate={navigate} notify={notify} clearData={clearData} counts={{ history: history.length, favorites: favorites.length, search: searchHistory.length }} onAbout={() => setAbout(true)} />}
-        {!gated && view === 'admin' && <AdminPanel user={sessionInfo.user} sessionInfo={sessionInfo} navigate={navigate} notify={notify} />}
+        {!gated && view === 'settings' && <SettingsPanel preferences={preferences} onPreferences={setPreferences} navigate={navigate} notify={notify} clearData={clearData} counts={{ history: history.length, favorites: favorites.length, search: searchHistory.length }} onAbout={() => setAbout(true)} />}
         {!gated && view === 'discover' && <>
           <section className="hero" aria-label="红果短剧网页版"><img src="./hero.jpg" alt="" fetchPriority="high" /><div className="hero-shade" /><div className="hero-content"><div className="hero-kicker"><span><i /></span>红果短剧 <b>·</b> 网页版</div><h1>{HERO[heroSlide].first}<br /><em>{HERO[heroSlide].second}</em></h1><p>{HERO[heroSlide].text}<br className="hero-break" />{HERO[heroSlide].sub}</p><div className="hero-actions"><button type="button" className="button primary" onClick={explore}><Icon name="play" size={21} />开始探索</button><button type="button" className="button hero-secondary" onClick={() => navigate('rank')}><Icon name="flame" size={21} />查看热播榜</button></div><div className="hero-foot"><span><i />无需安装</span><b /> <span>随时继续观看</span></div></div><div className="hero-index"><span>{String(heroSlide + 1).padStart(2, '0')}</span><i /><button type="button" aria-label="下一条推荐语" onClick={() => setHeroSlide(value => (value + 1) % HERO.length)}>03</button></div><div className="hero-caption"><span>SHORT DRAMA</span><span>好故事，正在发生。</span></div></section>
           <div className="category-strip" aria-label="短剧类型">{CATEGORIES.map(item => <button type="button" key={item.id} className={`category-card ${item.color}${category === item.id ? ' selected' : ''}`} aria-pressed={category === item.id} onClick={() => changeCategory(item.id)}><span className="category-icon"><Icon name={item.icon} size={23} /></span><span><strong>{item.label}</strong><small>{item.description}</small></span><Icon name="chevron" size={19} /></button>)}</div>
@@ -352,7 +348,7 @@ export default function App() {
         </section>}
         {!gated && view === 'discover' && ranking.data?.items?.length > 0 && <section className="browse-section ranking-preview"><header className="section-heading"><div><div className="heading-kicker">TRENDING NOW</div><h2><Icon name="flame" size={25} />正在热播<span className="heading-dot" /></h2><p>大家正在追，热度不止。</p></div><button type="button" className="text-link" onClick={() => navigate('rank')}>查看完整榜单 <Icon name="arrow" size={18} /></button></header><div className="poster-grid">{ranking.data.items.slice(0, 6).map(item => <Poster key={item.seriesId} item={item} onOpen={open} />)}</div></section>}
         {!gated && ['library', 'history'].includes(view) && <section className="browse-section personal-section"><header className="section-heading"><div><div className="heading-kicker">{view === 'library' ? 'YOUR COLLECTION' : 'PICK UP WHERE YOU LEFT OFF'}</div><h2><Icon name={view === 'library' ? 'heart' : 'history'} size={25} />{TITLES[view]}<span className="heading-dot" /></h2><p>{view === 'library' ? '喜欢的剧，收藏在这里。仅保存在当前浏览器。' : '继续上次的故事。观看进度仅保存在当前浏览器。'}</p></div>{view === 'history' && history.length > 0 && <button type="button" className="button secondary small" onClick={() => { if (window.confirm('确定清空当前浏览器的观看历史吗？')) { setHistory([]); notify('观看历史已清空'); } }}><Icon name="trash" size={17} />清空历史</button>}</header>{(view === 'library' ? favorites : history).length ? <div className="poster-grid">{(view === 'library' ? favorites : history).map(item => <Poster key={item.seriesId} item={item} onOpen={open} history={view === 'history'} />)}</div> : <Empty icon={view === 'library' ? 'heart' : 'history'} title={view === 'library' ? '还没有追剧' : '还没有观看记录'} text={view === 'library' ? '在剧集详情里点击「加入追剧」，就能在这里找到它。' : '播放一部短剧后，观看进度会自动保存在当前浏览器。'} action="去发现短剧" onAction={() => navigate('discover')} />}</section>}
-        <footer className="main-footer"><span>红果短剧 <b>·</b> 好故事，随时开场。</span><div><button type="button" onClick={() => setAbout(true)}>关于网页端</button><a href="https://hongguoduanju.com/" target="_blank" rel="noreferrer">红果官网 <Icon name="external" size={13} /></a></div></footer>
+        {!gated && <footer className="main-footer"><span>红果短剧 <b>·</b> 好故事，随时开场。</span><div><button type="button" onClick={() => setAbout(true)}>关于网页端</button><a href="https://hongguoduanju.com/" target="_blank" rel="noreferrer">红果官网 <Icon name="external" size={13} /></a></div></footer>}
       </main>
     </div>
     {!gated && <nav className="mobile-nav" aria-label="移动导航">{NAV.map(item => <button type="button" key={item.id} className={view === item.id ? 'active' : ''} onClick={() => navigate(item.id)} aria-label={item.label} aria-current={view === item.id ? 'page' : undefined}><Icon name={item.icon} size={22} /><span>{item.short}</span></button>)}<button type="button" className={view === 'settings' ? 'active' : ''} onClick={() => navigate('settings')} aria-label="设置" aria-current={view === 'settings' ? 'page' : undefined}><Icon name="settings" size={22} /><span>设置</span></button></nav>}

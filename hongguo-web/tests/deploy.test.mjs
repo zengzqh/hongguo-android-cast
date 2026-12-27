@@ -11,19 +11,21 @@ test('Cloudflare deployment targets Pages and explicitly publishes main', () => 
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.scripts.deploy, 'npm run build && wrangler pages deploy dist --project-name hongguo-web --branch main');
   assert.match(pkg.scripts['pages:dev'], /--compatibility-date 2025-12-01 --compatibility-flags nodejs_compat/);
-  assert.match(pkg.scripts['pages:dev'], /--d1 DB=hongguo-web-local/);
+  assert.doesNotMatch(pkg.scripts['pages:dev'], /--d1|DB=/);
+  assert.equal(pkg.scripts['db:local'], undefined);
+  assert.equal(pkg.scripts['db:migrate'], undefined);
   assert.equal(pkg.scripts['pages:setup'], 'node scripts/pages-setup.mjs');
   assert.equal(read('.node-version').trim(), '22');
 });
 
-test('production Pages bindings stay editable in the dashboard without a default Wrangler config', () => {
-  for (const name of ['wrangler.toml', 'wrangler.json', 'wrangler.jsonc']) assert.equal(existsSync(new URL(name, root)), false, name);
-  const local = read('wrangler.local.toml');
-  assert.match(local, /^compatibility_flags\s*=\s*\["nodejs_compat"\]$/m);
-  assert.match(local, /^binding\s*=\s*"DB"$/m);
-  assert.match(local, /^database_id\s*=\s*"hongguo-web-local"$/m);
+test('production Pages has no database or default Wrangler config and keeps secrets out of Git', () => {
+  for (const name of ['wrangler.toml', 'wrangler.json', 'wrangler.jsonc', 'wrangler.local.toml', 'migrations']) assert.equal(existsSync(new URL(name, root)), false, name);
   assert.match(read('.gitignore'), /^wrangler\.toml$/m);
+  assert.match(read('.gitignore'), /^\.env\.\*$/m);
+  assert.match(read('.gitignore'), /^\.dev\.vars$/m);
+  assert.match(read('.env.example'), /^SITE_PASSWORD=$/m);
   assert.match(read('public/_headers'), /^\/\n  Cache-Control: no-cache$/m);
+  assert.match(read('README.md'), /无需创建或绑定 D1/);
 });
 
 test('the installed Wrangler supports the Pages deployment command and branch option', () => {
