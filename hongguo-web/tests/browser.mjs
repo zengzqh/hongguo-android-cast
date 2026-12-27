@@ -34,6 +34,7 @@ page.on('pageerror', error => errors.push(error.message));
 let online = false;
 let authFailure = true;
 let statusFailure = false;
+let registrationFailure = false;
 let statusCalls = 0;
 let identityRegistered = true;
 let configRefreshed = false;
@@ -43,6 +44,7 @@ await page.route('**/api/**', async route => {
   const url = new URL(route.request().url());
   if (url.pathname === '/api/auth/status') { statusCalls++; if (statusFailure) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: '账号服务尚未配置，请在 Cloudflare Pages 的 Production 绑定 D1 数据库（变量名 DB），然后重新部署。', code: 'ACCOUNT_UNAVAILABLE', reason: 'DB_NOT_BOUND', configured: false }) }); }
   if (url.pathname === '/api/auth/session' && authFailure) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: '旧会话暂时无法恢复。', code: 'ACCOUNT_UNAVAILABLE', reason: 'ACCOUNT_SERVICE_ERROR', configured: false }) });
+  if (url.pathname === '/api/auth/register' && route.request().method() === 'POST' && registrationFailure) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: '账号请求检查暂时不可用，请稍后重试或查看 Pages Functions 日志。', code: 'ACCOUNT_UNAVAILABLE', reason: 'AUTH_RATE_LIMIT_FAILED', stage: 'rate-limit', configured: true, registrationReady: false }) });
   if (/^\/api\/(auth|account|admin)(?:\/|$)/.test(url.pathname)) return route.continue();
   calls.push(url.pathname + url.search);
   const send = (value, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(value) });
@@ -93,6 +95,11 @@ try {
   await page.getByLabel('密码', { exact: true }).fill('BrowserPass123!');
   await page.getByText('初始化首位管理员（仅部署者）').click();
   await page.getByLabel('管理员初始化密钥').fill(process.env.ADMIN_SETUP_TOKEN);
+  registrationFailure = true;
+  await page.getByRole('button', { name: '创建账号' }).click();
+  await page.getByRole('alert').getByText('账号请求检查暂时不可用，请稍后重试或查看 Pages Functions 日志。', { exact: true }).waitFor();
+  assert.equal(await page.locator('.account-submit').isDisabled(), false);
+  registrationFailure = false;
   await page.getByRole('button', { name: '创建账号' }).click();
   await page.getByRole('heading', { name: '管理后台', exact: true }).waitFor();
   authFailure = false;

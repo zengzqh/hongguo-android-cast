@@ -8,6 +8,7 @@ const encoder = new TextEncoder();
 const PUBLIC_FIELDS = ['id', 'email', 'name', 'role', 'active', 'created_at', 'updated_at', 'last_login_at'];
 const DEFAULTS = { autoplay: true, speed: 1, resume: true, rememberSearch: true };
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+const STAGES = { request: '账号请求', 'database-binding': '数据库绑定', 'database-init': '数据库初始化', 'account-schema': '账号表结构', 'setup-status': '账号状态查询', 'session-lookup': '会话查询', registration: '注册', login: '登录', logout: '退出登录', account: '账号操作', admin: '管理后台', route: '接口路由' };
 
 function http(message, status = 400, code = 'INVALID_INPUT') { return Object.assign(new Error(message), { status, code }); }
 
@@ -147,8 +148,16 @@ export async function contentAccount(request, options = {}) {
 function client(request) { return request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local'; }
 
 async function limit(store, request, key, maximum, now) {
-  const value = await attempt(store, await digest(`${key}:${client(request)}`), now, WINDOW);
-  if (value.count > maximum) { const retry = Math.max(1, Math.ceil((value.reset_at - now) / 1000)); const error = http('操作过于频繁，请稍后再试。', 429, 'RATE_LIMITED'); error.retry = retry; throw error; }
+  let value;
+  try {
+    value = await attempt(store, await digest(`${key}:${client(request)}`), now, WINDOW);
+    if (value?.count == null || value?.reset_at == null || !Number.isFinite(Number(value.count)) || !Number.isFinite(Number(value.reset_at))) throw new Error('Account rate limit row missing');
+  } catch (error) {
+    console.error('Account rate limit query failed', { operation: key, method: request.method, path: new URL(request.url).pathname }, error);
+    const failure = http('账号请求检查暂时不可用，请稍后重试或查看 Pages Functions 日志。', 503, 'ACCOUNT_UNAVAILABLE');
+    Object.assign(failure, { reason: 'AUTH_RATE_LIMIT_FAILED', stage: 'rate-limit', configured: true, registrationReady: false }); throw failure;
+  }
+  if (Number(value.count) > maximum) { const retry = Math.max(1, Math.ceil((Number(value.reset_at) - now) / 1000)); const error = http('操作过于频繁，请稍后重试。', 429, 'RATE_LIMITED'); error.retry = retry; throw error; }
 }
 
 async function sessionReply(store, request, user, now, existing = '') {
@@ -207,33 +216,37 @@ async function patchUser(store, currentUser, target, data, now) {
 }
 
 export async function handleAccountApi(request, options = {}) {
-  const url = new URL(request.url), path = url.pathname.replace(/\/$/, ''), now = Date.now();
+  const url = new URL(request.url), path = url.pathname.replace(/\/$/, ''), now = Date.now(); let stage = 'request';
   try {
     if (path === '/api/auth/register' && request.method !== 'POST') return json({ error: '注册接口仅支持 POST；请打开网页 /#register，通过注册表单提交。', code: 'METHOD_NOT_ALLOWED', method: request.method, path }, 405, { Allow: 'POST' });
     if (!['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'].includes(request.method)) throw http('不支持该请求方式。', 405, 'METHOD_NOT_ALLOWED');
     if (!['GET', 'HEAD'].includes(request.method) && !sameOrigin(request)) throw http('跨站请求被拒绝。', 403, 'CSRF');
+    stage = 'database-binding';
     const database = typeof options.getDb === 'function' ? await options.getDb() : options.db || options.env?.DB;
     const setupToken = options.setupToken ?? options.env?.ADMIN_SETUP_TOKEN ?? '';
     if (!database) return json(databaseError('DB_NOT_BOUND'), 503);
     if (!validDatabase(database)) return json(databaseError('DB_INVALID_BINDING'), 503);
     const store = accountStore(database);
+    stage = 'database-init';
     try { await store.ensure(); } catch (error) { console.error('Account database initialization failed', error); return json(databaseError('DB_INIT_FAILED'), 503); }
-    if (path === '/api/auth/status' && ['GET', 'HEAD'].includes(request.method)) { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); return json({ configured: true, registrationReady: true, ...await setupStatus(store, setupToken) }); }
+    stage = 'account-schema';
+    if (path === '/api/auth/status' && ['GET', 'HEAD'].includes(request.method)) { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); stage = 'setup-status'; return json({ configured: true, registrationReady: true, ...await setupStatus(store, setupToken) }); }
     if (path === '/api/auth/session' && ['GET', 'HEAD'].includes(request.method)) {
       if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503);
-      const status = await setupStatus(store, setupToken), token = cookieToken(request);
+      stage = 'setup-status'; const status = await setupStatus(store, setupToken), token = cookieToken(request);
       let session = { user: null, token: '' };
       if (token) {
+        stage = 'session-lookup';
         try { session = await current(store, request, now); }
         catch (error) { console.error('Account session lookup failed', error); return json({ configured: true, registrationReady: true, user: null, ...status, sessionRestored: false }, 200, { 'Set-Cookie': cookie(request) }); }
       }
       return json({ configured: true, registrationReady: true, user: publicUser(session.user), ...status }, 200, token && !session.user ? { 'Set-Cookie': cookie(request) } : {});
     }
-    if (path === '/api/auth/register' && request.method === 'POST') { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); return await register(store, request, setupToken, now); }
-    if (path === '/api/auth/login' && request.method === 'POST') { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); return await login(store, request, now); }
-    if (path === '/api/auth/logout' && request.method === 'POST') { const session = await current(store, request, now); if (session.token) await revokeSession(store, await digest(session.token)); return json({ ok: true }, 200, { 'Set-Cookie': cookie(request) }); }
+    if (path === '/api/auth/register' && request.method === 'POST') { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); stage = 'registration'; return await register(store, request, setupToken, now); }
+    if (path === '/api/auth/login' && request.method === 'POST') { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); stage = 'login'; return await login(store, request, now); }
+    if (path === '/api/auth/logout' && request.method === 'POST') { stage = 'logout'; const session = await current(store, request, now); if (session.token) await revokeSession(store, await digest(session.token)); return json({ ok: true }, 200, { 'Set-Cookie': cookie(request) }); }
     if (path === '/api/account' || path.startsWith('/api/account/')) {
-      const session = await current(store, request, now); requireUser(session.user);
+      stage = 'account'; const session = await current(store, request, now); requireUser(session.user);
       if (path === '/api/account' && request.method === 'GET') return json({ user: publicUser(session.user) });
       if (path === '/api/account/profile' && request.method === 'PATCH') { const data = await body(request); await updateProfile(store, session.user.id, name(data.name), now); return json({ user: publicUser(await userById(store, session.user.id)) }); }
       if (path === '/api/account/preferences' && request.method === 'PATCH') { const data = await body(request); const value = preferences({ ...preferences(session.user.preferences), ...data }); await updatePreferences(store, session.user.id, value, now); return json({ user: publicUser(await userById(store, session.user.id)) }); }
@@ -241,7 +254,7 @@ export async function handleAccountApi(request, options = {}) {
       throw http('接口不存在。', 404, 'NOT_FOUND');
     }
     if (path === '/api/admin' || path.startsWith('/api/admin/')) {
-      const session = await current(store, request, now); requireAdmin(session.user);
+      stage = 'admin'; const session = await current(store, request, now); requireAdmin(session.user);
       if (path === '/api/admin/users' && request.method === 'GET') {
         const search = (url.searchParams.get('q') || '').trim(); if (search.length > 100) throw http('搜索词不能超过 100 字。');
         const raw = url.searchParams.get('page') || '1'; if (!/^[1-9]\d{0,3}$/.test(raw) || Number(raw) > 1000) throw http('页码无效。');
@@ -258,6 +271,10 @@ export async function handleAccountApi(request, options = {}) {
       }
       throw http('接口不存在。', 404, 'NOT_FOUND');
     }
-    return json({ error: '接口不存在。', code: 'NOT_FOUND', method: request.method, path }, 404);
-  } catch (error) { if (error?.status) return json({ error: error.message, code: error.code }, error.status, error.retry ? { 'Retry-After': String(error.retry) } : {}); console.error('Account API failed', error); return json({ error: '账号服务暂时不可用，请检查 D1 绑定及 Pages Functions 日志。', code: 'ACCOUNT_UNAVAILABLE', reason: 'ACCOUNT_SERVICE_ERROR', configured: false }, 503); }
+    stage = 'route'; return json({ error: '接口不存在。', code: 'NOT_FOUND', method: request.method, path }, 404);
+  } catch (error) {
+    if (error?.status) return json({ error: error.message, code: error.code, ...(error.reason ? { reason: error.reason } : {}), ...(error.stage ? { stage: error.stage, method: request.method, path } : {}), ...(error.configured !== undefined ? { configured: error.configured } : {}), ...(error.registrationReady !== undefined ? { registrationReady: error.registrationReady } : {}) }, error.status, error.retry ? { 'Retry-After': String(error.retry) } : {});
+    console.error('Account API failed', { method: request.method, path, stage }, error);
+    return json({ error: `账号服务暂时不可用（${STAGES[stage] || stage}），请检查 D1 绑定及 Pages Functions 日志。`, code: 'ACCOUNT_UNAVAILABLE', reason: 'ACCOUNT_SERVICE_ERROR', configured: false, registrationReady: false, stage, method: request.method, path }, 503);
+  }
 }
