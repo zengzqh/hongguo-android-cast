@@ -249,9 +249,9 @@ async function routeRequest(identity, vid, policy, route) {
   return { ...signed, body: tab ? null : body, method: tab ? 'GET' : 'POST', headers };
 }
 
-export async function appPlayback(fetcher, store, userId, vid, policy, signal, background) {
+export async function appPlayback(fetcher, userId, vid, policy, signal, background) {
   if (!ID.test(vid)) throw fail('分集编号无效', 'INVALID_INPUT', 400);
-  let current = await ensureIdentity(store, userId, () => registerDevice(fetcher, signal, background));
+  let current = await ensureIdentity(userId, () => registerDevice(fetcher, signal, background));
   let activePolicy = policy;
   const resolve = async identity => {
     let first, fallback;
@@ -277,27 +277,27 @@ export async function appPlayback(fetcher, store, userId, vid, policy, signal, b
     if (signal?.aborted || !['APP_EMPTY_RESPONSE', 'BUSINESS_DENIED'].includes(error?.code)) throw error;
     const rotation = autoRotated.get(userId), now = Date.now();
     if (rotation && now - rotation.at < 30_000 || rotation && now - rotation.window < 600_000 && rotation.count >= 3) {
-      const refreshed = await playbackConfig(store, fetcher, { auto: true, signal });
+      const refreshed = await playbackConfig(fetcher, { auto: true, signal });
       if (refreshed.status.changed) { activePolicy = refreshed.policy; result = await resolve(current.identity); }
       else throw error;
     } else {
       if (autoRotated.size >= 1000) autoRotated.delete(autoRotated.keys().next().value);
       autoRotated.set(userId, { at: now, window: rotation && now - rotation.window < 600_000 ? rotation.window : now, count: rotation && now - rotation.window < 600_000 ? rotation.count + 1 : 1 });
-      const row = await resetIdentity(store, userId);
+      const row = await resetIdentity(userId);
       if (!row.reset) throw error;
-      current = await ensureIdentity(store, userId, () => registerDevice(fetcher, signal, background));
+      current = await ensureIdentity(userId, () => registerDevice(fetcher, signal, background));
       try { result = await resolve(current.identity); }
       catch (second) {
         if (signal?.aborted || !['APP_EMPTY_RESPONSE', 'BUSINESS_DENIED'].includes(second?.code)) throw second;
-        const refreshed = await playbackConfig(store, fetcher, { auto: true, signal });
+        const refreshed = await playbackConfig(fetcher, { auto: true, signal });
         if (!refreshed.status.changed) throw second;
         activePolicy = refreshed.policy; result = await resolve(current.identity);
       }
     }
   }
-  await markIdentity(store, userId, current.generation, current.identity);
+  await markIdentity(userId, current.generation, current.identity);
   clearPlaybackRotation(userId);
   return result;
 }
 
-export async function getAppIdentity(fetcher, store, userId, signal, background) { return ensureIdentity(store, userId, () => registerDevice(fetcher, signal, background)); }
+export async function getAppIdentity(fetcher, userId, signal, background) { return ensureIdentity(userId, () => registerDevice(fetcher, signal, background)); }

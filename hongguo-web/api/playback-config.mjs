@@ -5,9 +5,11 @@ const DEFAULT_ORDER = Object.freeze(['player_v1_device', 'preload_device', 'prel
 export const DEFAULT_POLICY = Object.freeze({ channel: 'auto', order: DEFAULT_ORDER, medusaMode: 'device', medusaFlags: 'zero', versionCode: 74532, versionName: '7.4.5.32', field21: 369, deviceField21: 369, detailVersionCode: 74532, detailVersionName: '7.4.5.32', detailField21: 369, preloadDeviceLevel: 4, playerDeviceLevel: 1, videoTabDeviceLevel: 1, sdkFallback: true, updatedAt: '2026-12-03T11:20:00Z' });
 export const CONFIG_URL = 'https://api.github.com/repos/skydeadpeng/hongguo-android-cast/contents/android/playback-runtime.json?ref=main';
 const TTL = 30 * 60 * 1000;
-const memory = new Map();
-const inflight = new Map();
-const lastFailure = new Map();
+let cachedPolicy = null;
+let inflight = null;
+let lastFailure = 0;
+
+export function clearPlaybackConfigCache() { cachedPolicy = null; inflight = null; lastFailure = 0; }
 
 const choice = (value, allowed, fallback) => typeof value === 'string' && allowed.includes(value.trim().toLowerCase()) ? value.trim().toLowerCase() : fallback;
 const bounded = (value, minimum, maximum, fallback) => Number.isInteger(value) && value >= minimum && value <= maximum ? value : fallback;
@@ -48,18 +50,6 @@ export function configStatus(policy = DEFAULT_POLICY, source = 'builtin', fetche
 
 function routing(policy) { return JSON.stringify([effectiveOrder(policy), policy.channel, policy.medusaMode, policy.medusaFlags, policy.versionCode, policy.versionName, policy.field21, policy.deviceField21, policy.detailVersionCode, policy.detailVersionName, policy.detailField21, policy.preloadDeviceLevel, policy.playerDeviceLevel, policy.videoTabDeviceLevel, policy.sdkFallback]); }
 
-async function read(store) {
-  if (!store) return null;
-  const row = await store.query('SELECT payload, fetched_at FROM web_playback_config WHERE id = 1').first();
-  if (!row) return null;
-  const policy = parsePolicy(row.payload);
-  return policy ? { policy, fetchedAt: Number(row.fetched_at) } : null;
-}
-
-async function save(store, policy, now) {
-  if (store) await store.query('INSERT INTO web_playback_config (id, payload, fetched_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, fetched_at = excluded.fetched_at', [JSON.stringify({ schema: 1, updatedAt: policy.updatedAt, playback: policy }), now]).run();
-}
-
 async function remote(fetcher, signal) {
   const response = await fetcher(CONFIG_URL, { method: 'GET', redirect: 'manual', headers: { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'hongguo-web' }, signal });
   if (!response.ok) { await response.body?.cancel().catch(() => {}); throw new Error(`远程线路配置暂不可用（HTTP ${response.status}）`); }
@@ -74,15 +64,14 @@ async function remote(fetcher, signal) {
   return policy;
 }
 
-export async function playbackConfig(store, fetcher, { manual = false, auto = false, stale = false, signal, now = Date.now() } = {}) {
-  const cached = await read(store) || (store ? null : memory.get('policy'));
+export async function playbackConfig(fetcher, { manual = false, auto = false, stale = false, signal, now = Date.now() } = {}) {
+  const cached = cachedPolicy;
   const before = cached?.policy || DEFAULT_POLICY;
-  const key = store?.database && typeof store.database.batch !== 'function' ? store.database : 'global';
   const automatic = auto || stale;
   if (!manual && !automatic || stale && !auto && !manual && cached && configFresh(cached.fetchedAt, now)) return { policy: before, status: configStatus(before, cached ? 'remote' : 'builtin', cached?.fetchedAt || 0) };
-  if (automatic && !manual && lastFailure.has(key) && now - lastFailure.get(key) < 120_000) return { policy: before, status: configStatus(before, cached ? 'remote' : 'builtin', cached?.fetchedAt || 0) };
-  if (automatic && !manual) lastFailure.set(key, now);
-  if (inflight.has(key)) return inflight.get(key);
+  if (automatic && !manual && lastFailure && now - lastFailure < 120_000) return { policy: before, status: configStatus(before, cached ? 'remote' : 'builtin', cached?.fetchedAt || 0) };
+  if (automatic && !manual) lastFailure = now;
+  if (inflight) return inflight;
   const task = (async () => {
     const controller = new AbortController();
     const abort = () => controller.abort();
@@ -91,8 +80,8 @@ export async function playbackConfig(store, fetcher, { manual = false, auto = fa
     const timer = setTimeout(abort, automatic && !manual ? 4000 : 6500);
     try {
       const policy = await remote(fetcher, controller.signal);
-      await save(store, policy, now);
-      if (!store) memory.set('policy', { policy, fetchedAt: now });
+      cachedPolicy = { policy, fetchedAt: now };
+      lastFailure = 0;
       const changed = routing(before) !== routing(policy) || before.updatedAt !== policy.updatedAt;
       const status = configStatus(policy, 'remote', now);
       return { policy, status: { ...status, refreshed: true, changed, message: changed ? `已更新线路配置：${status.summary}` : `当前已是最新线路配置：${status.summary}` } };
@@ -102,8 +91,8 @@ export async function playbackConfig(store, fetcher, { manual = false, auto = fa
       return { policy: before, status: { ...status, refreshed: false, changed: false, message: `暂未获取到远程线路配置，已保留${cached ? '上次' : '内置'}配置：${status.summary}`, error: error?.message || '远程线路配置暂不可用' } };
     } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
   })();
-  inflight.set(key, task);
-  try { return await task; } finally { if (inflight.get(key) === task) inflight.delete(key); }
+  inflight = task;
+  try { return await task; } finally { if (inflight === task) inflight = null; }
 }
 
 export function configFresh(fetchedAt, now = Date.now()) { return fetchedAt > 0 && fetchedAt <= now && now - fetchedAt < TTL; }

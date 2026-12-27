@@ -21,7 +21,7 @@ export default function PlaybackSettings({ notify }) {
   }, []);
   const reset = async () => {
     if (identityBusy) return;
-    if (!window.confirm('确定重置当前网页账号的匿名播放身份？下次播放将重新登记；不会清除收藏或观看历史。')) return;
+    if (!window.confirm('确定重置当前访问会话的匿名播放身份？下次播放将重新登记；不会清除收藏或观看历史。')) return;
     setIdentityBusy(true); setIdentityError('');
     try { const value = await api('playback/identity', { method: 'DELETE' }); setIdentity(value.identity); notify(value.reset ? '播放身份已重置，下次播放将注册全新匿名身份。' : '当前没有已保存的播放身份，下次播放将注册全新匿名身份。'); }
     catch (error) { setIdentityError(error.message); }
@@ -35,8 +35,8 @@ export default function PlaybackSettings({ notify }) {
     finally { setConfigBusy(false); }
   };
   return <>
-    <div className="account-card settings-card" aria-label="播放身份"><div className="card-heading"><span className="account-emblem"><Icon name="shield" size={22} /></span><div><h3>播放身份</h3><p>取源异常时可重置当前网页账号的匿名身份。</p></div></div>
-      <p className="setting-description">下次播放将重新登记全新匿名设备；不会清除收藏、观看历史或网页账号。此身份独立于红果官方账号。</p>
+    <div className="account-card settings-card" aria-label="播放身份"><div className="card-heading"><span className="account-emblem"><Icon name="shield" size={22} /></span><div><h3>播放身份</h3><p>取源异常时可重置当前访问会话的匿名身份。</p></div></div>
+      <p className="setting-description">下次播放将重新登记全新匿名设备；不会清除收藏或观看历史。此身份独立于红果官方账号。</p>
       <p className="setting-description playback-status" role="status">{identity ? identity.registered ? `已登记${identity.lastUsedAt ? ` · 最近使用 ${date(identity.lastUsedAt)}` : ''}` : '尚未登记 · 下次播放自动登记' : identityError ? '暂未读取' : '读取中…'}</p>
       <div className="account-actions"><button type="button" className="button secondary" disabled={identityBusy} onClick={reset}><Icon name="refresh" size={17} />{identityBusy ? '重置中…' : '重置播放身份'}</button></div>{identityError && <p className="account-error" role="alert">{identityError}</p>}
     </div>

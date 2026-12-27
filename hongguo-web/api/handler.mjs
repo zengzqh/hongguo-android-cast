@@ -29,7 +29,7 @@ function json(value, status = 200, cacheControl = 'no-store') {
 function errorReply(error) {
   const timeout = error?.name === 'AbortError' || /timeout|aborted/i.test(error?.message || '');
   return json({ error: timeout ? '红果官网连接超时，请稍后重试。' : error?.message || '红果官网暂时无法访问，请稍后重试。',
-    code: timeout ? 'UPSTREAM_TIMEOUT' : error?.code || 'UPSTREAM_ERROR' }, timeout ? 504 : error?.status || 502);
+    code: timeout ? 'UPSTREAM_TIMEOUT' : error?.code || 'UPSTREAM_ERROR', ...(error?.reason ? { reason: error.reason } : {}) }, timeout ? 504 : error?.status || 502);
 }
 
 async function bounded(response, max, label, code = 'SOURCE_INVALID') {
@@ -180,12 +180,12 @@ async function detail(fetcher, request, seriesId, account) {
   try {
     const website = () => cached(`detail:${seriesId}`, () => racePages(fetcher, [`${SITE}/player/${seriesId}`, `${SITE}/detail?series_id=${seriesId}`], html => parseDetail(html, seriesId), scope.signal));
     const app = async () => {
-      const policy = (await playbackConfig(account.store, fetcher, { signal: scope.signal })).policy;
-      const { identity } = await getAppIdentity(fetcher, account.store, account.user.id, scope.signal, account.background);
+      const policy = (await playbackConfig(fetcher, { signal: scope.signal })).policy;
+      const { identity } = await getAppIdentity(fetcher, account.user.id, scope.signal, account.background);
       try { return await appDetail(fetcher, identity, seriesId, policy, scope.signal); }
       catch (error) {
         if (scope.signal.aborted || !['BUSINESS_REJECTED', 'APP_EMPTY_RESPONSE'].includes(error?.code)) throw error;
-        const refreshed = await playbackConfig(account.store, fetcher, { auto: true, signal: scope.signal });
+        const refreshed = await playbackConfig(fetcher, { auto: true, signal: scope.signal });
         if (!refreshed.status.changed) throw error;
         return appDetail(fetcher, identity, seriesId, refreshed.policy, scope.signal);
       }
@@ -224,20 +224,20 @@ async function getPlayback(fetcher, request, seriesId, vid, account) {
   if (!ID.test(seriesId) || !EPISODE.test(vid)) throw fail('剧集或分集编号无效', 'INVALID_INPUT', 400);
   const scope = abortOptions(request, 25_000);
   try {
-    const stored = await getMedia(account.store, account.user.id, seriesId, vid);
+    const stored = await getMedia(account.user.id, seriesId, vid);
     if (stored) { let variants = []; try { variants = JSON.parse(stored.variants || '[]'); } catch { /* older local cache without variants */ } return { seriesId, vid, source: stored.source, url: stored.url, ...(stored.content_key ? { contentKey: stored.content_key } : {}), variants: Array.isArray(variants) ? variants : [] }; }
     if (ID.test(vid)) {
-      const policy = (await playbackConfig(account.store, fetcher, { signal: scope.signal })).policy;
+      const policy = (await playbackConfig(fetcher, { signal: scope.signal })).policy;
       try {
-        const plan = await appPlayback(fetcher, account.store, account.user.id, vid, policy, scope.signal, account.background);
-        await saveMedia(account.store, account.user.id, seriesId, vid, plan);
+        const plan = await appPlayback(fetcher, account.user.id, vid, policy, scope.signal, account.background);
+        await saveMedia(account.user.id, seriesId, vid, plan);
         return { ...plan, seriesId };
       } catch (error) {
         if (scope.signal.aborted || ['BUSINESS_REJECTED', 'APP_SERVICE_BACKOFF', 'IDENTITY_MISMATCH'].includes(error?.code)) throw error;
       }
     }
     const value = await webPlayback(fetcher, seriesId, vid, scope);
-    await saveMedia(account.store, account.user.id, seriesId, vid, value);
+    await saveMedia(account.user.id, seriesId, vid, value);
     return value;
   } finally { scope.done(); }
 }
@@ -384,13 +384,13 @@ export async function handleApi(request, options = {}) {
     if (typeof options.waitUntil === 'function') account.background = options.waitUntil;
     if (path === '/api/playback/config' && ['GET', 'POST'].includes(request.method)) {
       if (request.method === 'POST' && !sameOrigin(request)) throw fail('请求来源不受支持', 'ORIGIN_DENIED', 403);
-      const result = await playbackConfig(account.store, fetcher, { manual: request.method === 'POST', stale: request.method === 'GET', signal: request.signal });
+      const result = await playbackConfig(fetcher, { manual: request.method === 'POST', stale: request.method === 'GET', signal: request.signal });
       return json({ ...result.status, policy: result.policy });
     }
     if (path === '/api/playback/identity' && ['GET', 'DELETE'].includes(request.method)) {
       if (request.method === 'DELETE' && !sameOrigin(request)) throw fail('请求来源不受支持', 'ORIGIN_DENIED', 403);
-      if (request.method === 'GET') return json(await identityStatus(account.store, account.user.id));
-      const result = await resetIdentity(account.store, account.user.id); clearPlaybackRotation(account.user.id); clearDecrypted(account.user.id);
+      if (request.method === 'GET') return json(await identityStatus(account.user.id));
+      const result = await resetIdentity(account.user.id); clearPlaybackRotation(account.user.id); clearDecrypted(account.user.id);
       for (const key of cache.keys()) if (key.startsWith(`appdetail:${account.user.id}:`)) cache.delete(key);
       return json(result);
     }

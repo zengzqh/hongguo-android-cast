@@ -5,13 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { cloudflareClient, parseArgs, projectConfig, setupPages } from '../scripts/pages-setup.mjs';
 
 const account = '1234567890abcdef1234567890abcdef';
-const databaseId = '11111111-2222-3333-4444-555555555555';
 const project = 'hongguo-web-test';
-const name = 'hongguo-web-test-db';
-const database = { name, uuid: databaseId };
-const projectResult = { ...projectConfig(project, databaseId), subdomain: `${project}.pages.dev` };
+const password = 'private-site-password';
+const projectResult = { ...projectConfig(project), subdomain: `${project}.pages.dev` };
 const response = (result, status = 200, errors) => new Response(JSON.stringify({ success: status < 400, result, ...(errors ? { errors } : {}) }), { status, headers: { 'Content-Type': 'application/json' } });
-const options = (extra = {}) => ({ ...parseArgs(['--project', project, '--database', name]), ...extra });
+const options = (extra = {}) => ({ ...parseArgs(['--project', project]), ...extra });
 
 function mock(handler) {
   const calls = [];
@@ -20,61 +18,58 @@ function mock(handler) {
 
 const requestBody = call => typeof call.body === 'string' ? JSON.parse(call.body) : call.body;
 
-test('Pages setup parses safe defaults and can dry-run without Cloudflare credentials', () => {
-  assert.deepEqual(parseArgs([]), { project: 'hongguo-web', database: 'hongguo-web', deploy: true, dryRun: false, help: false });
-  assert.deepEqual(parseArgs(['--project', project, '--database', name, '--no-deploy', '--dry-run']), { project, database: name, deploy: false, dryRun: true, help: false });
+test('Pages setup parses safe defaults and dry-run redacts an optional password', () => {
+  assert.deepEqual(parseArgs([]), { project: 'hongguo-web', deploy: true, dryRun: false, help: false });
+  assert.deepEqual(parseArgs(['--project', project, '--no-deploy', '--dry-run']), { project, deploy: false, dryRun: true, help: false });
   assert.throws(() => parseArgs(['--project', 'Invalid Name']), /小写/);
-  assert.throws(() => parseArgs(['--database']), /需要一个值/);
+  assert.throws(() => parseArgs(['--project']), /需要一个值/);
+  assert.throws(() => parseArgs(['--database']), /未知参数/);
   assert.throws(() => parseArgs(['--unknown']), /未知参数/);
-  const result = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/pages-setup.mjs', import.meta.url)), '--dry-run'], { encoding: 'utf8', env: { ...process.env, CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '' } });
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/pages-setup.mjs', import.meta.url)), '--dry-run'], { encoding: 'utf8', env: { ...process.env, CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '', SITE_PASSWORD: password } });
   assert.equal(result.status, 0, result.stderr);
   const plan = JSON.parse(result.stdout);
-  assert.equal(plan.project, 'hongguo-web'); assert.equal(plan.config.production_branch, 'main'); assert.equal(plan.config.deployment_configs.production.d1_databases.DB.id, '<D1 database ID>');
-  assert.equal(plan.config.deployment_configs.preview.d1_databases, undefined);
+  assert.equal(plan.project, 'hongguo-web'); assert.equal(plan.config.production_branch, 'main'); assert.equal(plan.passwordConfigured, true);
+  assert.equal(plan.config.deployment_configs.production.env_vars.SITE_PASSWORD.value, '[redacted]'); assert.doesNotMatch(result.stdout, /private-site-password/);
+  assert.equal(plan.config.deployment_configs.production.d1_databases, undefined); assert.equal(plan.config.deployment_configs.preview.env_vars.SITE_PASSWORD, undefined);
 });
 
-test('new Pages project connects Git, binds D1, applies all migrations and triggers main', async () => {
+test('new Pages project connects Git, optionally sets a secret and triggers main without D1', async () => {
   const { calls, fetcher } = mock(call => {
     if (call.path.endsWith(`/pages/projects/${project}`)) return response(null, 404, [{ code: 8000007, message: 'Project not found' }]);
-    if (call.path.endsWith('/d1/database') && call.method === 'GET') { assert.equal(call.search.get('name'), name); return response([]); }
-    if (call.path.endsWith('/d1/database') && call.method === 'POST') { assert.deepEqual(requestBody(call), { name }); return response(database); }
-    if (call.path.endsWith(`/d1/database/${databaseId}/query`)) { assert.match(requestBody(call).sql, /CREATE TABLE/); return response([{ success: true }, { success: true }]); }
-    if (call.path.endsWith('/pages/projects') && call.method === 'POST') { assert.deepEqual(requestBody(call), projectConfig(project, databaseId)); return response(projectResult); }
+    if (call.path.endsWith('/pages/projects') && call.method === 'POST') { assert.deepEqual(requestBody(call), projectConfig(project, password)); return response(projectResult); }
     if (call.path.endsWith(`/pages/projects/${project}/deployments`)) { assert.equal(call.method, 'POST'); assert.equal(call.body.get('branch'), 'main'); assert.equal(call.headers['Content-Type'], undefined); return response({ id: 'deployment-id' }); }
     throw new Error(`Unexpected ${call.method} ${call.path}`);
   });
-  const output = [], result = await setupPages(options(), { token: 'private-token', account, fetcher, log: value => output.push(value) });
+  const output = [], result = await setupPages(options(), { token: 'private-token', account, password, fetcher, log: value => output.push(value) });
   assert.equal(result.url, `https://${project}.pages.dev`); assert.equal(result.deployment.id, 'deployment-id');
-  assert.equal(calls.filter(call => call.path.endsWith('/query')).length, 3);
   assert.equal(calls.filter(call => call.path.endsWith('/pages/projects') && call.method === 'POST').length, 1);
+  assert.equal(calls.some(call => call.path.includes('/d1/')), false);
   assert.ok(calls.every(call => call.headers.Authorization === 'Bearer private-token'));
-  assert.doesNotMatch(output.join('\n'), /private-token/);
+  assert.doesNotMatch(output.join('\n'), /private-token|private-site-password/);
 });
 
-test('an existing matching Pages project reuses D1 and can skip deployment without overwriting it', async () => {
+test('an existing matching Pages project can skip deployment without overwriting its variables', async () => {
   const { calls, fetcher } = mock(call => {
-    if (call.path.endsWith(`/pages/projects/${project}`)) return response(projectResult);
-    if (call.path.endsWith('/d1/database') && call.method === 'GET') return response([database]);
-    if (call.path.endsWith('/query')) return response([{ success: true }]);
+    if (call.path.endsWith(`/pages/projects/${project}`)) return response({ ...projectResult, deployment_configs: { production: { env_vars: { SITE_PASSWORD: { type: 'secret_text' } } } } });
     throw new Error(`Unexpected ${call.method} ${call.path}`);
   });
-  const result = await setupPages(options({ deploy: false }), { token: 'private-token', account, fetcher, log() {} });
-  assert.equal(result.deployment, null); assert.equal(result.databaseId, databaseId);
+  const output = [], result = await setupPages(options({ deploy: false }), { token: 'private-token', account, password, fetcher, log: value => output.push(value) });
+  assert.equal(result.deployment, null); assert.equal(result.databaseId, undefined);
   assert.equal(calls.some(call => call.method === 'PATCH' || call.path.endsWith('/deployments')), false);
+  assert.match(output.join('\n'), /不会覆盖/); assert.doesNotMatch(output.join('\n'), /private-site-password/);
 });
 
-test('a conflicting project fails before creating or modifying resources', async () => {
+test('a conflicting project fails without modifying any resources', async () => {
   const { calls, fetcher } = mock(call => {
     if (call.path.endsWith(`/pages/projects/${project}`)) return response({ ...projectResult, production_branch: 'other' });
-    if (call.path.endsWith('/d1/database') && call.method === 'GET') return response([database]);
     throw new Error(`Unexpected ${call.method} ${call.path}`);
   });
   await assert.rejects(setupPages(options(), { token: 'private-token', account, fetcher, log() {} }), /不会覆盖/);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
 });
 
-test('Cloudflare authentication and API errors never echo a token', async () => {
+test('Cloudflare authentication and API errors never echo tokens or passwords', async () => {
   await assert.rejects(setupPages(options(), { account, fetcher: () => { throw new Error('network should not run'); } }), /缺少 Cloudflare 认证/);
-  const client = cloudflareClient({ token: 'private-token', fetcher: async () => response(null, 403, [{ code: 10000, message: 'private-token denied' }]) });
-  await assert.rejects(client('/accounts'), error => error.status === 403 && error.message === '[redacted] denied');
+  const client = cloudflareClient({ token: 'private-token', password, fetcher: async () => response(null, 403, [{ code: 10000, message: 'private-token and private-site-password denied' }]) });
+  await assert.rejects(client('/accounts'), error => error.status === 403 && error.message === '[redacted] and [redacted] denied');
 });

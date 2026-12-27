@@ -3,14 +3,12 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { syncBuiltinESMExports } from 'node:module';
 import { readFile } from 'node:fs/promises';
-import { DatabaseSync } from 'node:sqlite';
-import { accountStore } from '../api/account-store.mjs';
-import { handleApi } from '../api/handler.mjs';
-import { appDetail, appPlayback, parseAppDetail, parseAppModel, preserveIds, registerDevice, registeredContentKey } from '../api/app-playback.mjs';
-import { CONFIG_URL, DEFAULT_POLICY, effectiveOrder, parsePolicy, playbackConfig } from '../api/playback-config.mjs';
+import { handleApi as rawHandleApi } from '../api/handler.mjs';
+import { parseAppDetail, parseAppModel, preserveIds, registerDevice, registeredContentKey } from '../api/app-playback.mjs';
+import { clearPlaybackConfigCache, CONFIG_URL, DEFAULT_POLICY, effectiveOrder, parsePolicy, playbackConfig } from '../api/playback-config.mjs';
 import { decryptCenc } from '../api/cenc.mjs';
 import { getMedia, identityStatus, resetIdentity, saveIdentity, saveMedia } from '../api/playback-store.mjs';
-import { fixtureUser } from './fixtures.mjs';
+import { fixtureSession, TEST_PASSWORD } from './fixtures.mjs';
 
 const origin = 'https://web.example';
 const seriesId = '7700946421087751193', vid = '7700946421087751194';
@@ -19,7 +17,8 @@ const key = '00112233445566778899aabbccddeeff';
 const mediaUrl = 'https://v.qznovelvod.com/fixture.mp4';
 const response = (value, headers = {}, status = 200) => new Response(typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value), { status, headers });
 const request = (path, { cookie, method = 'GET', body, headers = {} } = {}) => new Request(`${origin}${path}`, { method, headers: { ...(cookie ? { Cookie: cookie } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
-async function user(db, name) { const fixture = await fixtureUser(db, { email: `${name}@example.test`, password: 'PlaybackPass123!' }); return { cookie: fixture.cookie, id: fixture.user.id }; }
+const handleApi = (request, options = {}) => rawHandleApi(request, { env: { SITE_PASSWORD: TEST_PASSWORD }, ...options });
+async function user() { const fixture = await fixtureSession(); return { cookie: fixture.cookie, id: fixture.user.id }; }
 function spade(value = key, tag = 'app_v1') { const plain = Buffer.from(`0${value}`), out = Buffer.alloc(1 + plain.length + tag.length), previous = [250, 85]; for (let i = 0; i < plain.length; i++) { out[i + 1] = ((plain[i] + 21 + i.toString(2).split('1').length - 1) & 255) ^ previous[i & 1]; previous[i & 1] = out[i + 1]; } out[0] = (48 + tag.length) ^ out[1] ^ out[2]; const seed = out[out.length - tag.length - 2] ^ out[out.length - tag.length - 1]; for (let i = 0; i < tag.length; i++) out[out.length - tag.length + i] = tag.charCodeAt(i) ^ seed; return out.toString('base64'); }
 const row = (extra = {}) => ({ main_url: mediaUrl, codec_type: 'h264', vwidth: 720, vheight: 1280, definition: '720P', encrypt_info: { encrypt: false }, ...extra });
 const model = (rows = [row()], outer = {}) => ({ code: 0, data: { '1004': { [vid]: { video_model: { video_list: rows }, ...outer } } } });
@@ -112,41 +111,42 @@ test('registration wire uses plain content type, ttEncrypt padding and retained 
   await new Promise(resolve => setTimeout(resolve, 5)); assert.match(warmup.url, /bookmall\/tab/); assert.equal(warmup.options.headers.cookie, value.cookies);
 });
 
-test('runtime config is bounded, persists to D1 and falls back without replacing a good cache', async () => {
-  const db = new DatabaseSync(':memory:'), store = accountStore(db); await store.ensure();
-  const raw = { schema: 1, updatedAt: '2026-12-04T10:00:00Z', playback: { channel: 'auto', order: ['video_tab_alt', 'evil', 'video_tab_alt'], medusaMode: 'device', versionCode: 74532, field21: 90000 } };
-  assert.deepEqual(parsePolicy(raw).order, ['video_tab_alt']); assert.equal(parsePolicy(raw).field21, DEFAULT_POLICY.field21);
-  assert.deepEqual(effectiveOrder(DEFAULT_POLICY), ['player_v1_device', 'preload_device', 'preload_backup', 'video_tab_device', 'video_tab_alt']);
-  const fetch = async (url, options) => { assert.equal(url, CONFIG_URL); assert.equal(options.redirect, 'manual'); return response({ encoding: 'base64', content: Buffer.from(JSON.stringify(raw)).toString('base64') }); };
-  const updated = await playbackConfig(store, fetch, { manual: true }); assert.equal(updated.status.source, 'remote'); assert.deepEqual(updated.policy.order, ['video_tab_alt']);
-  const failure = await playbackConfig(store, async () => response('offline', {}, 503), { manual: true }); assert.equal(failure.status.refreshed, false); assert.deepEqual(failure.policy.order, ['video_tab_alt']);
-  const restored = await playbackConfig(accountStore(db), async () => { throw new Error('unexpected network'); }); assert.equal(restored.status.source, 'remote');
-  const fresh = await playbackConfig(accountStore(db), async () => { throw new Error('fresh cache must not fetch'); }, { stale: true }); assert.equal(fresh.status.source, 'remote');
-  const staleDb = new DatabaseSync(':memory:'), staleStore = accountStore(staleDb); await staleStore.ensure();
-  const auto = await playbackConfig(staleStore, fetch, { stale: true }); assert.equal(auto.status.source, 'remote'); assert.equal(auto.status.refreshed, true); staleDb.close();
-  db.close();
+test('runtime config is bounded, caches in memory and falls back without replacing a good cache', async () => {
+  clearPlaybackConfigCache();
+  try {
+    const raw = { schema: 1, updatedAt: '2026-12-04T10:00:00Z', playback: { channel: 'auto', order: ['video_tab_alt', 'evil', 'video_tab_alt'], medusaMode: 'device', versionCode: 74532, field21: 90000 } };
+    assert.deepEqual(parsePolicy(raw).order, ['video_tab_alt']); assert.equal(parsePolicy(raw).field21, DEFAULT_POLICY.field21);
+    assert.deepEqual(effectiveOrder(DEFAULT_POLICY), ['player_v1_device', 'preload_device', 'preload_backup', 'video_tab_device', 'video_tab_alt']);
+    const fetch = async (url, options) => { assert.equal(url, CONFIG_URL); assert.equal(options.redirect, 'manual'); return response({ encoding: 'base64', content: Buffer.from(JSON.stringify(raw)).toString('base64') }); };
+    const updated = await playbackConfig(fetch, { manual: true }); assert.equal(updated.status.source, 'remote'); assert.deepEqual(updated.policy.order, ['video_tab_alt']);
+    const failure = await playbackConfig(async () => response('offline', {}, 503), { manual: true }); assert.equal(failure.status.refreshed, false); assert.deepEqual(failure.policy.order, ['video_tab_alt']);
+    const restored = await playbackConfig(async () => { throw new Error('unexpected network'); }); assert.equal(restored.status.source, 'remote');
+    const fresh = await playbackConfig(async () => { throw new Error('fresh cache must not fetch'); }, { stale: true }); assert.equal(fresh.status.source, 'remote');
+    clearPlaybackConfigCache();
+    const auto = await playbackConfig(fetch, { stale: true }); assert.equal(auto.status.source, 'remote'); assert.equal(auto.status.refreshed, true);
+  } finally { clearPlaybackConfigCache(); }
 });
 
-test('playback identities and media cache are isolated per logged-in account', async () => {
-  const db = new DatabaseSync(':memory:'), store = accountStore(db); await store.ensure(); const a = await user(db, 'identity-a'), b = await user(db, 'identity-b');
-  await saveIdentity(store, a.id, 0, identity); await saveIdentity(store, b.id, 0, { ...identity, device_id: '9007199254740994', iid: '9007199254741994' });
-  await saveMedia(store, a.id, seriesId, vid, { url: mediaUrl, source: 'app', contentKey: key });
-  assert.equal((await identityStatus(store, a.id)).registered, true); assert.equal((await identityStatus(store, b.id)).registered, true); assert.equal((await getMedia(store, b.id, seriesId, vid)), null);
-  const status = await handleApi(request('/api/playback/identity', { cookie: a.cookie }), { db }); assert.equal((await status.json()).registered, true);
-  const denied = await handleApi(request('/api/playback/identity', { cookie: a.cookie, method: 'DELETE', headers: { Origin: 'https://evil.example' } }), { db }); assert.equal(denied.status, 403);
-  const reset = await handleApi(request('/api/playback/identity', { cookie: a.cookie, method: 'DELETE' }), { db }); assert.equal(reset.status, 200); assert.equal((await reset.json()).reset, true);
-  assert.equal((await identityStatus(store, a.id)).registered, false); assert.equal((await identityStatus(store, b.id)).registered, true); assert.equal((await getMedia(store, a.id, seriesId, vid)), null);
-  assert.equal((await resetIdentity(store, a.id)).reset, false); db.close();
+test('playback identities and media cache are isolated per access session', async () => {
+  const a = await user(), b = await user();
+  await saveIdentity(a.id, 0, identity); await saveIdentity(b.id, 0, { ...identity, device_id: '9007199254740994', iid: '9007199254741994' });
+  await saveMedia(a.id, seriesId, vid, { url: mediaUrl, source: 'app', contentKey: key });
+  assert.equal((await identityStatus(a.id)).registered, true); assert.equal((await identityStatus(b.id)).registered, true); assert.equal((await getMedia(b.id, seriesId, vid)), null);
+  const status = await handleApi(request('/api/playback/identity', { cookie: a.cookie })); assert.equal((await status.json()).registered, true);
+  const denied = await handleApi(request('/api/playback/identity', { cookie: a.cookie, method: 'DELETE', headers: { Origin: 'https://evil.example' } })); assert.equal(denied.status, 403);
+  const reset = await handleApi(request('/api/playback/identity', { cookie: a.cookie, method: 'DELETE' })); assert.equal(reset.status, 200); assert.equal((await reset.json()).reset, true);
+  assert.equal((await identityStatus(a.id)).registered, false); assert.equal((await identityStatus(b.id)).registered, true); assert.equal((await getMedia(a.id, seriesId, vid)), null);
+  assert.equal((await resetIdentity(a.id)).reset, false);
 });
 
-test('signed detail and model are used before website fallback for a logged-in account', async () => {
-  const db = new DatabaseSync(':memory:'), store = accountStore(db); await store.ensure(); const member = await user(db, 'signed-member'); await saveIdentity(store, member.id, 0, identity);
+test('signed detail and model are used before website fallback for an authenticated session', async () => {
+  const member = await user(); await saveIdentity(member.id, 0, identity);
   const calls = [];
   const fetch = async (url, options) => { const target = new URL(url); calls.push(target.hostname + target.pathname); if (target.pathname.endsWith('/video_detail/v1/')) { assert.equal(options.method, 'POST'); assert.equal(options.headers['Content-Encoding'], 'gzip'); assert.ok(options.headers['x-medusa']); return response({ code: 0, data: { video_data: { series_id: seriesId, series_title: '完整测试剧', episode_cnt: 2, video_list: [{ vid, vid_index: 1 }, { vid: '7700946421087751195', vid_index: 2 }] } } }); } if (target.pathname.endsWith('/multi_video_model/player/v1')) return response(model()); if (target.hostname === 'hongguoduanju.com') return response('not found', {}, 404); throw new Error(`unexpected ${url}`); };
-  const detail = await handleApi(request(`/api/detail/${seriesId}`, { cookie: member.cookie }), { db, fetch }); assert.equal(detail.status, 200); const detailValue = await detail.json(); assert.equal(detailValue.source, 'app'); assert.equal(detailValue.episodes.length, 2); assert.equal(detailValue.complete, true);
-  const playback = await handleApi(request(`/api/playback/${seriesId}/${vid}`, { cookie: member.cookie }), { db, fetch }); assert.equal(playback.status, 200); const plan = await playback.json(); assert.equal(plan.source, 'app'); assert.equal(plan.proxyUrl, `/api/media/${seriesId}/${vid}`); assert.equal((await getMedia(store, member.id, seriesId, vid)).url, mediaUrl);
+  const detail = await handleApi(request(`/api/detail/${seriesId}`, { cookie: member.cookie }), { fetch }); assert.equal(detail.status, 200); const detailValue = await detail.json(); assert.equal(detailValue.source, 'app'); assert.equal(detailValue.episodes.length, 2); assert.equal(detailValue.complete, true);
+  const playback = await handleApi(request(`/api/playback/${seriesId}/${vid}`, { cookie: member.cookie }), { fetch }); assert.equal(playback.status, 200); const plan = await playback.json(); assert.equal(plan.source, 'app'); assert.equal(plan.proxyUrl, `/api/media/${seriesId}/${vid}`); assert.equal((await getMedia(member.id, seriesId, vid)).url, mediaUrl);
   assert.equal('url' in plan, false); assert.equal('contentKey' in plan, false);
-  assert.ok(calls.some(path => path.includes('/multi_video_model/player/v1'))); db.close();
+  assert.ok(calls.some(path => path.includes('/multi_video_model/player/v1')));
 });
 
 test('bounded CENC decrypts ISO samples and preserves offsets for browser Range', () => {
@@ -157,7 +157,7 @@ test('bounded CENC decrypts ISO samples and preserves offsets for browser Range'
 });
 
 test('public playback hides private primary and variant keys on fresh and cached plans; same-origin media decrypts', async () => {
-  const db = new DatabaseSync(':memory:'), store = accountStore(db); await store.ensure(); const member = await user(db, 'private-member'), other = await user(db, 'private-other'); await saveIdentity(store, member.id, 0, identity);
+  const member = await user(), other = await user(); await saveIdentity(member.id, 0, identity);
   const fixture = encryptedMp4(), calls = [];
   const fetch = async (url, options) => {
     const target = new URL(url); calls.push({ host: target.hostname, path: target.pathname, options });
@@ -167,26 +167,24 @@ test('public playback hides private primary and variant keys on fresh and cached
   };
   const path = `/api/playback/${seriesId}/${vid}`, media = `/api/media/${seriesId}/${vid}`;
   for (let index = 0; index < 2; index++) {
-    const plan = await handleApi(request(path, { cookie: member.cookie }), { db, fetch }); assert.equal(plan.status, 200); const value = await plan.json();
+    const plan = await handleApi(request(path, { cookie: member.cookie }), { fetch }); assert.equal(plan.status, 200); const value = await plan.json();
     assert.equal(value.proxyUrl, media); assert.equal('url' in value, false); assert.equal('contentKey' in value, false); assert.equal('variants' in value, false); assert.equal(JSON.stringify(value).includes(key), false);
   }
-  assert.equal((await getMedia(store, member.id, seriesId, vid)).content_key, key);
-  const denied = await handleApi(request(media, { cookie: other.cookie }), { db, fetch: () => { throw new Error('other user should not access primary cache'); } }); assert.notEqual(denied.status, 200);
+  assert.equal((await getMedia(member.id, seriesId, vid)).content_key, key);
+  const denied = await handleApi(request(media, { cookie: other.cookie }), { fetch: () => { throw new Error('other session should not access primary cache'); } }); assert.notEqual(denied.status, 200);
   const at = fixture.data.indexOf('mdat') + 4, headers = { Range: `bytes=${at}-${at + 15}`, 'If-None-Match': 'test-etag' };
-  const first = await handleApi(request(media, { cookie: member.cookie, headers }), { db, fetch }); assert.equal(first.status, 206); assert.equal(first.headers.get('content-type'), 'video/mp4'); assert.equal(first.headers.get('content-range'), `bytes ${at}-${at + 15}/${fixture.data.length}`); assert.deepEqual(Buffer.from(await first.arrayBuffer()), fixture.samples[0]);
-  const second = await handleApi(request(media, { cookie: member.cookie, headers: { Range: `bytes=${at + 16}-${at + 31}` } }), { db, fetch }); assert.equal(second.status, 206); assert.deepEqual(Buffer.from(await second.arrayBuffer()), fixture.samples[1]);
+  const first = await handleApi(request(media, { cookie: member.cookie, headers }), { fetch }); assert.equal(first.status, 206); assert.equal(first.headers.get('content-type'), 'video/mp4'); assert.equal(first.headers.get('content-range'), `bytes ${at}-${at + 15}/${fixture.data.length}`); assert.deepEqual(Buffer.from(await first.arrayBuffer()), fixture.samples[0]);
+  const second = await handleApi(request(media, { cookie: member.cookie, headers: { Range: `bytes=${at + 16}-${at + 31}` } }), { fetch }); assert.equal(second.status, 206); assert.deepEqual(Buffer.from(await second.arrayBuffer()), fixture.samples[1]);
   assert.equal(calls.filter(item => item.host === 'v.qznovelvod.com').length, 1);
-  const head = await handleApi(request(media, { cookie: member.cookie, method: 'HEAD' }), { db, fetch }); assert.equal(head.status, 200); assert.equal(head.headers.get('content-length'), String(fixture.data.length)); assert.equal(await head.text(), '');
-  db.close();
+  const head = await handleApi(request(media, { cookie: member.cookie, method: 'HEAD' }), { fetch }); assert.equal(head.status, 200); assert.equal(head.headers.get('content-length'), String(fixture.data.length)); assert.equal(await head.text(), '');
 });
 
-test('private media variants are persisted and tried when the primary CDN fails', async () => {
-  const db = new DatabaseSync(':memory:'), store = accountStore(db); await store.ensure(); const member = await user(db, 'variant-member');
+test('private media variants are cached and tried when the primary CDN fails', async () => {
+  const member = await user();
   const backup = 'https://v.qznovelvod.com/backup.mp4';
-  await saveMedia(store, member.id, seriesId, vid, { url: mediaUrl, source: 'app', variants: [{ url: backup, source: 'app', contentKey: key }, { url: 'https://evil.example/skip', contentKey: key }] });
+  await saveMedia(member.id, seriesId, vid, { url: mediaUrl, source: 'app', variants: [{ url: backup, source: 'app', contentKey: key }, { url: 'https://evil.example/skip', contentKey: key }] });
   const seen = [];
   const fetch = async (url, options) => { const target = new URL(url); seen.push(target.pathname); if (target.pathname === '/fixture.mp4') return response('', {}, 404); if (target.pathname === '/backup.mp4') return response(encryptedMp4().data, { 'content-type': 'video/mp4' }); throw new Error(`unexpected ${url}`); };
-  const plan = await handleApi(request(`/api/playback/${seriesId}/${vid}`, { cookie: member.cookie }), { db, fetch }); const value = await plan.json(); assert.equal(value.proxyUrl, `/api/media/${seriesId}/${vid}`); assert.equal('variants' in value, false); assert.equal('url' in value, false); assert.equal('contentKey' in value, false);
-  const media = await handleApi(request(`/api/media/${seriesId}/${vid}`, { cookie: member.cookie }), { db, fetch }); assert.equal(media.status, 200); assert.deepEqual(seen, ['/fixture.mp4', '/backup.mp4']); const data = Buffer.from(await media.arrayBuffer()); assert.equal(data.indexOf('first sample 123') >= 0, true);
-  db.close();
+  const plan = await handleApi(request(`/api/playback/${seriesId}/${vid}`, { cookie: member.cookie }), { fetch }); const value = await plan.json(); assert.equal(value.proxyUrl, `/api/media/${seriesId}/${vid}`); assert.equal('variants' in value, false); assert.equal('url' in value, false); assert.equal('contentKey' in value, false);
+  const media = await handleApi(request(`/api/media/${seriesId}/${vid}`, { cookie: member.cookie }), { fetch }); assert.equal(media.status, 200); assert.deepEqual(seen, ['/fixture.mp4', '/backup.mp4']); const data = Buffer.from(await media.arrayBuffer()); assert.equal(data.indexOf('first sample 123') >= 0, true);
 });
