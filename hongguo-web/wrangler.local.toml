@@ -1,4 +1,5 @@
 # Local D1 only; never put a production database ID in this file.
+# This filename is not auto-discovered by Cloudflare Pages; production uses Dashboard settings.
 name = "hongguo-web"
 pages_build_output_dir = "dist"
 compatibility_date = "2025-12-01"
