@@ -8,6 +8,10 @@ export function writeStore(key, value) {
   try { localStorage.setItem(PREFIX + key, JSON.stringify(value)); return true; } catch { return false; }
 }
 
+export function readPreferenceStore(fallback) {
+  try { const value = JSON.parse(localStorage.getItem(PREFIX + 'preferences')); return value && typeof value === 'object' && !Array.isArray(value) ? value : fallback; } catch { return fallback; }
+}
+
 export function compact(item) {
   if (!item || !item.seriesId || !item.title) return null;
   return { seriesId: String(item.seriesId), title: String(item.title), coverUrl: item.coverUrl || '', episodeCount: item.episodeCount || 0,

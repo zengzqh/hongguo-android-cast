@@ -2,6 +2,7 @@ import {
   SITE, UA, CATEGORIES, BOARDS, ID, EPISODE, fail, publicHttpsUrl, mediaAllowed, imageAllowed, shareAllowed,
   parseCatalog, parseRanking, parseSearchPayload, parseSearchHtml, parseDetail, parsePlayback, parseGuest, seriesIdFromInput,
 } from './official.mjs';
+import { handleAccountApi } from './account.mjs';
 
 const cache = new Map();
 const pending = new Map();
@@ -269,11 +270,13 @@ async function media(fetcher, request, seriesId, vid) {
   } finally { scope.done(); }
 }
 
-export async function handleApi(request, { fetch: fetcher = globalThis.fetch } = {}) {
+export async function handleApi(request, options = {}) {
+  const fetcher = options.fetch || globalThis.fetch;
   try {
-    if (!['GET', 'HEAD'].includes(request.method)) return json({ error: '不支持该请求方式' }, 405);
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/$/, '');
+    if (/^\/api\/(auth|account|admin)(?:\/|$)/.test(path)) return await handleAccountApi(request, options);
+    if (!['GET', 'HEAD'].includes(request.method)) return json({ error: '不支持该请求方式' }, 405);
     if (path === '/api/catalog') return await catalog(fetcher, request, url);
     if (path === '/api/search') return await search(fetcher, request, url);
     if (path === '/api/resolve') return await resolve(fetcher, request, url);

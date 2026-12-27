@@ -26,6 +26,16 @@ const shapes = {
   trash: <><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></>,
   clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
   list: <><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></>,
+  user: <><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-2a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v2"/></>,
+  users: <><path d="M16 20v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.9M15 4.2a3.5 3.5 0 0 1 0 6.6"/><circle cx="10" cy="7.5" r="3.5"/></>,
+  settings: <><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></>,
+  shield: <><path d="M12 3 4.5 6v5c0 4.7 2.7 7.7 7.5 10 4.8-2.3 7.5-5.3 7.5-10V6z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></>,
+  lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></>,
+  logout: <><path d="M10 17l5-5-5-5m5 5H3m9-8h5a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-5"/></>,
+  plus: <path d="M12 5v14M5 12h14"/>,
+  edit: <><path d="m15 5 4 4M4 20l4.3-.8L20 7.5a2.8 2.8 0 0 0-4-4L4.3 15.2z"/></>,
+  eye: <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></>,
+  eyeOff: <><path d="m3 3 18 18M10 6.2c.7-.1 1.3-.2 2-.2 6.5 0 10 6 10 6a15 15 0 0 1-3 3.3M6.2 7.2A16 16 0 0 0 2 12s3.5 6 10 6c1.8 0 3.4-.4 4.8-1.1M10 10a2.8 2.8 0 0 0 4 4"/></>,
 };
 
 export default function Icon({ name, size = 20, className = '', ...props }) {
