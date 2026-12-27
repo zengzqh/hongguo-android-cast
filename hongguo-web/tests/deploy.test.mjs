@@ -12,6 +12,8 @@ test('Cloudflare deployment targets Pages and explicitly publishes main', () => 
   assert.equal(pkg.scripts.deploy, 'npm run build && wrangler pages deploy dist --project-name hongguo-web --branch main');
   assert.match(pkg.scripts['pages:dev'], /--compatibility-date 2025-12-01 --compatibility-flags nodejs_compat/);
   assert.match(pkg.scripts['pages:dev'], /--d1 DB=hongguo-web-local/);
+  assert.equal(pkg.scripts['pages:setup'], 'node scripts/pages-setup.mjs');
+  assert.equal(read('.node-version').trim(), '22');
 });
 
 test('production Pages bindings stay editable in the dashboard without a default Wrangler config', () => {

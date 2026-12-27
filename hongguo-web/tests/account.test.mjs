@@ -200,6 +200,14 @@ test('CSRF, invalid data, rate limits and missing database are handled explicitl
   const db = new DatabaseSync(':memory:');
   const csrf = await call(db, '/api/auth/login', { method: 'POST', originHeader: 'https://evil.example', body: { email: 'x@example.test', password } });
   assert.equal(csrf.status, 403); assert.equal((await csrf.json()).code, 'CSRF');
+  const downgrade = await call(db, '/api/auth/login', { method: 'POST', originHeader: 'http://web.example', body: { email: 'x@example.test', password } });
+  assert.equal(downgrade.status, 403); assert.equal((await downgrade.json()).code, 'CSRF');
+  const forwarded = await call(db, '/api/auth/login', { method: 'POST', originHeader: 'https://public.example', headers: { 'X-Forwarded-Host': 'public.example', 'X-Forwarded-Proto': 'https' }, body: { email: 'invalid', password } });
+  assert.equal(forwarded.status, 400);
+  const forwardedDowngrade = await call(db, '/api/auth/login', { method: 'POST', originHeader: 'http://public.example', headers: { 'X-Forwarded-Host': 'public.example', 'X-Forwarded-Proto': 'https' }, body: { email: 'invalid', password } });
+  assert.equal(forwardedDowngrade.status, 403); assert.equal((await forwardedDowngrade.json()).code, 'CSRF');
+  const directWithForwarded = await call(db, '/api/auth/login', { method: 'POST', headers: { 'X-Forwarded-Host': 'internal.example', 'X-Forwarded-Proto': 'https' }, body: { email: 'invalid', password } });
+  assert.equal(directWithForwarded.status, 400);
   const invalid = await call(db, '/api/auth/login', { method: 'POST', body: { email: 'invalid', password } });
   assert.equal(invalid.status, 400);
   const wrongType = await call(db, '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: { email: 'x@example.test', password } });

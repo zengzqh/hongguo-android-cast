@@ -10,6 +10,7 @@ hongguo-web/
 ├── functions/api/          Cloudflare Pages Functions 入口
 ├── migrations/             Cloudflare D1 账号数据库迁移
 ├── public/                 品牌图标、宣传插画、Cloudflare 响应头
+├── scripts/pages-setup.mjs Git 连接 Pages、D1 绑定与迁移的可重跑创建脚本
 ├── src/                    React 网页、登录/设置/后台与本地追剧、历史存储
 ├── tests/                  官网、账号权限、API 与浏览器交互测试
 ├── wrangler.local.toml     仅用于本地 D1 迁移，不含生产数据库 ID
@@ -56,7 +57,7 @@ npm run pages:dev       # 构建并使用 Wrangler 模拟 Pages + Functions + �
    | Build command | `npm ci && npm run build` |
    | Build output directory | `dist` |
    | Deploy command（仅当面板提供此字段） | 留空，让 Pages 自动部署；如必须填写，使用 `npx wrangler pages deploy dist --project-name hongguo-web --branch main`。不要填写 `npx wrangler deploy`。 |
-   | Node.js 版本 | 设置环境变量 `NODE_VERSION=22`（至少 22.13） |
+   | Node.js 版本 | 设置环境变量 `NODE_VERSION=22`（至少 22.13）；仓库的 `hongguo-web/.node-version` 也固定主版本为 22。 |
    | Functions 兼容设置（Dashboard） | 兼容日期 `2025-12-01`，兼容标志 `nodejs_compat`；生产和使用的预览环境都要设置。 |
 
 4. 在 Cloudflare Dashboard 打开 **Workers & Pages → D1 → Create database**，创建 `hongguo-web`。在 Pages 项目 **Settings → Bindings**（部分界面为 **Settings → Functions → D1 database bindings**）中，选择 **Production**，点击 **Add → D1 database**，绑定名填 `DB`，选择该数据库。预览环境如需使用，请单独绑定另一数据库；不要把生产账号数据绑定给公开的预览环境。保存后重新部署，绑定才生效。
@@ -73,6 +74,21 @@ npm run pages:dev       # 构建并使用 Wrangler 模拟 Pages + Functions + �
 7. 保存并部署。Cloudflare Pages 会自动识别 `functions/api/[[path]].js` 并部署同源 `/api/*`。不要只上传 `dist/` 到纯静态托管，否则官网代理、登录和后台接口不可用。后续推送 `main` 时自动构建；网页导航使用 `#`，刷新不依赖 SPA 路由重写。
 
 `npm run db:local` 使用独立的 Wrangler D1（`wrangler.local.toml` 中的 ID 仅用于本机）；`npm run dev` / `npm run preview` 使用本地 SQLite，两者数据互不共享。生产使用 Dashboard 的 D1 绑定；不需要在仓库根目录添加 GitHub Actions 工作流。所有网页及部署相关文件均在 `hongguo-web/`。
+
+### 新建 Pages：可重跑的 Git 连接脚本
+
+如需重新创建项目，可先在 Cloudflare Pages 的 GitHub 授权中允许 `zengzqh/hongguo-android-cast`，再在本机环境设置 Cloudflare API Token（不要在聊天、仓库或日志中放置令牌）。令牌需有账号级 **Cloudflare Pages: Edit** 和 **D1: Edit**；如为限定账号的令牌，还应设置 `CLOUDFLARE_ACCOUNT_ID`。然后执行：
+
+```bash
+cd hongguo-web
+npm ci
+npm run pages:setup -- --dry-run
+npm run pages:setup
+# 如果默认名称已被占用，使用新的唯一名称：
+npm run pages:setup -- --project hongguo-web-zengzqh
+```
+
+脚本仅从环境读取 `CLOUDFLARE_API_TOKEN` 和可选的 `CLOUDFLARE_ACCOUNT_ID`。它会检查是否已有同名 Pages；如果配置冲突则停止且不覆盖。它会复用同名 D1 或创建新 D1，应用三个幂等迁移，创建连接 `main` 的 Git Pages 项目，绑定生产 `DB`、兼容设置与 Node 22，并触发生产部署。预览自动部署关闭，不绑定生产数据库。可用 `--database 名称` 指定 D1，`--no-deploy` 只创建/验证配置，`--dry-run` 不需要认证也不会访问网络。若 Cloudflare 返回 GitHub 授权错误，请在 Dashboard 先授权仓库，再重新运行。脚本不删除旧项目或数据，也不会输出令牌。
 
 ### 部署报错：Workers-specific command in a Pages project
 
