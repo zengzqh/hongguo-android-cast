@@ -10,6 +10,7 @@ import { appDetail, appPlayback, parseAppDetail, parseAppModel, preserveIds, reg
 import { CONFIG_URL, DEFAULT_POLICY, effectiveOrder, parsePolicy, playbackConfig } from '../api/playback-config.mjs';
 import { decryptCenc } from '../api/cenc.mjs';
 import { getMedia, identityStatus, resetIdentity, saveIdentity, saveMedia } from '../api/playback-store.mjs';
+import { fixtureUser } from './fixtures.mjs';
 
 const origin = 'https://web.example';
 const seriesId = '7700946421087751193', vid = '7700946421087751194';
@@ -18,8 +19,7 @@ const key = '00112233445566778899aabbccddeeff';
 const mediaUrl = 'https://v.qznovelvod.com/fixture.mp4';
 const response = (value, headers = {}, status = 200) => new Response(typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value), { status, headers });
 const request = (path, { cookie, method = 'GET', body, headers = {} } = {}) => new Request(`${origin}${path}`, { method, headers: { ...(cookie ? { Cookie: cookie } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
-const cookie = value => value.headers.get('set-cookie')?.split(';')[0];
-async function user(db, name) { const result = await handleApi(request('/api/auth/register', { method: 'POST', body: { email: `${name}@example.test`, password: 'PlaybackPass123!' } }), { db }); assert.equal(result.status, 200); const data = await result.json(); return { cookie: cookie(result), id: data.user.id }; }
+async function user(db, name) { const fixture = await fixtureUser(db, { email: `${name}@example.test`, password: 'PlaybackPass123!' }); return { cookie: fixture.cookie, id: fixture.user.id }; }
 function spade(value = key, tag = 'app_v1') { const plain = Buffer.from(`0${value}`), out = Buffer.alloc(1 + plain.length + tag.length), previous = [250, 85]; for (let i = 0; i < plain.length; i++) { out[i + 1] = ((plain[i] + 21 + i.toString(2).split('1').length - 1) & 255) ^ previous[i & 1]; previous[i & 1] = out[i + 1]; } out[0] = (48 + tag.length) ^ out[1] ^ out[2]; const seed = out[out.length - tag.length - 2] ^ out[out.length - tag.length - 1]; for (let i = 0; i < tag.length; i++) out[out.length - tag.length + i] = tag.charCodeAt(i) ^ seed; return out.toString('base64'); }
 const row = (extra = {}) => ({ main_url: mediaUrl, codec_type: 'h264', vwidth: 720, vheight: 1280, definition: '720P', encrypt_info: { encrypt: false }, ...extra });
 const model = (rows = [row()], outer = {}) => ({ code: 0, data: { '1004': { [vid]: { video_model: { video_list: rows }, ...outer } } } });

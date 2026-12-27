@@ -19,7 +19,7 @@ test('API client preserves method, path and failure stage for auth route diagnos
     await assert.rejects(api('auth/unknown', { method: 'POST' }), error => error.status === 404 && error.code === 'NOT_FOUND' && error.method === 'POST' && error.path === '/api/auth/unknown');
   });
   await withFetch(async () => new Response(JSON.stringify({ error: '账号请求检查暂时不可用。', code: 'ACCOUNT_UNAVAILABLE', reason: 'AUTH_RATE_LIMIT_FAILED', stage: 'rate-limit' }), { status: 503, headers: { 'Content-Type': 'application/json' } }), async () => {
-    await assert.rejects(api('auth/register', { method: 'POST' }), error => error.status === 503 && error.reason === 'AUTH_RATE_LIMIT_FAILED' && error.stage === 'rate-limit');
+    await assert.rejects(api('auth/login', { method: 'POST' }), error => error.status === 503 && error.reason === 'AUTH_RATE_LIMIT_FAILED' && error.stage === 'rate-limit');
   });
 });
 
@@ -28,7 +28,7 @@ test('API client distinguishes missing Functions, HTML failures and network fail
     await assert.rejects(api('auth/session'), error => error.status === 404 && error.code === 'API_NOT_FOUND' && /Pages Functions/.test(error.message));
   });
   await withFetch(async () => new Response('<html>Unavailable</html>', { status: 503 }), async () => {
-    await assert.rejects(api('auth/register'), error => error.status === 503 && error.code === 'INVALID_API_RESPONSE' && /部署日志/.test(error.message));
+    await assert.rejects(api('auth/login'), error => error.status === 503 && error.code === 'INVALID_API_RESPONSE' && /部署日志/.test(error.message));
   });
   await withFetch(async () => { throw new TypeError('fetch failed'); }, async () => {
     await assert.rejects(api('auth/session'), error => error.code === 'NETWORK_ERROR' && /网络/.test(error.message));

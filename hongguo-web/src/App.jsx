@@ -21,7 +21,7 @@ const NAV = [
   { id: 'library', label: '我的追剧', short: '追剧', icon: 'heart' },
   { id: 'history', label: '观看历史', short: '历史', icon: 'history' },
 ];
-const TITLES = { discover: '发现短剧', rank: '热播榜', search: '搜索短剧', library: '我的追剧', history: '观看历史', login: '登录', register: '注册账号', settings: '设置', admin: '管理后台' };
+const TITLES = { discover: '发现短剧', rank: '热播榜', search: '搜索短剧', library: '我的追剧', history: '观看历史', login: '登录', settings: '设置', admin: '管理后台' };
 const SUGGESTIONS = ['甜宠', '逆袭', '都市', '古装', '重生', '悬疑'];
 const HERO = [
   { first: '好剧开场，', second: '一集入坑。', text: '甜宠、逆袭、悬疑……好故事不止一种。', sub: '打开红果，发现你的下一部心头好。' },
@@ -35,6 +35,7 @@ function initialRoute() {
   const series = raw.match(/^series\/([1-9]\d{0,29})$/)?.[1] || new URLSearchParams(window.location.search).get('series');
   if (series && /^[1-9]\d{0,29}$/.test(series)) return { view: 'discover', series };
   const [view, query] = raw.split('?');
+  if (view === 'register') return { view: 'login', query: '' };
   return { view: Object.prototype.hasOwnProperty.call(TITLES, view) ? view : 'discover', query: new URLSearchParams(query || '').get('q') || '' };
 }
 
@@ -218,7 +219,7 @@ export default function App() {
   const [history, setHistory] = useState(() => readStore('history'));
   const [searchHistory, setSearchHistory] = useState(() => readStore('search'));
   const [about, setAbout] = useState(false);
-  const [sessionInfo, setSessionInfo] = useState({ configured: null, user: null, setupRequired: false, setupConfigured: false, serviceError: '' });
+  const [sessionInfo, setSessionInfo] = useState({ configured: null, user: null, serviceError: '' });
   const [sessionReady, setSessionReady] = useState(false);
   const [sessionRevision, setSessionRevision] = useState(0);
   const [preferences, setPreferences] = useState(() => normalizePreferences(readPreferenceStore(DEFAULT_PREFERENCES)));
@@ -231,7 +232,7 @@ export default function App() {
   const search = useResource(query ? `search:${query}:${searchPage}` : '', signal => api(`search?${new URLSearchParams({ q: query, page: searchPage })}`, { signal }), Boolean(sessionInfo.user) && view === 'search' && Boolean(query));
   const notify = useCallback(message => setToast(message), []);
   const applyUser = useCallback(user => {
-    setSessionInfo(value => ({ ...value, user, configured: true, serviceError: '', setupRequired: user?.role === 'admin' ? false : value.setupRequired }));
+    setSessionInfo(value => ({ ...value, user, configured: true, serviceError: '' }));
     if (user?.preferences) setPreferences(normalizePreferences(user.preferences));
   }, []);
   useEffect(() => {
@@ -239,7 +240,7 @@ export default function App() {
     const read = path => api(path, { signal: controller.signal, cache: 'no-store' }).then(value => { if (value?.configured !== true || value.registrationReady === false) throw new Error(value?.error || '账号服务暂时不可用，请稍后重试。'); return value; });
     const accept = value => {
       if (!live) return; ready = true;
-      setSessionInfo(previous => ({ ...previous, ...value, user: value.user === undefined ? previous.user : value.user, serviceError: '' }));
+      setSessionInfo(previous => ({ ...previous, bootstrapError: undefined, bootstrapMessage: undefined, ...value, user: value.user === undefined ? previous.user : value.user, serviceError: '' }));
       if (value.user?.preferences) setPreferences(normalizePreferences(value.user.preferences));
       setSessionReady(true);
     };
@@ -267,18 +268,19 @@ export default function App() {
     return () => { window.removeEventListener('keydown', keyboard); window.removeEventListener('popstate', route); window.removeEventListener('hashchange', route); };
   }, [selected, about]);
   const navigate = id => {
+    if (id === 'register') id = 'login';
     setView(id); setSelected(null);
     window.history.pushState(null, '', `${window.location.pathname}#${id}`);
     contentRef.current?.scrollTo({ top: 0, behavior: 'instant' });
   };
   useEffect(() => {
-    if (sessionInfo.user && ['login', 'register'].includes(view)) navigate('discover');
+    if (sessionInfo.user && view === 'login') navigate('discover');
   }, [sessionInfo.user?.id, view]);
   const authenticated = user => {
     applyUser(user);
     if (selected) return;
-    if (user.role === 'admin' && ['login', 'register', 'discover'].includes(view)) navigate('admin');
-    else if (['login', 'register'].includes(view)) navigate('discover');
+    if (user.role === 'admin' && ['login', 'discover'].includes(view)) navigate('admin');
+    else if (view === 'login') navigate('discover');
   };
   const open = item => {
     if (!item?.seriesId || !sessionInfo.user) return;
@@ -324,15 +326,15 @@ export default function App() {
   const pageItems = view === 'rank' ? ranking.data?.items || [] : view === 'search' ? search.data?.items || [] : sorted(catalog.data);
   const sectionTitle = view === 'rank' ? '实时热播榜' : view === 'search' ? query ? `“${query}”的搜索结果` : '搜你想看的好剧' : '为你推荐';
   const gated = !sessionInfo.user;
-  const displayedView = gated ? view === 'register' ? 'register' : 'login' : view;
+  const displayedView = gated ? 'login' : view;
   return <div className={`app-shell${gated ? ' auth-gated' : ''}`}>
     <aside className="sidebar"><button type="button" className="brand-button" onClick={() => navigate('discover')} aria-label="红果短剧首页"><Brand /></button><div className="sidebar-separator" />
       {!gated && <><div className="nav-caption">探索好剧</div><nav aria-label="主导航">{NAV.map(item => <button type="button" key={item.id} className={`nav-item${view === item.id ? ' active' : ''}`} onClick={() => navigate(item.id)} aria-label={item.label} aria-current={view === item.id ? 'page' : undefined}><Icon name={item.icon} size={21} /><span>{item.label}</span>{item.id === 'library' && favorites.length ? <small>{favorites.length}</small> : null}</button>)}</nav></>}
       <div className="sidebar-bottom"><div className="sidebar-promo"><div className="sidebar-promo-icon"><Icon name="sparkles" size={19} /></div><div><strong>好剧，随时开场。</strong><span>不用安装，打开就看。</span></div></div><button type="button" className={`nav-item about-link${view === 'settings' ? ' active' : ''}`} onClick={() => navigate('settings')} aria-label="设置" aria-current={view === 'settings' ? 'page' : undefined}><Icon name="settings" size={20} /><span>设置</span></button><button type="button" className={`nav-item about-link${view === 'admin' ? ' active' : ''}`} onClick={() => navigate('admin')} aria-label="管理后台" aria-current={view === 'admin' ? 'page' : undefined}><Icon name="shield" size={20} /><span>管理后台</span></button><button type="button" className="nav-item about-link" onClick={() => setAbout(true)}><Icon name="info" size={20} /><span>关于网页端</span><Icon name="external" size={15} /></button><div className="sidebar-footer"><span>红果短剧 · 网页版</span><span>v1.0</span></div></div>
     </aside>
-    <div className="workspace"><header className="topbar"><div className="top-title"><button type="button" className="mobile-brand" onClick={() => navigate('discover')} aria-label="红果短剧首页"><Brand compact /></button><span className="desktop-title">{TITLES[displayedView]}</span><span className="web-badge"><i />网页版</span></div>{!gated && <form className="global-search" onSubmit={event => { event.preventDefault(); submit(input); }} role="search"><Icon name="search" size={20} /><input ref={searchRef} type="search" value={input} onChange={event => setInput(event.target.value)} placeholder="搜索短剧 / 粘贴红果链接" aria-label="搜索短剧或粘贴红果链接" maxLength={4096} /><kbd>/</kbd>{input && <button type="button" aria-label="清空搜索" onClick={() => { setInput(''); searchRef.current?.focus(); }}><Icon name="close" size={17} /></button>}</form>}<button type="button" className="icon-button top-about" onClick={() => setAbout(true)} aria-label="关于网页端"><Icon name="info" size={22} /></button><button type="button" className={`top-account${['login', 'register', 'settings'].includes(view) ? ' active' : ''}`} onClick={() => navigate(sessionInfo.user ? 'settings' : 'login')} aria-label={sessionInfo.user ? '我的账号' : '登录 / 注册'}><Icon name="user" size={20} /><span>{sessionInfo.user ? sessionInfo.user.name : '登录 / 注册'}</span></button>{sessionInfo.user && <button type="button" className="icon-button logout-button" onClick={logout} aria-label="退出登录" title="退出登录"><Icon name="logout" size={20} /></button>}</header>
+    <div className="workspace"><header className="topbar"><div className="top-title"><button type="button" className="mobile-brand" onClick={() => navigate('discover')} aria-label="红果短剧首页"><Brand compact /></button><span className="desktop-title">{TITLES[displayedView]}</span><span className="web-badge"><i />网页版</span></div>{!gated && <form className="global-search" onSubmit={event => { event.preventDefault(); submit(input); }} role="search"><Icon name="search" size={20} /><input ref={searchRef} type="search" value={input} onChange={event => setInput(event.target.value)} placeholder="搜索短剧 / 粘贴红果链接" aria-label="搜索短剧或粘贴红果链接" maxLength={4096} /><kbd>/</kbd>{input && <button type="button" aria-label="清空搜索" onClick={() => { setInput(''); searchRef.current?.focus(); }}><Icon name="close" size={17} /></button>}</form>}<button type="button" className="icon-button top-about" onClick={() => setAbout(true)} aria-label="关于网页端"><Icon name="info" size={22} /></button><button type="button" className={`top-account${['login', 'settings'].includes(view) ? ' active' : ''}`} onClick={() => navigate(sessionInfo.user ? 'settings' : 'login')} aria-label={sessionInfo.user ? '我的账号' : '登录'}><Icon name="user" size={20} /><span>{sessionInfo.user ? sessionInfo.user.name : '登录'}</span></button>{sessionInfo.user && <button type="button" className="icon-button logout-button" onClick={logout} aria-label="退出登录" title="退出登录"><Icon name="logout" size={20} /></button>}</header>
       <main ref={contentRef} className="main-content" id="main-content">
-        {(gated || ['login', 'register'].includes(view)) && <AuthPanel key={displayedView} mode={displayedView} sessionInfo={{ ...sessionInfo, checking: !sessionReady }} navigate={navigate} onAuthenticated={authenticated} notify={notify} retrySession={() => setSessionRevision(value => value + 1)} />}
+        {(gated || view === 'login') && <AuthPanel key={displayedView} sessionInfo={{ ...sessionInfo, checking: !sessionReady }} onAuthenticated={authenticated} notify={notify} retrySession={() => setSessionRevision(value => value + 1)} />}
         {!gated && view === 'settings' && <SettingsPanel user={sessionInfo.user} sessionInfo={sessionInfo} preferences={preferences} onPreferences={setPreferences} onUser={applyUser} navigate={navigate} notify={notify} clearData={clearData} counts={{ history: history.length, favorites: favorites.length, search: searchHistory.length }} onAbout={() => setAbout(true)} />}
         {!gated && view === 'admin' && <AdminPanel user={sessionInfo.user} sessionInfo={sessionInfo} navigate={navigate} notify={notify} />}
         {!gated && view === 'discover' && <>

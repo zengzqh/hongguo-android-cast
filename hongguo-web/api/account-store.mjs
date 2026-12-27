@@ -1,6 +1,21 @@
 import { SCHEMA } from './schema.mjs';
+import { BUILTIN_ADMIN } from './builtin-admin.mjs';
 
 const initialized = new WeakMap();
+
+async function seedBuiltinAdmin(store) {
+  const marker = await store.query('SELECT key FROM web_account_bootstrap WHERE key = ?', [BUILTIN_ADMIN.seedKey]).first();
+  if (marker) return;
+  const now = Date.now();
+  // Never overwrite a claimed email or silently elevate an unverified ordinary account.
+  let existing = await userByEmail(store, BUILTIN_ADMIN.email);
+  if (!existing) {
+    await store.query(`INSERT INTO web_users (id, email, name, password_hash, role, active, preferences, created_at, updated_at)
+      VALUES (?, ?, ?, ?, 'admin', 1, '{}', ?, ?) ON CONFLICT(email) DO NOTHING`, [crypto.randomUUID(), BUILTIN_ADMIN.email, BUILTIN_ADMIN.name, BUILTIN_ADMIN.passwordHash, now, now]).run();
+    existing = await userByEmail(store, BUILTIN_ADMIN.email);
+  }
+  if (existing?.role === 'admin') await store.query('INSERT INTO web_account_bootstrap (key, applied_at) VALUES (?, ?) ON CONFLICT(key) DO NOTHING', [BUILTIN_ADMIN.seedKey, now]).run();
+}
 
 export function accountStore(database) {
   if (!database) return null;
@@ -23,7 +38,11 @@ export function accountStore(database) {
   };
   const ensure = () => {
     if (!initialized.has(database)) {
-      const ready = native ? Promise.resolve().then(() => { for (const statement of SCHEMA) database.exec(statement); }) : database.batch(SCHEMA.map(sql => database.prepare(sql))).then(() => undefined);
+      const ready = Promise.resolve().then(async () => {
+        if (native) { for (const statement of SCHEMA) database.exec(statement); }
+        else await database.batch(SCHEMA.map(sql => database.prepare(sql)));
+        await seedBuiltinAdmin({ query });
+      });
       ready.catch(() => initialized.delete(database));
       initialized.set(database, ready);
     }
@@ -43,8 +62,7 @@ export async function userById(store, id) {
 export async function createUser(store, user) {
   const columns = 'id, email, name, password_hash, role, active, preferences, created_at, updated_at';
   const params = [user.id, user.email, user.name, user.passwordHash, user.role || 'user', '{}', user.now, user.now];
-  const sql = user.bootstrap ? `INSERT INTO web_users (${columns}) SELECT ?, ?, ?, ?, ?, 1, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM web_users WHERE role = 'admin' AND active = 1) ON CONFLICT(email) DO NOTHING` : `INSERT INTO web_users (${columns}) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?) ON CONFLICT(email) DO NOTHING`;
-  const result = await store.query(sql, params).run();
+  const result = await store.query(`INSERT INTO web_users (${columns}) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?) ON CONFLICT(email) DO NOTHING`, params).run();
   return result.changes > 0;
 }
 

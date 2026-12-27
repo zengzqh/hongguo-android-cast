@@ -4,16 +4,18 @@ import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { handleApi } from '../api/handler.mjs';
 import { SCHEMA } from '../api/schema.mjs';
+import { accountStore, updatePassword, updatePreferences, updateProfile, userByEmail } from '../api/account-store.mjs';
+import { BUILTIN_ADMIN } from '../api/builtin-admin.mjs';
+import { fixtureAdmin, fixtureHash, TEST_PASSWORD } from './fixtures.mjs';
 
-const setupToken = 'test-setup-secret-1234567890';
-const password = 'StrongPass123!';
+const password = TEST_PASSWORD;
 const origin = 'https://web.example';
 const request = (path, { method = 'GET', body, cookie, originHeader = origin, headers = {} } = {}) => new Request(`${origin}${path}`, { method, headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(originHeader ? { Origin: originHeader } : {}), ...(cookie ? { Cookie: cookie } : {}), ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
-const call = (db, path, options = {}, token = setupToken) => handleApi(request(path, options), { db, setupToken: token });
+const call = (db, path, options = {}) => handleApi(request(path, options), { db });
 const cookie = response => response.headers.get('set-cookie')?.split(';')[0];
-const register = (db, email, extra = {}, token = setupToken) => call(db, '/api/auth/register', { method: 'POST', body: { email, name: email.split('@')[0], password, ...extra } }, token);
 const login = (db, email, pass = password) => call(db, '/api/auth/login', { method: 'POST', body: { email, password: pass } });
-const admin = async db => { const response = await register(db, 'admin@example.test', { setupToken }); assert.equal(response.status, 200); return { response, cookie: cookie(response), user: (await response.json()).user }; };
+const admin = db => fixtureAdmin(db);
+const register = async (db, email, extra = {}) => { const owner = await admin(db); const created = await call(db, '/api/admin/users', { method: 'POST', cookie: owner.cookie, body: { email, name: email.split('@')[0], password, ...extra } }); return created.status === 201 ? login(db, email, extra.password || password) : created; };
 
 function d1Like(native, options = {}) {
   return {
@@ -23,21 +25,24 @@ function d1Like(native, options = {}) {
 }
 
 test('SQL migration matches the Cloudflare schema and D1 adapter initializes it', async () => {
-  const migration = (await Promise.all([readFile(new URL('../migrations/0001_accounts.sql', import.meta.url), 'utf8'), readFile(new URL('../migrations/0002_playback.sql', import.meta.url), 'utf8')])).join('\n');
+  const migration = (await Promise.all([readFile(new URL('../migrations/0001_accounts.sql', import.meta.url), 'utf8'), readFile(new URL('../migrations/0002_playback.sql', import.meta.url), 'utf8'), readFile(new URL('../migrations/0003_admin_bootstrap.sql', import.meta.url), 'utf8')])).join('\n');
   const clean = value => value.replace(/;\s*$/g, '').replace(/\s+/g, ' ').trim();
   assert.deepEqual(migration.split(';').map(clean).filter(Boolean), SCHEMA.map(clean));
   const native = new DatabaseSync(':memory:');
   const response = await call(d1Like(native), '/api/auth/status');
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { configured: true, registrationReady: true, setupRequired: true, setupConfigured: true });
+  assert.deepEqual(await response.json(), { configured: true, registrationReady: true, setupRequired: false, setupConfigured: false, registrationOpen: false });
   native.close();
 });
 
-test('public registration never grants admin without the setup secret, and sessions are secure', async () => {
+test('public registration is disabled and administrator-created sessions are secure', async () => {
   const db = new DatabaseSync(':memory:');
   const status = await call(db, '/api/auth/status');
-  assert.deepEqual(await status.json(), { configured: true, registrationReady: true, setupRequired: true, setupConfigured: true });
-  const ordinary = await register(db, 'ordinary@example.test', { role: 'admin' });
+  assert.deepEqual(await status.json(), { configured: true, registrationReady: true, setupRequired: false, setupConfigured: false, registrationOpen: false });
+  const denied = await call(db, '/api/auth/register', { method: 'POST', body: { email: 'public@example.test', password, role: 'admin', setupToken: 'wrong-secret' } });
+  assert.equal(denied.status, 403); assert.equal((await denied.json()).code, 'REGISTRATION_DISABLED');
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM web_users WHERE email = ?').get('public@example.test').total, 0);
+  const ordinary = await register(db, 'ordinary@example.test');
   assert.equal(ordinary.status, 200);
   const ordinaryData = await ordinary.json();
   assert.equal(ordinaryData.user.role, 'user');
@@ -46,20 +51,54 @@ test('public registration never grants admin without the setup secret, and sessi
   assert.match(ordinary.headers.get('set-cookie'), /HttpOnly/);
   assert.match(ordinary.headers.get('set-cookie'), /Secure/);
   assert.match(ordinary.headers.get('set-cookie'), /SameSite=Lax/);
-  const denied = await register(db, 'wrong@example.test', { setupToken: 'wrong-secret' });
-  assert.equal(denied.status, 403);
   const first = await admin(db);
-  assert.equal(first.user.role, 'admin');
+  assert.equal(first.user.role, 'admin'); assert.equal(first.user.name, BUILTIN_ADMIN.name);
   const session = await call(db, '/api/auth/session', { cookie: first.cookie });
-  assert.equal((await session.json()).user.email, 'admin@example.test');
-  const second = await register(db, 'second@example.test', { setupToken });
-  assert.equal(second.status, 409);
-  assert.equal((await second.json()).code, 'ALREADY_INITIALIZED');
+  assert.equal((await session.json()).user.email, BUILTIN_ADMIN.email);
   const duplicate = await register(db, 'ORDINARY@example.test');
   assert.equal(duplicate.status, 409);
   const logout = await call(db, '/api/auth/logout', { method: 'POST', cookie: first.cookie });
   assert.match(logout.headers.get('set-cookie'), /Max-Age=0/);
   assert.equal((await (await call(db, '/api/auth/session', { cookie: first.cookie })).json()).user, null);
+  db.close();
+});
+
+test('builtin administrator is seeded once and later password changes persist', async () => {
+  const native = new DatabaseSync(':memory:'); const store = accountStore(native); await store.ensure();
+  const seeded = await userByEmail(store, BUILTIN_ADMIN.email); assert.equal(seeded.name, BUILTIN_ADMIN.name); assert.equal(seeded.role, 'admin'); assert.equal(seeded.active, 1); assert.equal(seeded.password_hash, BUILTIN_ADMIN.passwordHash); assert.match(seeded.password_hash, /^pbkdf2\$210000\$[a-f0-9]{32}\$[a-f0-9]{64}$/);
+  const changed = fixtureHash('ChangedSeed123!'); await updatePassword(store, seeded.id, changed, Date.now());
+  await updateProfile(store, seeded.id, '新管理员昵称', Date.now()); await updatePreferences(store, seeded.id, { speed: 1.5 }, Date.now());
+  const wrapper = { prepare(sql) { return native.prepare(sql); }, exec(sql) { return native.exec(sql); } };
+  await accountStore(wrapper).ensure();
+  const persisted = await userByEmail(accountStore(wrapper), BUILTIN_ADMIN.email);
+  assert.equal(persisted.password_hash, changed); assert.equal(persisted.name, '新管理员昵称'); assert.equal(persisted.preferences, '{"speed":1.5}');
+  assert.equal(native.prepare('SELECT COUNT(*) AS total FROM web_account_bootstrap').get().total, 1);
+  native.close();
+});
+
+test('builtin administrator preserves an existing admin account on first deployment', async () => {
+  const db = new DatabaseSync(':memory:'); for (const statement of SCHEMA) db.exec(statement);
+  const old = fixtureHash('OldAdmin123!'), preferences = '{"speed":1.5}', id = crypto.randomUUID(), tokenHash = 'a'.repeat(64); db.prepare('INSERT INTO web_users (id, email, name, password_hash, role, active, preferences, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)').run(id, BUILTIN_ADMIN.email.toUpperCase(), '旧昵称', old, 'admin', preferences, 1, 1);
+  db.prepare('INSERT INTO web_sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)').run(tokenHash, id, Date.now() + 60_000, 1);
+  const store = accountStore(db); await store.ensure(); const seeded = await userByEmail(store, BUILTIN_ADMIN.email);
+  assert.equal(seeded.name, '旧昵称'); assert.equal(seeded.role, 'admin'); assert.equal(seeded.password_hash, old); assert.equal(seeded.preferences, preferences);
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM web_users WHERE email = ? COLLATE NOCASE').get(BUILTIN_ADMIN.email).total, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM web_account_bootstrap').get().total, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM web_sessions WHERE token_hash = ?').get(tokenHash).total, 1);
+  assert.equal((await login(db, BUILTIN_ADMIN.email, 'OldAdmin123!')).status, 200);
+  db.close();
+});
+
+test('an ordinary account with the builtin email is not overwritten or silently promoted', async () => {
+  const db = new DatabaseSync(':memory:'); for (const statement of SCHEMA) db.exec(statement);
+  const old = fixtureHash('OldMember123!'), preferences = '{"resume":false}'; db.prepare('INSERT INTO web_users (id, email, name, password_hash, role, active, preferences, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)').run(crypto.randomUUID(), BUILTIN_ADMIN.email.toUpperCase(), '旧昵称', old, 'user', preferences, 1, 1);
+  const store = accountStore(db); await store.ensure(); const existing = await userByEmail(store, BUILTIN_ADMIN.email);
+  assert.equal(existing.name, '旧昵称'); assert.equal(existing.role, 'user'); assert.equal(existing.password_hash, old); assert.equal(existing.preferences, preferences);
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM web_users WHERE email = ? COLLATE NOCASE').get(BUILTIN_ADMIN.email).total, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM web_account_bootstrap').get().total, 0);
+  const status = await call(db, '/api/auth/status'); assert.equal(status.status, 200); const data = await status.json(); assert.equal(data.configured, true); assert.equal(data.setupRequired, true); assert.equal(data.bootstrapError, 'BUILTIN_ADMIN_EMAIL_CONFLICT'); assert.match(data.bootstrapMessage, /原账号未修改/);
+  const loginResult = await login(db, BUILTIN_ADMIN.email, 'OldMember123!'); assert.equal(loginResult.status, 200); assert.equal((await loginResult.json()).user.role, 'user');
+  assert.equal((await call(db, '/api/admin/users', { cookie: cookie(loginResult) })).status, 403);
   db.close();
 });
 
@@ -71,6 +110,7 @@ test('admin can search, create, disable, reset, delete and protect the last admi
   const ordinary = await register(db, 'member@example.test', { name: 'Member' });
   const ordinaryCookie = cookie(ordinary), member = (await ordinary.json()).user;
   assert.equal((await call(db, '/api/admin/users', { cookie: ordinaryCookie })).status, 403);
+  assert.equal((await call(db, '/api/admin/users', { method: 'POST', cookie: ordinaryCookie, body: { email: 'forbidden@example.test', name: 'Forbidden', password } })).status, 403);
   const listed = await call(db, '/api/admin/users?q=member', { cookie: owner.cookie });
   assert.equal(listed.status, 200);
   const data = await listed.json();
@@ -121,21 +161,20 @@ test('profile, account preferences and password updates are authenticated and re
   db.close();
 });
 
-test('registration endpoint distinguishes browser GET from a form POST', async () => {
+test('public registration endpoint is disabled for all supported methods', async () => {
   const db = new DatabaseSync(':memory:');
   try {
-    const get = await call(db, '/api/auth/register');
-    assert.equal(get.status, 405); assert.equal(get.headers.get('allow'), 'POST');
-    assert.deepEqual(await get.json(), { error: '注册接口仅支持 POST；请打开网页 /#register，通过注册表单提交。', code: 'METHOD_NOT_ALLOWED', method: 'GET', path: '/api/auth/register' });
-    const head = await call(db, '/api/auth/register', { method: 'HEAD' }); assert.equal(head.status, 405); assert.equal(head.headers.get('allow'), 'POST');
-    const wrong = await call(db, '/api/auth/register', { method: 'PATCH' }); assert.equal(wrong.status, 405); assert.equal((await wrong.json()).method, 'PATCH');
-    const post = await register(db, 'route@example.test'); assert.equal(post.status, 200); assert.equal((await post.json()).user.role, 'user');
-    const trailing = await call(db, '/api/auth/register/', { method: 'POST', body: { email: 'trailing@example.test', password } }); assert.equal(trailing.status, 200);
+    const get = await call(db, '/api/auth/register'); assert.equal(get.status, 403);
+    assert.deepEqual(await get.json(), { error: '公开注册已关闭，请联系管理员添加账号。', code: 'REGISTRATION_DISABLED', registrationOpen: false });
+    assert.equal((await call(db, '/api/auth/register', { method: 'HEAD' })).status, 403);
+    assert.equal((await call(db, '/api/auth/register', { method: 'PATCH' })).status, 403);
+    const post = await call(db, '/api/auth/register', { method: 'POST', body: { email: 'route@example.test', password } }); assert.equal(post.status, 403); assert.equal((await post.json()).code, 'REGISTRATION_DISABLED');
+    assert.equal((await call(db, '/api/auth/register/', { method: 'POST', body: { email: 'trailing@example.test', password } })).status, 403);
     const missing = await call(db, '/api/auth/unknown', { method: 'POST' }); assert.equal(missing.status, 404); assert.deepEqual(await missing.json(), { error: '接口不存在。', code: 'NOT_FOUND', method: 'POST', path: '/api/auth/unknown' });
   } finally { db.close(); }
 });
 
-test('D1 registration does not depend on mutation rows or cleanup succeeding', async () => {
+test('D1 login rate limiting does not depend on mutation rows or cleanup succeeding', async () => {
   const native = new DatabaseSync(':memory:'); const db = d1Like(native, { noMutationRows: true, failCleanup: true });
   const originalRandom = Math.random, originalWarn = console.warn; Math.random = () => 0; console.warn = () => {};
   try {
@@ -146,27 +185,28 @@ test('D1 registration does not depend on mutation rows or cleanup succeeding', a
   } finally { Math.random = originalRandom; console.warn = originalWarn; native.close(); }
 });
 
-test('registration rate limit failures and generic status failures expose safe stages', async () => {
+test('login rate limit failures and generic status failures expose safe stages', async () => {
   const native = new DatabaseSync(':memory:'); const db = d1Like(native, { failAttemptRead: true, failStatus: true });
   const originalError = console.error; console.error = () => {};
   try {
-    const registration = await register(db, 'failure@example.test'); assert.equal(registration.status, 503);
-    const data = await registration.json(); assert.equal(data.reason, 'AUTH_RATE_LIMIT_FAILED'); assert.equal(data.stage, 'rate-limit'); assert.equal(data.configured, true); assert.equal(data.registrationReady, false); assert.match(data.error, /账号请求检查/); assert.doesNotMatch(JSON.stringify(data), /private/);
-    assert.equal(native.prepare('SELECT COUNT(*) AS total FROM web_users').get().total, 0);
+    const loginFailure = await login(db, 'failure@example.test'); assert.equal(loginFailure.status, 503);
+    const data = await loginFailure.json(); assert.equal(data.reason, 'AUTH_RATE_LIMIT_FAILED'); assert.equal(data.stage, 'rate-limit'); assert.equal(data.configured, true); assert.equal(data.registrationReady, false); assert.match(data.error, /账号请求检查/); assert.doesNotMatch(JSON.stringify(data), /private/);
+    assert.equal(native.prepare('SELECT COUNT(*) AS total FROM web_users WHERE email = ?').get('failure@example.test').total, 0);
     const status = await call(db, '/api/auth/status'); assert.equal(status.status, 503); const statusData = await status.json(); assert.equal(statusData.reason, 'ACCOUNT_SERVICE_ERROR'); assert.equal(statusData.stage, 'setup-status'); assert.equal(statusData.method, 'GET'); assert.equal(statusData.path, '/api/auth/status'); assert.match(statusData.error, /账号状态查询/); assert.doesNotMatch(JSON.stringify(statusData), /private/);
   } finally { console.error = originalError; native.close(); }
 });
 
 test('CSRF, invalid data, rate limits and missing database are handled explicitly', async () => {
   const db = new DatabaseSync(':memory:');
-  const csrf = await call(db, '/api/auth/register', { method: 'POST', originHeader: 'https://evil.example', body: { email: 'x@example.test', password } });
+  const csrf = await call(db, '/api/auth/login', { method: 'POST', originHeader: 'https://evil.example', body: { email: 'x@example.test', password } });
   assert.equal(csrf.status, 403); assert.equal((await csrf.json()).code, 'CSRF');
-  const invalid = await call(db, '/api/auth/register', { method: 'POST', body: { email: 'invalid', password } });
+  const invalid = await call(db, '/api/auth/login', { method: 'POST', body: { email: 'invalid', password } });
   assert.equal(invalid.status, 400);
-  const wrongType = await call(db, '/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: { email: 'x@example.test', password } });
+  const wrongType = await call(db, '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: { email: 'x@example.test', password } });
   assert.equal(wrongType.status, 415);
-  for (let index = 0; index < 10; index++) assert.equal((await call(db, '/api/auth/register', { method: 'POST', body: { email: 'invalid', password } })).status, 400);
-  const limited = await call(db, '/api/auth/register', { method: 'POST', body: { email: 'invalid', password } });
+  db.exec('DELETE FROM web_auth_attempts');
+  for (let index = 0; index < 15; index++) assert.equal((await call(db, '/api/auth/login', { method: 'POST', body: { email: 'invalid', password } })).status, 400);
+  const limited = await call(db, '/api/auth/login', { method: 'POST', body: { email: 'invalid', password } });
   assert.equal(limited.status, 429); assert.ok(limited.headers.get('retry-after'));
   const missing = await handleApi(request('/api/auth/session'));
   assert.equal(missing.status, 503); const missingData = await missing.json(); assert.equal(missingData.code, 'ACCOUNT_UNAVAILABLE'); assert.equal(missingData.reason, 'DB_NOT_BOUND'); assert.equal(missingData.registrationReady, false);
@@ -185,15 +225,15 @@ test('session lookup failure does not make a configured account service unavaila
   } finally { console.error = previous; native.close(); }
 });
 
-test('status and registration validate all account tables before reporting readiness', async () => {
+test('status and login validate all account tables before reporting readiness', async () => {
   const db = new DatabaseSync(':memory:');
   assert.equal((await call(db, '/api/auth/status')).status, 200);
   db.exec('DROP TABLE web_auth_attempts');
   const previous = console.error; console.error = () => {};
   try {
     const status = await call(db, '/api/auth/status'); assert.equal(status.status, 503); assert.equal((await status.json()).reason, 'DB_SCHEMA_MISMATCH');
-    const registration = await register(db, 'schema@example.test'); assert.equal(registration.status, 503); assert.equal((await registration.json()).reason, 'DB_SCHEMA_MISMATCH');
-    assert.equal(db.prepare('SELECT COUNT(*) AS total FROM web_users').get().total, 0);
+    const loginFailure = await login(db, 'schema@example.test'); assert.equal(loginFailure.status, 503); assert.equal((await loginFailure.json()).reason, 'DB_SCHEMA_MISMATCH');
+    assert.equal(db.prepare('SELECT COUNT(*) AS total FROM web_users WHERE email = ?').get('schema@example.test').total, 0);
   } finally { console.error = previous; db.close(); }
 });
 
