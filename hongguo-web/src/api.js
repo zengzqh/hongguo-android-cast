@@ -14,7 +14,7 @@ export async function api(path, options = {}) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Object.assign(new Error('服务返回了无法识别的数据，请稍后重试。'), { status: response.status, code: 'INVALID_API_RESPONSE' });
   if (!response.ok) {
     if (response.status === 401 && !auth && typeof window !== 'undefined') window.dispatchEvent(new Event('hongguo:unauthorized'));
-    throw Object.assign(new Error(value.error || '请求未完成，请稍后重试。'), { status: response.status, code: value.code, reason: value.reason });
+    throw Object.assign(new Error(value.error || '请求未完成，请稍后重试。'), { status: response.status, code: value.code, reason: value.reason, method: value.method, path: value.path });
   }
   return value;
 }

@@ -65,6 +65,9 @@ try {
   await page.getByRole('heading', { name: '欢迎回来' }).waitFor();
   assert.equal(await page.getByRole('dialog').count(), 0);
   assert.equal(calls.length, 0);
+  const registerEndpoint = await page.request.get(new URL('/api/auth/register', origin).href);
+  assert.equal(registerEndpoint.status(), 405); assert.equal(registerEndpoint.headers().allow, 'POST');
+  assert.equal((await registerEndpoint.json()).code, 'METHOD_NOT_ALLOWED');
   await page.waitForFunction(() => !document.querySelector('.account-submit')?.disabled);
   assert.ok(statusCalls > 0);
   assert.equal(await page.getByRole('status').filter({ hasText: '账号服务尚未配置' }).count(), 0);

@@ -14,6 +14,12 @@ test('API client preserves service diagnostics from JSON', async () => {
   });
 });
 
+test('API client preserves method and path for auth route diagnostics', async () => {
+  await withFetch(async () => new Response(JSON.stringify({ error: '接口不存在。', code: 'NOT_FOUND', method: 'POST', path: '/api/auth/unknown' }), { status: 404, headers: { 'Content-Type': 'application/json' } }), async () => {
+    await assert.rejects(api('auth/unknown', { method: 'POST' }), error => error.status === 404 && error.code === 'NOT_FOUND' && error.method === 'POST' && error.path === '/api/auth/unknown');
+  });
+});
+
 test('API client distinguishes missing Functions, HTML failures and network failures', async () => {
   await withFetch(async () => new Response('<html>Not found</html>', { status: 404 }), async () => {
     await assert.rejects(api('auth/session'), error => error.status === 404 && error.code === 'API_NOT_FOUND' && /Pages Functions/.test(error.message));
