@@ -1,8 +1,14 @@
-import test from 'node:test';
+import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleApi } from '../api/handler.mjs';
+import { DatabaseSync } from 'node:sqlite';
+import { handleApi as rawHandleApi } from '../api/handler.mjs';
 
-const request = (path, options) => new Request(`https://web.example${path}`, options);
+const db = new DatabaseSync(':memory:');
+let sessionCookie = '';
+const handleApi = (request, options = {}) => rawHandleApi(request, { db, ...options });
+const request = (path, options = {}) => new Request(`https://web.example${path}`, { ...options, headers: { Cookie: sessionCookie, ...options.headers } });
+before(async () => { const response = await handleApi(new Request('https://web.example/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'handler@example.test', password: 'HandlerPass123!' }) })); assert.equal(response.status, 200); sessionCookie = response.headers.get('set-cookie').split(';')[0]; });
+after(() => db.close());
 const router = loaders => `<script>window._ROUTER_DATA = ${JSON.stringify({ loaderData: loaders })};</script>`;
 const series = (id, vid) => ({ series_id: id, series_name: `测试${id}`, episode_cnt: 1, vid_list: [vid], accessible_episode_cnt: 1 });
 const playback = (id, vid) => router({ 'player_(series_id)/(vid)/page': { series_id: id, vid, seriesDetail: series(id, vid), publicVideoSeo: { seriesId: id, itemId: vid, available: true } } }) + `<script type="application/ld+json">${JSON.stringify({ '@type': 'VideoObject', contentUrl: `https://hongguoduanju.com/video/public/${vid}/file.mp4`, url: `https://hongguoduanju.com/player/${id}/${vid}` })}</script>`;
@@ -17,6 +23,13 @@ function fake(routes) {
     return typeof handler === 'function' ? handler(options) : handler;
   };
 }
+
+test('anonymous catalog, detail, playback, media, cover and configuration are gated', async () => {
+  for (const path of ['/api/catalog', '/api/search?q=test', '/api/detail/1234567890', '/api/playback/1234567890/1111111111', '/api/media/1234567890/1111111111', '/api/cover?url=https://hongguoduanju.com/a.jpg', '/api/resolve?url=1234567890', '/api/playback/config', '/api/playback/identity']) {
+    const response = await handleApi(new Request(`https://web.example${path}`), { fetch: () => { throw new Error('anonymous upstream request'); } });
+    assert.equal(response.status, 401, path); assert.equal((await response.json()).code, 'UNAUTHORIZED'); assert.equal(response.headers.get('cache-control'), 'no-store');
+  }
+});
 
 test('API returns catalog and search JSON, never an arbitrary proxy', async () => {
   const fetch = fake({

@@ -2,7 +2,11 @@ import {
   SITE, UA, CATEGORIES, BOARDS, ID, EPISODE, fail, publicHttpsUrl, mediaAllowed, imageAllowed, shareAllowed,
   parseCatalog, parseRanking, parseSearchPayload, parseSearchHtml, parseDetail, parsePlayback, parseGuest, seriesIdFromInput,
 } from './official.mjs';
-import { handleAccountApi } from './account.mjs';
+import { contentAccount, handleAccountApi, sameOrigin } from './account.mjs';
+import { playbackConfig } from './playback-config.mjs';
+import { appDetail, appPlayback, clearPlaybackRotation, getAppIdentity } from './app-playback.mjs';
+import { getMedia, identityStatus, resetIdentity, saveMedia } from './playback-store.mjs';
+import { decryptCenc, MAX_CENC_FILE } from './cenc.mjs';
 
 const cache = new Map();
 const pending = new Map();
@@ -12,6 +16,10 @@ const MAX_JSON = 256 * 1024;
 const MAX_PAGE = 8 * 1024 * 1024;
 const MAX_IMAGE = 8 * 1024 * 1024;
 const headers = { 'User-Agent': UA, 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: `${SITE}/` };
+const decrypted = new Map();
+const decryptPending = new Map();
+const decryptCacheKey = (userId, seriesId, vid, url, contentKey) => `${userId}:${seriesId}:${vid}:${url}:${contentKey || ''}`;
+function clearDecrypted(userId) { for (const key of decrypted.keys()) if (key.startsWith(`${userId}:`)) decrypted.delete(key); for (const key of decryptPending.keys()) if (key.startsWith(`${userId}:`)) decryptPending.delete(key); }
 
 function json(value, status = 200, cacheControl = 'no-store') {
   return new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cacheControl,
@@ -24,9 +32,9 @@ function errorReply(error) {
     code: timeout ? 'UPSTREAM_TIMEOUT' : error?.code || 'UPSTREAM_ERROR' }, timeout ? 504 : error?.status || 502);
 }
 
-async function bounded(response, max, label) {
+async function bounded(response, max, label, code = 'SOURCE_INVALID') {
   const advertised = Number(response.headers.get('content-length'));
-  if (Number.isFinite(advertised) && advertised > max) throw fail(`${label}超过大小限制`);
+  if (Number.isFinite(advertised) && advertised > max) { await response.body?.cancel().catch(() => {}); throw fail(`${label}超过大小限制`, code); }
   if (!response.body) return new Uint8Array();
   const reader = response.body.getReader();
   const chunks = [];
@@ -36,7 +44,7 @@ async function bounded(response, max, label) {
       const { value, done } = await reader.read();
       if (done) break;
       length += value.byteLength;
-      if (length > max) { await reader.cancel().catch(() => {}); throw fail(`${label}超过大小限制`); }
+      if (length > max) { await reader.cancel().catch(() => {}); throw fail(`${label}超过大小限制`, code); }
       chunks.push(value);
     }
   } finally { reader.releaseLock(); }
@@ -137,7 +145,7 @@ async function catalog(fetcher, request, url) {
       const html = await page(fetcher, target, scope.signal);
       return BOARDS.includes(category) ? parseRanking(html, { category, page: pageNumber }) : parseCatalog(html, { category, page: pageNumber, genre });
     });
-    return json(result, 200, 'public, max-age=30');
+    return json(result, 200, 'private, no-store');
   } finally { scope.done(); }
 }
 
@@ -162,35 +170,81 @@ async function search(fetcher, request, url) {
         return parseSearchHtml(await page(fetcher, `${SITE}/search/${encodeURIComponent(keyword)}`, scope.signal));
       }
     });
-    return json(result, 200, 'public, max-age=15');
+    return json(result, 200, 'private, no-store');
   } finally { scope.done(); }
 }
 
-async function detail(fetcher, request, seriesId) {
+async function detail(fetcher, request, seriesId, account) {
   if (!ID.test(seriesId)) throw fail('剧集编号无效', 'INVALID_INPUT', 400);
-  const scope = abortOptions(request);
+  const scope = abortOptions(request, 22_000);
   try {
-    const result = await cached(`detail:${seriesId}`, () => racePages(fetcher, [`${SITE}/player/${seriesId}`, `${SITE}/detail?series_id=${seriesId}`], html => parseDetail(html, seriesId), scope.signal));
-    return json(result, 200, 'public, max-age=30');
+    const website = () => cached(`detail:${seriesId}`, () => racePages(fetcher, [`${SITE}/player/${seriesId}`, `${SITE}/detail?series_id=${seriesId}`], html => parseDetail(html, seriesId), scope.signal));
+    const app = async () => {
+      const policy = (await playbackConfig(account.store, fetcher, { signal: scope.signal })).policy;
+      const { identity } = await getAppIdentity(fetcher, account.store, account.user.id, scope.signal, account.background);
+      try { return await appDetail(fetcher, identity, seriesId, policy, scope.signal); }
+      catch (error) {
+        if (scope.signal.aborted || !['BUSINESS_REJECTED', 'APP_EMPTY_RESPONSE'].includes(error?.code)) throw error;
+        const refreshed = await playbackConfig(account.store, fetcher, { auto: true, signal: scope.signal });
+        if (!refreshed.status.changed) throw error;
+        return appDetail(fetcher, identity, seriesId, refreshed.policy, scope.signal);
+      }
+    };
+    const [signed, publicPage] = await Promise.allSettled([cached(`appdetail:${account.user.id}:${seriesId}`, app), website()]);
+    if (signed.status === 'fulfilled') {
+      const result = signed.value, web = publicPage.status === 'fulfilled' ? publicPage.value : {};
+      return json({ ...web, ...result, title: result.title === '未命名短剧' ? web.title || result.title : result.title, coverUrl: result.coverUrl || web.coverUrl || '', description: result.description || web.description || '', sourceUrl: web.sourceUrl || `${SITE}/detail?series_id=${seriesId}`, source: 'app', complete: true, previewOnly: false }, 200, 'private, no-store');
+    }
+    if (publicPage.status === 'fulfilled') return json({ ...publicPage.value, source: 'web', appError: signed.reason?.message || 'App 分集接口暂不可用' }, 200, 'private, no-store');
+    throw signed.reason || publicPage.reason;
   } finally { scope.done(); }
 }
 
-async function playback(fetcher, request, seriesId, vid) {
+async function webPlayback(fetcher, seriesId, vid, scope) {
   if (!ID.test(seriesId) || !EPISODE.test(vid)) throw fail('剧集或分集编号无效', 'INVALID_INPUT', 400);
-  const scope = abortOptions(request, 18_000);
+  const urls = [`${SITE}/player/${seriesId}/${vid}`];
+  if (ID.test(vid)) urls.push(`${SITE}/player/_/${vid}`);
+  const value = await racePages(fetcher, urls, html => parsePlayback(html, seriesId, vid), scope.signal);
+  if (!value.guest) { if (!mediaAllowed(value.url)) throw fail('该片源暂不支持同源播放', 'INVALID_MEDIA_URL', 400); return value; }
+  const response = await requestUpstream(fetcher, `${SITE}/api/video/protected/fallback-play-info`, { method: 'POST', headers: { ...headers, Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ item_id: vid }), signal: scope.signal });
+  if (!response.ok) { await response.body?.cancel().catch(() => {}); throw fail(`官网游客播放请求未获允许（HTTP ${response.status}）`, 'EPISODE_UNAVAILABLE', 403); }
+  const raw = new TextDecoder().decode(await bounded(response, 65_536, '播放信息'));
+  let payload; try { payload = JSON.parse(raw); } catch { throw fail('官网游客播放信息格式无效', 'EPISODE_UNAVAILABLE', 403); }
+  return parseGuest(payload, seriesId, vid, value);
+}
+
+function publicPlayback(plan, seriesId, vid) {
+  const fields = ['seriesId', 'vid', 'source', 'quality', 'codec', 'width', 'height', 'guestPlayback', 'expectedDurationSeconds', 'urlExpiresAt'];
+  const result = Object.fromEntries(fields.filter(key => key in plan).map(key => [key, plan[key]]));
+  return { ...result, seriesId, vid, proxyUrl: `/api/media/${seriesId}/${vid}` };
+}
+
+async function getPlayback(fetcher, request, seriesId, vid, account) {
+  if (!ID.test(seriesId) || !EPISODE.test(vid)) throw fail('剧集或分集编号无效', 'INVALID_INPUT', 400);
+  const scope = abortOptions(request, 25_000);
   try {
-    const urls = [`${SITE}/player/${seriesId}/${vid}`];
-    if (ID.test(vid)) urls.push(`${SITE}/player/_/${vid}`);
-    const value = await racePages(fetcher, urls, html => parsePlayback(html, seriesId, vid), scope.signal);
-    if (!value.guest) return json({ ...value, ...(mediaAllowed(value.url) ? { proxyUrl: `/api/media/${seriesId}/${vid}` } : {}) });
-    const response = await requestUpstream(fetcher, `${SITE}/api/video/protected/fallback-play-info`, { method: 'POST', headers: { ...headers, Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ item_id: vid }), signal: scope.signal });
-    if (!response.ok) { await response.body?.cancel().catch(() => {}); throw fail(`官网游客播放请求未获允许（HTTP ${response.status}）`, 'EPISODE_UNAVAILABLE', 403); }
-    const raw = new TextDecoder().decode(await bounded(response, 65_536, '播放信息'));
-    let payload; try { payload = JSON.parse(raw); } catch { throw fail('官网游客播放信息格式无效', 'EPISODE_UNAVAILABLE', 403); }
-    const guest = parseGuest(payload, seriesId, vid, value);
-    return json({ ...guest, proxyUrl: `/api/media/${seriesId}/${vid}` });
+    const stored = await getMedia(account.store, account.user.id, seriesId, vid);
+    if (stored) { let variants = []; try { variants = JSON.parse(stored.variants || '[]'); } catch { /* older local cache without variants */ } return { seriesId, vid, source: stored.source, url: stored.url, ...(stored.content_key ? { contentKey: stored.content_key } : {}), variants: Array.isArray(variants) ? variants : [] }; }
+    if (ID.test(vid)) {
+      const policy = (await playbackConfig(account.store, fetcher, { signal: scope.signal })).policy;
+      try {
+        const plan = await appPlayback(fetcher, account.store, account.user.id, vid, policy, scope.signal, account.background);
+        await saveMedia(account.store, account.user.id, seriesId, vid, plan);
+        return { ...plan, seriesId };
+      } catch (error) {
+        if (scope.signal.aborted || ['BUSINESS_REJECTED', 'APP_SERVICE_BACKOFF', 'IDENTITY_MISMATCH'].includes(error?.code)) throw error;
+      }
+    }
+    const value = await webPlayback(fetcher, seriesId, vid, scope);
+    await saveMedia(account.store, account.user.id, seriesId, vid, value);
+    return value;
   } finally { scope.done(); }
+}
+
+async function playback(fetcher, request, seriesId, vid, account) {
+  const value = await getPlayback(fetcher, request, seriesId, vid, account);
+  return json(publicPlayback(value, seriesId, vid));
 }
 
 async function resolve(fetcher, request, url) {
@@ -234,39 +288,89 @@ async function cover(fetcher, request, url) {
     const type = response.headers.get('content-type') || '';
     if (!/^image\/(?:jpeg|jpg|png|webp|avif|gif|heic|heif|x-icon|vnd\.microsoft\.icon)(?:;|$)/i.test(type)) { await response.body?.cancel().catch(() => {}); throw fail('封面格式不受支持', 'COVER_UNAVAILABLE', 404); }
     const bytes = await bounded(response, MAX_IMAGE, '封面');
-    return new Response(bytes, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
+    return new Response(bytes, { headers: { 'Content-Type': type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
   } finally { scope.done(); }
 }
 
-async function getPlayback(fetcher, request, seriesId, vid) {
-  const response = await playback(fetcher, request, seriesId, vid);
-  const value = await response.json();
-  if (!response.ok) throw Object.assign(new Error(value.error), { status: response.status, code: value.code });
-  return value;
+function mediaType(response) {
+  const type = response.headers.get('content-type') || '';
+  if (type && !/^(?:video\/|application\/(?:octet-stream|mp4|vnd\.apple\.mpegurl)|binary\/octet-stream)/i.test(type) && response.status !== 304) { response.body?.cancel().catch(() => {}); throw fail('片源未返回视频内容', 'MEDIA_UNAVAILABLE', 502); }
+  return type || 'video/mp4';
 }
 
-async function media(fetcher, request, seriesId, vid) {
-  const play = await getPlayback(fetcher, request, seriesId, vid);
+function rangeReply(request, data, type, seriesId, vid) {
+  const headers = { 'Content-Type': type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes', 'Content-Length': String(data.length) };
+  if (new URL(request.url).searchParams.get('download') === '1') headers['Content-Disposition'] = `attachment; filename="hongguo-${seriesId}-${vid}.mp4"`;
+  const raw = request.headers.get('range');
+  let start = 0, end = data.length - 1, status = 200;
+  if (raw) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(raw);
+    if (!match || !match[1] && !match[2]) return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${data.length}`, 'Content-Length': '0' } });
+    if (!match[1]) { const suffix = Number(match[2]); if (!Number.isSafeInteger(suffix) || suffix <= 0) return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${data.length}`, 'Content-Length': '0' } }); start = Math.max(0, data.length - suffix); }
+    else { start = Number(match[1]); if (!Number.isSafeInteger(start) || start >= data.length) return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${data.length}`, 'Content-Length': '0' } }); if (match[2]) { end = Number(match[2]); if (!Number.isSafeInteger(end) || end < start) return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${data.length}`, 'Content-Length': '0' } }); } }
+    end = Math.min(end, data.length - 1); status = 206; headers['Content-Range'] = `bytes ${start}-${end}/${data.length}`; headers['Content-Length'] = String(end - start + 1);
+  }
+  return new Response(request.method === 'HEAD' ? null : data.subarray(start, end + 1), { status, headers });
+}
+
+async function mediaPlan(fetcher, request, seriesId, vid, account, play, scope) {
   if (!mediaAllowed(play.url)) throw fail('该片源暂不支持同源播放', 'INVALID_MEDIA_URL', 400);
-  const scope = abortOptions(request, 25_000);
-  const upstreamHeaders = { 'User-Agent': UA, Referer: `${SITE}/` };
+  const upstreamHeaders = play.source === 'app' ? { 'User-Agent': 'com.phoenix.read/73532 (Linux; U; Android 16; zh_CN; 25053RT47C; Build/BP2A.250605.031.A3)' } : { 'User-Agent': UA, Referer: `${SITE}/` };
   for (const key of ['range', 'if-range', 'if-none-match', 'if-modified-since']) {
     const value = request.headers.get(key);
-    if (value && value.length < 512) upstreamHeaders[key] = value;
+    if (value && value.length < 512 && !(play.contentKey && key !== 'range' || play.contentKey && key === 'range' && request.method !== 'HEAD')) upstreamHeaders[key] = value;
   }
   try {
+    if (play.contentKey && request.method !== 'HEAD') {
+      const key = decryptCacheKey(account.user.id, seriesId, vid, play.url, play.contentKey);
+      const hit = decrypted.get(key);
+      if (hit && hit.expires > Date.now()) return rangeReply(request, hit.data, hit.type, seriesId, vid);
+      if (decryptPending.has(key)) { const value = await decryptPending.get(key); return rangeReply(request, value.data, value.type, seriesId, vid); }
+      const task = (async () => {
+        const response = await requestUpstream(fetcher, play.url, { method: 'GET', headers: upstreamHeaders, signal: scope.signal }, mediaAllowed);
+        if (!response.ok) { await response.body?.cancel().catch(() => {}); throw fail(`片源暂不可用（HTTP ${response.status}）`, 'MEDIA_UNAVAILABLE', response.status === 404 ? 404 : 502); }
+        const type = mediaType(response);
+        if (/mpegurl/i.test(type)) { await response.body?.cancel().catch(() => {}); throw fail('该加密播放列表暂不支持网页解密', 'CENC_UNSUPPORTED', 502); }
+        if (response.status === 206) { await response.body?.cancel().catch(() => {}); throw fail('加密片源未返回完整文件，暂不能在网页解密', 'MEDIA_UNAVAILABLE', 502); }
+        const bytes = await bounded(response, MAX_CENC_FILE, '网页加密片源（上限 48 MB）', 'MEDIA_UNAVAILABLE');
+        const data = decryptCenc(bytes, play.contentKey);
+        const entry = { data, type: /octet-stream|application\/mp4/i.test(type) ? 'video/mp4' : type, expires: Date.now() + 60_000 };
+        let total = [...decrypted.values()].reduce((sum, item) => sum + item.data.length, 0);
+        while (decrypted.size && (decrypted.size >= 2 || total + data.length > MAX_CENC_FILE)) { const oldest = decrypted.keys().next().value; total -= decrypted.get(oldest).data.length; decrypted.delete(oldest); }
+        decrypted.set(key, entry); return entry;
+      })();
+      decryptPending.set(key, task);
+      try { const value = await task; return rangeReply(request, value.data, value.type, seriesId, vid); } finally { if (decryptPending.get(key) === task) decryptPending.delete(key); }
+    }
     const response = await requestUpstream(fetcher, play.url, { method: request.method, headers: upstreamHeaders, signal: scope.signal }, mediaAllowed);
     if (!response.ok && response.status !== 304) { await response.body?.cancel().catch(() => {}); throw fail(`片源暂不可用（HTTP ${response.status}）`, 'MEDIA_UNAVAILABLE', response.status === 404 ? 404 : 502); }
-    const type = response.headers.get('content-type') || '';
-    if (type && !/^(?:video\/|application\/(?:octet-stream|mp4|vnd\.apple\.mpegurl)|binary\/octet-stream)/i.test(type) && response.status !== 304) {
-      await response.body?.cancel().catch(() => {}); throw fail('片源未返回视频内容', 'MEDIA_UNAVAILABLE', 502);
-    }
-    const output = new Headers({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    const type = mediaType(response);
+    const output = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
     for (const key of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'etag', 'last-modified']) {
+      if (play.contentKey && ['etag', 'last-modified'].includes(key)) continue;
       const value = response.headers.get(key); if (value) output.set(key, value);
     }
+    if (!output.has('content-type') && type) output.set('Content-Type', type);
+    if (play.source === 'app' && /octet-stream|application\/mp4/i.test(output.get('content-type') || '')) output.set('Content-Type', 'video/mp4');
     if (new URL(request.url).searchParams.get('download') === '1') output.set('Content-Disposition', `attachment; filename="hongguo-${seriesId}-${vid}.mp4"`);
     return new Response(request.method === 'HEAD' ? null : response.body, { status: response.status, headers: output });
+  } finally { /* caller owns scope across candidates */ }
+}
+
+async function media(fetcher, request, seriesId, vid, account) {
+  const plan = await getPlayback(fetcher, request, seriesId, vid, account);
+  const scope = abortOptions(request, 35_000);
+  try {
+    const candidates = [plan, ...(Array.isArray(plan.variants) ? plan.variants : [])].filter(item => item && mediaAllowed(item.url));
+    const seen = new Set(); let failure;
+    for (const candidate of candidates) {
+      const key = `${candidate.url}:${candidate.contentKey || ''}`;
+      if (seen.has(key)) continue; seen.add(key);
+      try { return await mediaPlan(fetcher, request, seriesId, vid, account, candidate, scope); }
+      catch (error) { if (scope.signal.aborted || !['MEDIA_UNAVAILABLE', 'INVALID_UPSTREAM', 'UPSTREAM_REDIRECT', 'CENC_INVALID', 'CENC_UNSUPPORTED'].includes(error?.code)) throw error; failure = error; }
+      if (seen.size >= 4) break;
+    }
+    throw failure || fail('该片源暂不支持同源播放', 'INVALID_MEDIA_URL', 400);
   } finally { scope.done(); }
 }
 
@@ -276,17 +380,31 @@ export async function handleApi(request, options = {}) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/$/, '');
     if (/^\/api\/(auth|account|admin)(?:\/|$)/.test(path)) return await handleAccountApi(request, options);
+    const account = await contentAccount(request, options);
+    if (typeof options.waitUntil === 'function') account.background = options.waitUntil;
+    if (path === '/api/playback/config' && ['GET', 'POST'].includes(request.method)) {
+      if (request.method === 'POST' && !sameOrigin(request)) throw fail('请求来源不受支持', 'ORIGIN_DENIED', 403);
+      const result = await playbackConfig(account.store, fetcher, { manual: request.method === 'POST', stale: request.method === 'GET', signal: request.signal });
+      return json({ ...result.status, policy: result.policy });
+    }
+    if (path === '/api/playback/identity' && ['GET', 'DELETE'].includes(request.method)) {
+      if (request.method === 'DELETE' && !sameOrigin(request)) throw fail('请求来源不受支持', 'ORIGIN_DENIED', 403);
+      if (request.method === 'GET') return json(await identityStatus(account.store, account.user.id));
+      const result = await resetIdentity(account.store, account.user.id); clearPlaybackRotation(account.user.id); clearDecrypted(account.user.id);
+      for (const key of cache.keys()) if (key.startsWith(`appdetail:${account.user.id}:`)) cache.delete(key);
+      return json(result);
+    }
     if (!['GET', 'HEAD'].includes(request.method)) return json({ error: '不支持该请求方式' }, 405);
     if (path === '/api/catalog') return await catalog(fetcher, request, url);
     if (path === '/api/search') return await search(fetcher, request, url);
     if (path === '/api/resolve') return await resolve(fetcher, request, url);
     if (path === '/api/cover') return await cover(fetcher, request, url);
     const detailMatch = /^\/api\/detail\/([^/]+)$/.exec(path);
-    if (detailMatch) return await detail(fetcher, request, detailMatch[1]);
+    if (detailMatch) return await detail(fetcher, request, detailMatch[1], account);
     const playbackMatch = /^\/api\/playback\/([^/]+)\/([^/]+)$/.exec(path);
-    if (playbackMatch) return await playback(fetcher, request, playbackMatch[1], playbackMatch[2]);
+    if (playbackMatch) return await playback(fetcher, request, playbackMatch[1], playbackMatch[2], account);
     const mediaMatch = /^\/api\/media\/([^/]+)\/([^/]+)$/.exec(path);
-    if (mediaMatch) return await media(fetcher, request, mediaMatch[1], mediaMatch[2]);
+    if (mediaMatch) return await media(fetcher, request, mediaMatch[1], mediaMatch[2], account);
     return json({ error: '接口不存在' }, 404);
   } catch (error) { return errorReply(error); }
 }
