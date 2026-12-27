@@ -5,14 +5,16 @@
   "description": "红果短剧网页端 / Cloudflare Pages",
   "type": "module",
   "license": "GPL-3.0-only",
-  "engines": { "node": ">=20.19.0" },
+  "engines": { "node": ">=22.13.0" },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "npm run build && node tests/browser.mjs",
-    "pages:dev": "npm run build && wrangler pages dev dist --ip 0.0.0.0 --port 8788",
+    "pages:dev": "npm run build && wrangler pages dev dist --ip 0.0.0.0 --port 8788 --d1 DB=hongguo-web-local",
+    "db:local": "wrangler d1 execute hongguo-web --local --config wrangler.local.toml --file migrations/0001_accounts.sql",
+    "db:migrate": "wrangler d1 execute hongguo-web --remote --file migrations/0001_accounts.sql",
     "deploy": "npm run build && wrangler pages deploy dist --project-name hongguo-web"
   },
   "dependencies": {

@@ -1,24 +1,26 @@
 # 红果短剧 · 网页版
 
-独立的红果短剧网页端，包含真人剧、漫剧、AI 剧分类、热播榜、搜索、红果链接/数字 ID、剧集详情、官网公开分集播放、收藏追剧和浏览器本地观看历史。**不包含 IPTV、TVBox、其他影视来源、账号登录或付费解锁。** 这是第三方客户端，未获红果官方背书。
+独立的红果短剧网页端，包含真人剧、漫剧、AI 剧分类、热播榜、搜索、红果链接/数字 ID、剧集详情、官网公开分集播放、收藏追剧和浏览器本地观看历史。新增网页端登录/注册、管理员用户后台、账号资料与密码、播放偏好及本地数据设置。**不包含 IPTV、TVBox、其他影视来源、红果官方账号登录或付费解锁。** 这是第三方客户端，未获红果官方背书。
 
 ## 目录
 
 ```text
 hongguo-web/
-├── api/                    同源 API 与官网数据解析
+├── api/                    官网代理、账号 API、D1 存储与本地 SQLite
 ├── functions/api/          Cloudflare Pages Functions 入口
+├── migrations/             Cloudflare D1 账号数据库迁移
 ├── public/                 品牌图标、宣传插画、Cloudflare 响应头
-├── src/                    React 网页与本地追剧/历史存储
-├── tests/                  API 单元测试与浏览器交互测试
-├── wrangler.toml          Cloudflare Pages 项目配置
-├── package.json            构建、预览、测试与部署脚本
+├── src/                    React 网页、登录/设置/后台与本地追剧、历史存储
+├── tests/                  官网、账号权限、API 与浏览器交互测试
+├── wrangler.toml           Cloudflare Pages 生产配置（绑定在 Dashboard 设置）
+├── wrangler.local.toml     仅用于本地 D1 迁移，不含生产数据库 ID
+├── package.json            构建、预览、测试、数据库与部署脚本
 └── package-lock.json       固定依赖版本
 ```
 
 ## 本地运行
 
-需要 Node.js **22**（最低 20.19）。在仓库根目录执行：
+需要 Node.js **22.13 或更新的 22.x**。在仓库根目录执行：
 
 ```bash
 cd hongguo-web
@@ -26,20 +28,31 @@ npm ci
 npm run dev
 ```
 
-默认地址为 `http://localhost:5173`。同一 Vite 服务器同时提供前端和 `/api/*`，不需要另开后端。可使用 `npm run build` 生成 `dist/`，使用 `npm run preview` 预览构建结果。
+默认地址为 `http://localhost:5173`。同一 Vite 服务器同时提供前端和 `/api/*`，不需要另开后端。账号使用自动初始化的本地 SQLite，文件位于 `.wrangler/web-local.sqlite`，不会提交 Git。可用 `HONGGUO_WEB_DB` 指定其他本地文件。
+
+本地初始化首位管理员（可用 `openssl rand -hex 32` 生成自己的密钥，至少 16 字符）：
 
 ```bash
-npm test                # 官网解析、安全校验、API 与媒体 Range 测试
-npm run test:browser    # 构建并用 headless Chromium 验证网页交互
-npm run pages:dev       # 构建并使用 Wrangler 模拟 Cloudflare Pages + Functions
+ADMIN_SETUP_TOKEN='替换为你自己的随机密钥' npm run dev
 ```
 
-浏览器测试中的目录与播放数据为明确隔离的测试替身；生产页面不提供模拟片单或假播放。官网网络、分集可用性、地区限制及官网反爬策略可能随时变化；网页会显示明确错误，不会伪造成功。
+打开网页的「登录 / 注册 → 注册账号」，展开「初始化首位管理员（仅部署者）」，输入该密钥并注册。普通注册不需要密钥，也不会获得管理员权限。没有默认管理员账号或密码；不要把初始化密钥提交到 Git。
+
+```bash
+npm test                # 官网解析、安全校验、账号/权限及媒体 Range 测试
+npm run test:browser    # 构建并用 headless Chromium 验证网页、登录、后台和设置
+npm run build           # 构建到 dist/
+npm run preview         # 预览构建结果，账号仍使用本地 SQLite
+npm run db:local        # 将迁移应用到 Wrangler 本地 D1
+npm run pages:dev       # 构建并使用 Wrangler 模拟 Pages + Functions + 本地 D1，端口 8788
+```
+
+浏览器测试中的官网目录与播放数据为明确隔离的测试替身；账号流程使用独立、临时的真实 SQLite。生产页面不提供模拟片单、假播放或默认管理员。官网网络、分集可用性、地区限制及官网反爬策略可能随时变化；网页会显示明确错误，不会伪造成功。
 
 ## 通过 Git 部署到 Cloudflare Pages（推荐）
 
 1. 在 Cloudflare Dashboard 打开 **Workers & Pages → Create application → Pages → Connect to Git**，选择 `zengzqh/hongguo-android-cast`。
-2. 生产分支选择 `main`。如果当前修改仍在 PR 中，先合并到 `main`。
+2. 生产分支选择 `main`。如果修改仍在 PR 中，先合并到 `main`。
 3. 填写项目设置：
 
    | 设置 | 值 |
@@ -48,12 +61,22 @@ npm run pages:dev       # 构建并使用 Wrangler 模拟 Cloudflare Pages + Fun
    | Root directory | `hongguo-web` |
    | Build command | `npm ci && npm run build` |
    | Build output directory | `dist` |
-   | Node.js 版本 | 设置环境变量 `NODE_VERSION=22` |
+   | Node.js 版本 | 设置环境变量 `NODE_VERSION=22`（至少 22.13） |
 
-4. 保存并部署。Cloudflare Pages 会自动识别根目录下的 `functions/api/[[path]].js`，并把 `/api/*` 部署为同源 Functions。不要只上传 `dist/` 到纯静态托管，否则目录、搜索、封面与播放接口不可用。
-5. 后续推送到 `main` 时 Cloudflare 自动重新构建。其他分支的预览部署同样使用相同配置。网页导航使用 `#`，刷新和分享剧集链接不依赖 SPA 路由重写。
+4. 在 Cloudflare Dashboard 打开 **Workers & Pages → D1 → Create database**，创建 `hongguo-web`。在 Pages 项目 **Settings → Functions → D1 database bindings** 中，添加绑定 `DB`，选择该数据库。生产与预览环境可以使用不同数据库；不要把生产账号数据绑定给公开的预览环境。
+5. 在本机登录 Cloudflare 并运行迁移（首次部署或数据库变更时执行）：
 
-不需要 API Key、Cloudflare 账号令牌、环境密钥或额外数据库。Cloudflare Pages Git 集成即可完成部署；不必在仓库根目录添加 GitHub Actions 工作流。所有网页及部署相关文件都在 `hongguo-web/`，不会改动现有 Android、桌面或 IPTV 项目。
+   ```bash
+   cd hongguo-web
+   npx wrangler login
+   npm run db:migrate
+   ```
+
+   该脚本等同于 `wrangler d1 execute hongguo-web --remote --file migrations/0001_accounts.sql`。也可在 Cloudflare D1 控制台执行同一 SQL。Functions 首次收到账号请求时也会执行幂等建表；绑定必须已经配置。生产数据库 ID 不写入仓库，绑定由 Dashboard 管理。
+6. 在 Pages 项目 **Settings → Environment variables** 的生产环境添加机密 `ADMIN_SETUP_TOKEN`，值为你自己的随机密钥（至少 16 字符）。也可使用 `npx wrangler pages secret put ADMIN_SETUP_TOKEN --project-name hongguo-web`。部署后打开网站 `/#register`，展开初始化区域，用该密钥注册首位管理员；初始化成功后可删除该密钥。普通用户注册不会成为管理员。若没有管理员且密钥未配置，普通注册仍可用，后台不可用。
+7. 保存并部署。Cloudflare Pages 会自动识别 `functions/api/[[path]].js` 并部署同源 `/api/*`。不要只上传 `dist/` 到纯静态托管，否则官网代理、登录和后台接口不可用。后续推送 `main` 时自动构建；网页导航使用 `#`，刷新不依赖 SPA 路由重写。
+
+`npm run db:local` 使用独立的 Wrangler D1（`wrangler.local.toml` 中的 ID 仅用于本机）；`npm run dev` / `npm run preview` 使用本地 SQLite，两者数据互不共享。Wrangler 本地账号可在 `hongguo-web/.dev.vars` 中设置 `ADMIN_SETUP_TOKEN`（该文件已忽略），不要把它提交。生产使用 Dashboard 的 D1 绑定与机密；不需要在仓库根目录添加 GitHub Actions 工作流。所有网页及部署相关文件均在 `hongguo-web/`。
 
 ### 可选：Wrangler 手动部署
 
@@ -63,15 +86,17 @@ npx wrangler login
 npm run deploy
 ```
 
-首次使用时需在 Cloudflare 中创建或确认项目 `hongguo-web`。`npm run deploy` 会先构建，再执行 `wrangler pages deploy dist --project-name hongguo-web`。Wrangler 本地模拟使用 `npm run pages:dev`，默认端口 `8788`。
+首次使用时需在 Cloudflare 创建或确认 Pages 项目 `hongguo-web`，并先配置上述 D1 绑定及初始化密钥。`npm run deploy` 先构建，再执行 `wrangler pages deploy dist --project-name hongguo-web`。
 
 ## 功能与边界
 
 - 使用仓库已有的红果官网公开目录、搜索、详情和播放协议；浏览器只请求同源 `/api/*`，由 Pages Functions 请求红果官网，避免浏览器跨域限制。
 - 仅接受固定的官网及已知媒体/CDN 域名，手动校验跳转；封面和播放代理不会接受任意公网或内网 URL。播放代理支持 `Range`、`HEAD` 和公开 MP4 下载；不能代理任意视频。
 - 官网页若只返回前几集的 `v1_` 令牌，会按官网实际返回展示，不推断完整分集。其余分集提供官方入口，不提供付费解锁或模拟片单。
-- 追剧、观看历史和搜索历史使用浏览器 `localStorage`，不跨设备同步、不上传、不读取账号 Cookie；清理浏览器数据会丢失本地记录。
-- 此网页不实现 Android 原生投屏、后台下载、官方账号同步、签名 App 片源或第三方源。浏览器播放与下载能力取决于官网公开范围、媒体编码及浏览器支持。
+- 网页账号独立于红果官方账号。注册、登录、资料、密码、管理员用户管理使用 Cloudflare D1；密码使用独立随机盐和 PBKDF2-SHA-256，登录会话使用 HttpOnly/SameSite Cookie，生产 HTTPS 加 Secure；同源校验和登录/注册限流已启用。没有邮件验证或邮件找回；忘记密码可由管理员重置。
+- 管理后台入口为 `/#admin`，可搜索、创建、停用/启用、设置角色、重置密码及删除用户。后台接口强制管理员权限，不能删除、停用或降级当前管理员，也不能移除最后一位启用中的管理员。
+- 网页设置入口为 `/#settings`：账号资料/密码、自动连播、播放倍速、记住播放进度、记住搜索历史、清空观看历史/追剧/搜索历史及关于信息。游客设置仅保存在浏览器；登录后播放偏好保存在网页账号并跨设备同步。追剧、观看历史和搜索历史仍只保存在当前浏览器，不上传、不读取红果账号 Cookie。
+- Android 的原生投屏、电视配对、后台下载、息屏听剧、原生解码、IPTV、TVBox、外部影视源、官方账号与云同步不在网页提供；网页保留浏览器可用的设置，并在设置页明确说明。
 - 宣传背景是为网页制作的通用插画，不代表任何真实剧集；目录封面只展示官网返回的真实内容。
 
 本目录代码沿用仓库的 GPL-3.0-only 许可证，见 `LICENSE`。

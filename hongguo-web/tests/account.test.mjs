@@ -1,0 +1,138 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
+import { handleApi } from '../api/handler.mjs';
+import { SCHEMA } from '../api/schema.mjs';
+
+const setupToken = 'test-setup-secret-1234567890';
+const password = 'StrongPass123!';
+const origin = 'https://web.example';
+const request = (path, { method = 'GET', body, cookie, originHeader = origin, headers = {} } = {}) => new Request(`${origin}${path}`, { method, headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(originHeader ? { Origin: originHeader } : {}), ...(cookie ? { Cookie: cookie } : {}), ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+const call = (db, path, options = {}, token = setupToken) => handleApi(request(path, options), { db, setupToken: token });
+const cookie = response => response.headers.get('set-cookie')?.split(';')[0];
+const register = (db, email, extra = {}, token = setupToken) => call(db, '/api/auth/register', { method: 'POST', body: { email, name: email.split('@')[0], password, ...extra } }, token);
+const login = (db, email, pass = password) => call(db, '/api/auth/login', { method: 'POST', body: { email, password: pass } });
+const admin = async db => { const response = await register(db, 'admin@example.test', { setupToken }); assert.equal(response.status, 200); return { response, cookie: cookie(response), user: (await response.json()).user }; };
+
+function d1Like(native) {
+  return {
+    prepare(sql) { return { bind(...params) { const statement = native.prepare(sql); return { first: async () => statement.get(...params) || null, all: async () => ({ results: statement.all(...params) }), run: async () => ({ meta: { changes: Number(statement.run(...params).changes || 0) } }) }; } }; },
+    batch(statements) { return Promise.all(statements.map(statement => statement.bind().run())); },
+  };
+}
+
+test('SQL migration matches the Cloudflare schema and D1 adapter initializes it', async () => {
+  const migration = await readFile(new URL('../migrations/0001_accounts.sql', import.meta.url), 'utf8');
+  const clean = value => value.replace(/;\s*$/g, '').replace(/\s+/g, ' ').trim();
+  assert.deepEqual(migration.split(';').map(clean).filter(Boolean), SCHEMA.map(clean));
+  const native = new DatabaseSync(':memory:');
+  const response = await call(d1Like(native), '/api/auth/status');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { configured: true, setupRequired: true, setupConfigured: true });
+  native.close();
+});
+
+test('public registration never grants admin without the setup secret, and sessions are secure', async () => {
+  const db = new DatabaseSync(':memory:');
+  const status = await call(db, '/api/auth/status');
+  assert.deepEqual(await status.json(), { configured: true, setupRequired: true, setupConfigured: true });
+  const ordinary = await register(db, 'ordinary@example.test', { role: 'admin' });
+  assert.equal(ordinary.status, 200);
+  const ordinaryData = await ordinary.json();
+  assert.equal(ordinaryData.user.role, 'user');
+  assert.equal('password_hash' in ordinaryData.user, false);
+  assert.equal('passwordHash' in ordinaryData.user, false);
+  assert.match(ordinary.headers.get('set-cookie'), /HttpOnly/);
+  assert.match(ordinary.headers.get('set-cookie'), /Secure/);
+  assert.match(ordinary.headers.get('set-cookie'), /SameSite=Lax/);
+  const denied = await register(db, 'wrong@example.test', { setupToken: 'wrong-secret' });
+  assert.equal(denied.status, 403);
+  const first = await admin(db);
+  assert.equal(first.user.role, 'admin');
+  const session = await call(db, '/api/auth/session', { cookie: first.cookie });
+  assert.equal((await session.json()).user.email, 'admin@example.test');
+  const second = await register(db, 'second@example.test', { setupToken });
+  assert.equal(second.status, 409);
+  assert.equal((await second.json()).code, 'ALREADY_INITIALIZED');
+  const duplicate = await register(db, 'ORDINARY@example.test');
+  assert.equal(duplicate.status, 409);
+  const logout = await call(db, '/api/auth/logout', { method: 'POST', cookie: first.cookie });
+  assert.match(logout.headers.get('set-cookie'), /Max-Age=0/);
+  assert.equal((await (await call(db, '/api/auth/session', { cookie: first.cookie })).json()).user, null);
+  db.close();
+});
+
+test('admin can search, create, disable, reset, delete and protect the last administrator', async () => {
+  const db = new DatabaseSync(':memory:');
+  const owner = await admin(db);
+  const denied = await call(db, '/api/admin/users');
+  assert.equal(denied.status, 401);
+  const ordinary = await register(db, 'member@example.test', { name: 'Member' });
+  const ordinaryCookie = cookie(ordinary), member = (await ordinary.json()).user;
+  assert.equal((await call(db, '/api/admin/users', { cookie: ordinaryCookie })).status, 403);
+  const listed = await call(db, '/api/admin/users?q=member', { cookie: owner.cookie });
+  assert.equal(listed.status, 200);
+  const data = await listed.json();
+  assert.equal(data.total, 1); assert.equal(data.items[0].id, member.id); assert.equal('password_hash' in data.items[0], false);
+  const created = await call(db, '/api/admin/users', { method: 'POST', cookie: owner.cookie, body: { email: 'created@example.test', name: 'Created', password, role: 'user' } });
+  assert.equal(created.status, 201);
+  const createdUser = (await created.json()).user;
+  const disabled = await call(db, `/api/admin/users/${member.id}`, { method: 'PATCH', cookie: owner.cookie, body: { active: false } });
+  assert.equal(disabled.status, 200); assert.equal((await disabled.json()).user.active, false);
+  assert.equal((await (await call(db, '/api/auth/session', { cookie: ordinaryCookie })).json()).user, null);
+  assert.equal((await login(db, member.email)).status, 403);
+  assert.equal((await call(db, `/api/admin/users/${member.id}`, { method: 'PATCH', cookie: owner.cookie, body: { active: true } })).status, 200);
+  assert.equal((await call(db, `/api/admin/users/${member.id}/reset-password`, { method: 'POST', cookie: owner.cookie, body: { password: 'ChangedPass123!' } })).status, 200);
+  assert.equal((await login(db, member.email)).status, 401);
+  assert.equal((await login(db, member.email, 'ChangedPass123!')).status, 200);
+  assert.equal((await call(db, `/api/admin/users/${owner.user.id}`, { method: 'PATCH', cookie: owner.cookie, body: { role: 'user' } })).status, 409);
+  assert.equal((await call(db, `/api/admin/users/${owner.user.id}`, { method: 'DELETE', cookie: owner.cookie })).status, 409);
+  assert.equal((await call(db, `/api/admin/users/${owner.user.id}/reset-password`, { method: 'POST', cookie: owner.cookie, body: { password } })).status, 409);
+  const promoted = await call(db, `/api/admin/users/${createdUser.id}`, { method: 'PATCH', cookie: owner.cookie, body: { role: 'admin' } });
+  assert.equal(promoted.status, 200);
+  assert.equal((await call(db, `/api/admin/users/${createdUser.id}`, { method: 'PATCH', cookie: owner.cookie, body: { role: 'user' } })).status, 200);
+  assert.equal((await call(db, `/api/admin/users/${createdUser.id}`, { method: 'DELETE', cookie: owner.cookie })).status, 200);
+  assert.equal((await call(db, `/api/admin/users/${createdUser.id}`, { method: 'DELETE', cookie: owner.cookie })).status, 404);
+  db.close();
+});
+
+test('profile, account preferences and password updates are authenticated and revoke sessions', async () => {
+  const db = new DatabaseSync(':memory:');
+  const registered = await register(db, 'profile@example.test');
+  const sessionCookie = cookie(registered);
+  assert.equal((await call(db, '/api/account')).status, 401);
+  const updated = await call(db, '/api/account/profile', { method: 'PATCH', cookie: sessionCookie, body: { name: '新昵称' } });
+  assert.equal((await updated.json()).user.name, '新昵称');
+  const pref = await call(db, '/api/account/preferences', { method: 'PATCH', cookie: sessionCookie, body: { speed: 1.5, autoplay: false, resume: false, rememberSearch: false } });
+  assert.deepEqual((await pref.json()).user.preferences, { speed: 1.5, autoplay: false, resume: false, rememberSearch: false });
+  const invalid = await call(db, '/api/account/preferences', { method: 'PATCH', cookie: sessionCookie, body: { speed: 99, autoplay: 'false' } });
+  assert.deepEqual((await invalid.json()).user.preferences, { speed: 1, autoplay: true, resume: false, rememberSearch: false });
+  const old = await login(db, 'profile@example.test'); const oldCookie = cookie(old);
+  const wrong = await call(db, '/api/account/password', { method: 'POST', cookie: sessionCookie, body: { currentPassword: 'wrong-password', newPassword: 'DifferentPass123!' } });
+  assert.equal(wrong.status, 400);
+  const changed = await call(db, '/api/account/password', { method: 'POST', cookie: sessionCookie, body: { currentPassword: password, newPassword: 'DifferentPass123!' } });
+  assert.equal(changed.status, 200);
+  assert.notEqual(cookie(changed), sessionCookie);
+  assert.equal((await (await call(db, '/api/auth/session', { cookie: oldCookie })).json()).user, null);
+  assert.equal((await (await call(db, '/api/auth/session', { cookie: cookie(changed) })).json()).user.name, '新昵称');
+  assert.equal((await login(db, 'profile@example.test')).status, 401);
+  assert.equal((await login(db, 'profile@example.test', 'DifferentPass123!')).status, 200);
+  db.close();
+});
+
+test('CSRF, invalid data, rate limits and missing database are handled explicitly', async () => {
+  const db = new DatabaseSync(':memory:');
+  const csrf = await call(db, '/api/auth/register', { method: 'POST', originHeader: 'https://evil.example', body: { email: 'x@example.test', password } });
+  assert.equal(csrf.status, 403); assert.equal((await csrf.json()).code, 'CSRF');
+  const invalid = await call(db, '/api/auth/register', { method: 'POST', body: { email: 'invalid', password } });
+  assert.equal(invalid.status, 400);
+  const wrongType = await call(db, '/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: { email: 'x@example.test', password } });
+  assert.equal(wrongType.status, 415);
+  for (let index = 0; index < 10; index++) assert.equal((await call(db, '/api/auth/register', { method: 'POST', body: { email: 'invalid', password } })).status, 400);
+  const limited = await call(db, '/api/auth/register', { method: 'POST', body: { email: 'invalid', password } });
+  assert.equal(limited.status, 429); assert.ok(limited.headers.get('retry-after'));
+  const missing = await handleApi(request('/api/auth/session'));
+  assert.equal(missing.status, 503); assert.equal((await missing.json()).code, 'ACCOUNT_UNAVAILABLE');
+  db.close();
+});
