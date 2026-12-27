@@ -71,7 +71,11 @@ export function sameOrigin(request) {
   const origin = request.headers.get('origin');
   if (request.headers.get('sec-fetch-site') === 'cross-site') return false;
   if (!origin) return true;
-  try { const given = new URL(origin); const forwarded = request.headers.get('x-forwarded-host')?.split(',')[0].trim(); const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim(); return given.host === url.host || !!(forwarded && given.host === forwarded && (!forwardedProto || given.protocol === `${forwardedProto}:`)); } catch { return false; }
+  try {
+    const given = new URL(origin), forwarded = request.headers.get('x-forwarded-host')?.split(',')[0].trim(), forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim();
+    if (given.host === url.host && given.protocol === url.protocol) return true;
+    return !!(forwarded && given.host === forwarded && given.protocol === `${forwardedProto || url.protocol.slice(0, -1)}:`);
+  } catch { return false; }
 }
 
 async function body(request) {

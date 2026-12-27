@@ -42,6 +42,7 @@ let statusFailure = false;
 let bootstrapConflict = false;
 let loginFailure = false;
 let statusCalls = 0;
+let delayedSession = null;
 let identityRegistered = true;
 let configRefreshed = false;
 let mediaFixture = null;
@@ -51,6 +52,7 @@ await page.route('**/api/**', async route => {
   if (url.pathname === '/api/auth/status') statusCalls++;
   if (bootstrapConflict && ['/api/auth/status', '/api/auth/session'].includes(url.pathname)) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ configured: true, registrationReady: true, registrationOpen: false, setupRequired: true, bootstrapError: 'BUILTIN_ADMIN_EMAIL_CONFLICT', bootstrapMessage: '内置管理员邮箱已被普通账号占用，原账号未修改。请由已有管理员调整权限，或联系部署者处理。', ...(url.pathname === '/api/auth/session' ? { user: null } : {}) }) });
   if (url.pathname === '/api/auth/status' && statusFailure) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: '账号服务尚未配置，请在 Cloudflare Pages 的 Production 绑定 D1 数据库（变量名 DB），然后重新部署。', code: 'ACCOUNT_UNAVAILABLE', reason: 'DB_NOT_BOUND', configured: false }) });
+  if (url.pathname === '/api/auth/session' && delayedSession) { const held = delayedSession; delayedSession = null; await held; return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ configured: true, registrationReady: true, registrationOpen: false, setupRequired: false, user: null }) }); }
   if (url.pathname === '/api/auth/session' && authFailure) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: '旧会话暂时无法恢复。', code: 'ACCOUNT_UNAVAILABLE', reason: 'ACCOUNT_SERVICE_ERROR', configured: false }) });
   if (url.pathname === '/api/auth/login' && route.request().method() === 'POST' && loginFailure) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: '账号请求检查暂时不可用，请稍后重试或查看 Pages Functions 日志。', code: 'ACCOUNT_UNAVAILABLE', reason: 'AUTH_RATE_LIMIT_FAILED', stage: 'rate-limit', configured: true, registrationReady: false }) });
   if (/^\/api\/(auth|account|admin)(?:\/|$)/.test(url.pathname)) return route.continue();
@@ -103,8 +105,11 @@ try {
   assert.equal(await page.locator('.account-submit').isDisabled(), false);
   bootstrapConflict = false;
   authFailure = true;
-  await page.goto(origin, { waitUntil: 'networkidle' });
+  let releaseSession;
+  delayedSession = new Promise(resolve => { releaseSession = resolve; });
+  await page.goto(origin, { waitUntil: 'domcontentloaded' });
   await page.getByRole('heading', { name: '欢迎回来' }).waitFor();
+  await page.waitForFunction(() => !document.querySelector('.account-submit')?.disabled);
   assert.equal(calls.length, 0);
   assert.equal(await page.getByRole('heading', { name: /好剧开场，\s*一集入坑。/ }).count(), 0);
   await mkdir('.wrangler', { recursive: true });
@@ -118,6 +123,12 @@ try {
   loginFailure = false;
   await page.locator('.account-submit').click();
   await page.getByRole('heading', { name: '管理后台', exact: true }).waitFor();
+  const staleSession = page.waitForResponse(response => new URL(response.url()).pathname === '/api/auth/session');
+  releaseSession();
+  await (await staleSession).finished();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await page.getByRole('heading', { name: '管理后台', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('heading', { name: '欢迎回来' }).count(), 0);
   authFailure = false;
   await page.getByRole('button', { name: '发现短剧', exact: true }).click();
   await page.getByRole('heading', { name: /好剧开场，\s*一集入坑。/ }).waitFor();

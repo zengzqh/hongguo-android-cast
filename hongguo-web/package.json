@@ -15,6 +15,7 @@
     "pages:dev": "npm run build && wrangler pages dev dist --ip 0.0.0.0 --port 8788 --compatibility-date 2025-12-01 --compatibility-flags nodejs_compat --d1 DB=hongguo-web-local",
     "db:local": "wrangler d1 execute hongguo-web --local --config wrangler.local.toml --file migrations/0001_accounts.sql && wrangler d1 execute hongguo-web --local --config wrangler.local.toml --file migrations/0002_playback.sql && wrangler d1 execute hongguo-web --local --config wrangler.local.toml --file migrations/0003_admin_bootstrap.sql",
     "db:migrate": "wrangler d1 execute hongguo-web --remote --file migrations/0001_accounts.sql && wrangler d1 execute hongguo-web --remote --file migrations/0002_playback.sql && wrangler d1 execute hongguo-web --remote --file migrations/0003_admin_bootstrap.sql",
+    "pages:setup": "node scripts/pages-setup.mjs",
     "deploy": "npm run build && wrangler pages deploy dist --project-name hongguo-web --branch main"
   },
   "dependencies": {
@@ -26,7 +27,7 @@
     "@sparticuz/chromium": "131.0.1",
     "@vitejs/plugin-react": "4.3.4",
     "playwright-core": "1.49.1",
-    "vite": "5.4.21",
-    "wrangler": "4.54.0"
+    "vite": "6.4.6",
+    "wrangler": "4.172.0"
   }
 }

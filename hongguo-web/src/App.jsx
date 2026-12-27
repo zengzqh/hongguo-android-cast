@@ -222,6 +222,7 @@ export default function App() {
   const [sessionInfo, setSessionInfo] = useState({ configured: null, user: null, serviceError: '' });
   const [sessionReady, setSessionReady] = useState(false);
   const [sessionRevision, setSessionRevision] = useState(0);
+  const sessionEpoch = useRef(0);
   const [preferences, setPreferences] = useState(() => normalizePreferences(readPreferenceStore(DEFAULT_PREFERENCES)));
   const [heroSlide, setHeroSlide] = useState(0);
   const [toast, setToast] = useState('');
@@ -232,25 +233,26 @@ export default function App() {
   const search = useResource(query ? `search:${query}:${searchPage}` : '', signal => api(`search?${new URLSearchParams({ q: query, page: searchPage })}`, { signal }), Boolean(sessionInfo.user) && view === 'search' && Boolean(query));
   const notify = useCallback(message => setToast(message), []);
   const applyUser = useCallback(user => {
+    sessionEpoch.current++;
     setSessionInfo(value => ({ ...value, user, configured: true, serviceError: '' }));
     if (user?.preferences) setPreferences(normalizePreferences(user.preferences));
   }, []);
   useEffect(() => {
-    let live = true, ready = false; const controller = new AbortController(); setSessionReady(false);
+    let live = true, ready = false; const controller = new AbortController(), epoch = sessionEpoch.current; setSessionReady(false);
     const read = path => api(path, { signal: controller.signal, cache: 'no-store' }).then(value => { if (value?.configured !== true || value.registrationReady === false) throw new Error(value?.error || '账号服务暂时不可用，请稍后重试。'); return value; });
     const accept = value => {
-      if (!live) return; ready = true;
+      if (!live || epoch !== sessionEpoch.current) return; ready = true;
       setSessionInfo(previous => ({ ...previous, bootstrapError: undefined, bootstrapMessage: undefined, ...value, user: value.user === undefined ? previous.user : value.user, serviceError: '' }));
       if (value.user?.preferences) setPreferences(normalizePreferences(value.user.preferences));
       setSessionReady(true);
     };
     const requests = [read('auth/status').then(accept), read('auth/session').then(accept)];
     Promise.allSettled(requests).then(results => {
-      if (!live || ready) return;
+      if (!live || ready || epoch !== sessionEpoch.current) return;
       const error = results[0].status === 'rejected' ? results[0].reason : results[1].status === 'rejected' ? results[1].reason : null;
       setSessionInfo(value => ({ ...value, configured: false, serviceError: error?.message || '账号服务暂时不可用，请稍后重试。' })); setSessionReady(true);
     });
-    const unauthorized = () => { if (live) setSessionInfo(value => ({ ...value, user: null })); };
+    const unauthorized = () => { if (live) { sessionEpoch.current++; setSessionInfo(value => ({ ...value, user: null })); } };
     window.addEventListener('hongguo:unauthorized', unauthorized);
     return () => { live = false; controller.abort(); window.removeEventListener('hongguo:unauthorized', unauthorized); };
   }, [sessionRevision]);
@@ -291,7 +293,7 @@ export default function App() {
   const closeAbout = useCallback(() => setAbout(false), []);
   const clearData = key => { if (key === 'history') setHistory([]); if (key === 'favorites') setFavorites([]); if (key === 'search') setSearchHistory([]); };
   const logout = async () => {
-    try { await api('auth/logout', { method: 'POST' }); setSessionInfo(value => ({ ...value, user: null })); setPreferences(normalizePreferences(readPreferenceStore(DEFAULT_PREFERENCES))); navigate('login'); notify('已退出登录。'); }
+    try { await api('auth/logout', { method: 'POST' }); sessionEpoch.current++; setSessionInfo(value => ({ ...value, user: null })); setPreferences(normalizePreferences(readPreferenceStore(DEFAULT_PREFERENCES))); navigate('login'); notify('已退出登录。'); }
     catch (error) { notify(error.message || '暂时无法退出，请重试。'); }
   };
   const toggleFavorite = item => { const clean = compact(item); if (clean) setFavorites(value => saveFavorite(value, clean)); };
