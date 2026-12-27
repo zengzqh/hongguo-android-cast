@@ -117,12 +117,20 @@ async function current(store, request, now) {
 function requireUser(user) { if (!user) throw http('请先登录。', 401, 'UNAUTHORIZED'); if (!user.active) throw http('账号已停用，请联系管理员。', 403, 'ACCOUNT_DISABLED'); }
 function requireAdmin(user) { requireUser(user); if (user.role !== 'admin') throw http('只有管理员可以访问此页面。', 403, 'FORBIDDEN'); }
 
+function validDatabase(database) { return database && typeof database.prepare === 'function' && (typeof database.batch === 'function' || typeof database.exec === 'function'); }
+function databaseError(reason) {
+  if (reason === 'DB_NOT_BOUND') return { error: '账号服务尚未配置，请在 Cloudflare Pages 的 Production 绑定 D1 数据库（变量名 DB），然后重新部署。', code: 'ACCOUNT_UNAVAILABLE', reason, configured: false };
+  if (reason === 'DB_INVALID_BINDING') return { error: 'D1 绑定无效，请确认 DB 是 D1 数据库绑定，不是普通环境变量。', code: 'ACCOUNT_UNAVAILABLE', reason, configured: false };
+  return { error: '账号数据库初始化失败，请检查 D1 绑定及数据库迁移后重试。', code: 'ACCOUNT_UNAVAILABLE', reason, configured: false };
+}
+
 export async function contentAccount(request, options = {}) {
   if (!cookieToken(request)) throw http('请先登录。', 401, 'UNAUTHORIZED');
   const database = typeof options.getDb === 'function' ? await options.getDb() : options.db || options.env?.DB;
-  if (!database) throw http('账号服务尚未配置，请先绑定 Cloudflare D1 数据库。', 503, 'ACCOUNT_UNAVAILABLE');
+  if (!database) throw http(databaseError('DB_NOT_BOUND').error, 503, 'ACCOUNT_UNAVAILABLE');
+  if (!validDatabase(database)) throw http(databaseError('DB_INVALID_BINDING').error, 503, 'ACCOUNT_UNAVAILABLE');
   const store = accountStore(database);
-  try { await store.ensure(); } catch { throw http('账号数据库暂时不可用，请稍后重试。', 503, 'ACCOUNT_UNAVAILABLE'); }
+  try { await store.ensure(); } catch { throw http(databaseError('DB_INIT_FAILED').error, 503, 'ACCOUNT_UNAVAILABLE'); }
   const session = await current(store, request, Date.now());
   requireUser(session.user);
   return { user: session.user, store };
@@ -197,9 +205,10 @@ export async function handleAccountApi(request, options = {}) {
     if (!['GET', 'HEAD'].includes(request.method) && !sameOrigin(request)) throw http('跨站请求被拒绝。', 403, 'CSRF');
     const database = typeof options.getDb === 'function' ? await options.getDb() : options.db || options.env?.DB;
     const setupToken = options.setupToken ?? options.env?.ADMIN_SETUP_TOKEN ?? '';
-    if (!database) return json({ error: '账号服务尚未配置，请先绑定 Cloudflare D1 数据库。', code: 'ACCOUNT_UNAVAILABLE', configured: false }, 503);
+    if (!database) return json(databaseError('DB_NOT_BOUND'), 503);
+    if (!validDatabase(database)) return json(databaseError('DB_INVALID_BINDING'), 503);
     const store = accountStore(database);
-    try { await store.ensure(); } catch (error) { console.error('Account database initialization failed', error); return json({ error: '账号数据库暂时不可用，请稍后重试。', code: 'ACCOUNT_UNAVAILABLE', configured: false }, 503); }
+    try { await store.ensure(); } catch (error) { console.error('Account database initialization failed', error); return json(databaseError('DB_INIT_FAILED'), 503); }
     if (path === '/api/auth/status' && ['GET', 'HEAD'].includes(request.method)) return json({ configured: true, ...await setupStatus(store, setupToken) });
     if (path === '/api/auth/session' && ['GET', 'HEAD'].includes(request.method)) { const session = await current(store, request, now); return json({ configured: true, user: publicUser(session.user), ...await setupStatus(store, setupToken) }); }
     if (path === '/api/auth/register' && request.method === 'POST') return await register(store, request, setupToken, now);
@@ -232,5 +241,5 @@ export async function handleAccountApi(request, options = {}) {
       throw http('接口不存在。', 404, 'NOT_FOUND');
     }
     throw http('接口不存在。', 404, 'NOT_FOUND');
-  } catch (error) { if (error?.status) return json({ error: error.message, code: error.code }, error.status, error.retry ? { 'Retry-After': String(error.retry) } : {}); console.error('Account API failed', error); return json({ error: '账号服务暂时不可用，请稍后重试。', code: 'ACCOUNT_UNAVAILABLE' }, 503); }
+  } catch (error) { if (error?.status) return json({ error: error.message, code: error.code }, error.status, error.retry ? { 'Retry-After': String(error.retry) } : {}); console.error('Account API failed', error); return json({ error: '账号服务暂时不可用，请检查 D1 绑定及 Pages Functions 日志。', code: 'ACCOUNT_UNAVAILABLE', reason: 'ACCOUNT_SERVICE_ERROR', configured: false }, 503); }
 }

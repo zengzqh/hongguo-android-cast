@@ -15,7 +15,7 @@ function PasswordInput({ id, label, value, setValue, autoComplete = 'current-pas
 
 function FormError({ message }) { return message ? <p className="account-error" role="alert"><Icon name="info" size={17} />{message}</p> : null; }
 
-export function AuthPanel({ mode, sessionInfo, navigate, onAuthenticated, notify }) {
+export function AuthPanel({ mode, sessionInfo, navigate, onAuthenticated, notify, retrySession }) {
   const registration = mode === 'register';
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -36,7 +36,7 @@ export function AuthPanel({ mode, sessionInfo, navigate, onAuthenticated, notify
     <AccountHeading icon={registration ? 'user' : 'lock'} kicker="YOUR DRAMA, YOUR SPACE" title={registration ? '创建你的账号' : '欢迎回来'} description={registration ? '注册网页端账号，管理个人资料与播放偏好。' : '登录红果短剧网页端，继续你的好故事。'} />
     <div className="auth-layout"><div className="account-card auth-card"><div className="account-tabs"><button type="button" aria-pressed={!registration} onClick={() => navigate('login')}>登录</button><button type="button" aria-pressed={registration} onClick={() => navigate('register')}>注册账号</button></div>
       <div className="auth-card-heading"><span className="account-emblem"><Icon name={registration ? 'user' : 'lock'} size={24} /></span><div><h3>{registration ? '开始你的追剧旅程' : '登录你的账号'}</h3><p>{registration ? '一个账号，管理你的网页端偏好。' : '使用注册邮箱与密码登录。'}</p></div></div>
-      {sessionInfo.configured === false && <div className="account-note account-warning"><Icon name="info" size={19} /><span>账号服务尚未配置或暂不可用。部署时需绑定 Cloudflare D1；登录后才能浏览与观看。</span></div>}
+      {sessionInfo.configured === false && <div className="account-note account-warning" role="status"><Icon name="info" size={19} /><span>{sessionInfo.serviceError || '账号服务尚未配置或暂不可用，请稍后重试。'}</span><button type="button" className="text-link" onClick={retrySession} disabled={sessionInfo.checking}>重新检查</button></div>}
       <form className="account-form" onSubmit={submit}>
         <label className="account-field" htmlFor="auth-email"><span>邮箱地址</span><input id="auth-email" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="name@example.com" autoComplete="email" maxLength={254} required /></label>
         {registration && <label className="account-field" htmlFor="auth-name"><span>昵称 <small>选填</small></span><input id="auth-name" value={name} onChange={event => setName(event.target.value)} placeholder="怎么称呼你？" autoComplete="nickname" maxLength={32} /></label>}
@@ -44,7 +44,7 @@ export function AuthPanel({ mode, sessionInfo, navigate, onAuthenticated, notify
         {registration && sessionInfo.setupRequired && sessionInfo.setupConfigured && <details className="setup-details"><summary><Icon name="shield" size={16} />初始化首位管理员（仅部署者）</summary><label className="account-field" htmlFor="auth-setup"><span>管理员初始化密钥</span><input id="auth-setup" type="password" value={setupToken} onChange={event => setSetupToken(event.target.value)} placeholder="仅管理员初始化时填写" autoComplete="off" /></label><p>普通用户不需要填写此项。有效密钥仅可用于创建首位管理员。</p></details>}
         {registration && sessionInfo.setupRequired && sessionInfo.setupConfigured === false && <p className="account-inline-note">普通账号可注册。首位管理员需部署者先配置初始化密钥。</p>}
         <FormError message={error} />
-        <button type="submit" className="button primary account-submit" disabled={busy || sessionInfo.configured === false}><Icon name={registration ? 'user' : 'arrow'} size={19} />{busy ? '处理中…' : registration ? '创建账号' : '登录'}</button>
+        <button type="submit" className="button primary account-submit" disabled={busy || sessionInfo.checking || sessionInfo.configured === false}><Icon name={registration ? 'user' : 'arrow'} size={19} />{busy ? '处理中…' : registration ? '创建账号' : '登录'}</button>
       </form>
       <p className="auth-switch">{registration ? '已经有账号？' : '还没有账号？'} <button type="button" className="text-link" onClick={() => navigate(registration ? 'login' : 'register')}>{registration ? '去登录' : '立即注册'} <Icon name="chevron" size={14} /></button></p>
     </div><aside className="account-card auth-aside"><div className="account-feature-icon"><Icon name="sparkles" size={29} /></div><span className="heading-kicker">GOOD STORIES. YOUR WAY.</span><h3>好剧随时开场，<br /><em>偏好由你决定。</em></h3><p>网页登录账号独立于红果官方账号，不会读取你的红果账号 Cookie，也不会解锁付费分集。</p><ul><li><Icon name="check" size={17} />跨设备保留网页播放偏好</li><li><Icon name="check" size={17} />管理昵称与账号密码</li><li><Icon name="check" size={17} />登录后浏览与观看短剧</li></ul><button type="button" className="text-link" onClick={() => navigate('register')}>还没有账号？立即注册 <Icon name="arrow" size={17} /></button></aside></div>

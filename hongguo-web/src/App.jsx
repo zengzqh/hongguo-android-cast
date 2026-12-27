@@ -218,8 +218,9 @@ export default function App() {
   const [history, setHistory] = useState(() => readStore('history'));
   const [searchHistory, setSearchHistory] = useState(() => readStore('search'));
   const [about, setAbout] = useState(false);
-  const [sessionInfo, setSessionInfo] = useState({ configured: null, user: null, setupRequired: false, setupConfigured: false });
+  const [sessionInfo, setSessionInfo] = useState({ configured: null, user: null, setupRequired: false, setupConfigured: false, serviceError: '' });
   const [sessionReady, setSessionReady] = useState(false);
+  const [sessionRevision, setSessionRevision] = useState(0);
   const [preferences, setPreferences] = useState(() => normalizePreferences(readPreferenceStore(DEFAULT_PREFERENCES)));
   const [heroSlide, setHeroSlide] = useState(0);
   const [toast, setToast] = useState('');
@@ -230,16 +231,16 @@ export default function App() {
   const search = useResource(query ? `search:${query}:${searchPage}` : '', signal => api(`search?${new URLSearchParams({ q: query, page: searchPage })}`, { signal }), Boolean(sessionInfo.user) && view === 'search' && Boolean(query));
   const notify = useCallback(message => setToast(message), []);
   const applyUser = useCallback(user => {
-    setSessionInfo(value => ({ ...value, user, configured: true, setupRequired: user?.role === 'admin' ? false : value.setupRequired }));
+    setSessionInfo(value => ({ ...value, user, configured: true, serviceError: '', setupRequired: user?.role === 'admin' ? false : value.setupRequired }));
     if (user?.preferences) setPreferences(normalizePreferences(user.preferences));
   }, []);
   useEffect(() => {
-    let live = true;
-    api('auth/session').then(value => { if (live) { setSessionInfo(value); if (value.user?.preferences) setPreferences(normalizePreferences(value.user.preferences)); } }).catch(() => { if (live) setSessionInfo(value => ({ ...value, configured: false })); }).finally(() => { if (live) setSessionReady(true); });
+    let live = true; setSessionReady(false);
+    api('auth/session').then(value => { if (live) { setSessionInfo({ ...value, serviceError: '' }); if (value.user?.preferences) setPreferences(normalizePreferences(value.user.preferences)); } }).catch(error => { if (live) setSessionInfo(value => ({ ...value, configured: false, serviceError: error.message || '账号服务暂时不可用，请稍后重试。' })); }).finally(() => { if (live) setSessionReady(true); });
     const unauthorized = () => { if (live) setSessionInfo(value => ({ ...value, user: null })); };
     window.addEventListener('hongguo:unauthorized', unauthorized);
     return () => { live = false; window.removeEventListener('hongguo:unauthorized', unauthorized); };
-  }, []);
+  }, [sessionRevision]);
   useEffect(() => { if (!toast) return undefined; const timer = setTimeout(() => setToast(''), 2700); return () => clearTimeout(timer); }, [toast]);
   useEffect(() => { if (!writeStore('favorites', favorites)) notify('浏览器未允许保存，追剧仅在当前会话有效。'); }, [favorites]);
   useEffect(() => { writeStore('history', history); }, [history]);
@@ -319,7 +320,7 @@ export default function App() {
     </aside>
     <div className="workspace"><header className="topbar"><div className="top-title"><button type="button" className="mobile-brand" onClick={() => navigate('discover')} aria-label="红果短剧首页"><Brand compact /></button><span className="desktop-title">{TITLES[displayedView]}</span><span className="web-badge"><i />网页版</span></div>{!gated && <form className="global-search" onSubmit={event => { event.preventDefault(); submit(input); }} role="search"><Icon name="search" size={20} /><input ref={searchRef} type="search" value={input} onChange={event => setInput(event.target.value)} placeholder="搜索短剧 / 粘贴红果链接" aria-label="搜索短剧或粘贴红果链接" maxLength={4096} /><kbd>/</kbd>{input && <button type="button" aria-label="清空搜索" onClick={() => { setInput(''); searchRef.current?.focus(); }}><Icon name="close" size={17} /></button>}</form>}<button type="button" className="icon-button top-about" onClick={() => setAbout(true)} aria-label="关于网页端"><Icon name="info" size={22} /></button><button type="button" className={`top-account${['login', 'register', 'settings'].includes(view) ? ' active' : ''}`} onClick={() => navigate(sessionInfo.user ? 'settings' : 'login')} aria-label={sessionInfo.user ? '我的账号' : '登录 / 注册'}><Icon name="user" size={20} /><span>{sessionInfo.user ? sessionInfo.user.name : '登录 / 注册'}</span></button>{sessionInfo.user && <button type="button" className="icon-button logout-button" onClick={logout} aria-label="退出登录" title="退出登录"><Icon name="logout" size={20} /></button>}</header>
       <main ref={contentRef} className="main-content" id="main-content">
-        {(gated || ['login', 'register'].includes(view)) && <AuthPanel key={displayedView} mode={displayedView} sessionInfo={{ ...sessionInfo, checking: !sessionReady }} navigate={navigate} onAuthenticated={authenticated} notify={notify} />}
+        {(gated || ['login', 'register'].includes(view)) && <AuthPanel key={displayedView} mode={displayedView} sessionInfo={{ ...sessionInfo, checking: !sessionReady }} navigate={navigate} onAuthenticated={authenticated} notify={notify} retrySession={() => setSessionRevision(value => value + 1)} />}
         {!gated && view === 'settings' && <SettingsPanel user={sessionInfo.user} sessionInfo={sessionInfo} preferences={preferences} onPreferences={setPreferences} onUser={applyUser} navigate={navigate} notify={notify} clearData={clearData} counts={{ history: history.length, favorites: favorites.length, search: searchHistory.length }} onAbout={() => setAbout(true)} />}
         {!gated && view === 'admin' && <AdminPanel user={sessionInfo.user} sessionInfo={sessionInfo} navigate={navigate} notify={notify} />}
         {!gated && view === 'discover' && <>
