@@ -15,9 +15,9 @@ const register = (db, email, extra = {}, token = setupToken) => call(db, '/api/a
 const login = (db, email, pass = password) => call(db, '/api/auth/login', { method: 'POST', body: { email, password: pass } });
 const admin = async db => { const response = await register(db, 'admin@example.test', { setupToken }); assert.equal(response.status, 200); return { response, cookie: cookie(response), user: (await response.json()).user }; };
 
-function d1Like(native) {
+function d1Like(native, options = {}) {
   return {
-    prepare(sql) { return { bind(...params) { const statement = native.prepare(sql); return { first: async () => statement.get(...params) || null, all: async () => ({ results: statement.all(...params) }), run: async () => ({ meta: { changes: Number(statement.run(...params).changes || 0) } }) }; } }; },
+    prepare(sql) { return { bind(...params) { const statement = native.prepare(sql); return { first: async () => { if (options.failAttemptRead && sql.startsWith('SELECT count, reset_at FROM web_auth_attempts')) throw new Error('private attempt read failure'); if (options.failStatus && sql.includes('SELECT COUNT(*) AS count FROM web_users WHERE role')) throw new Error('private status failure'); return options.noMutationRows && /^\s*(INSERT|UPDATE|DELETE)\b/i.test(sql) ? null : statement.get(...params) || null; }, all: async () => ({ results: statement.all(...params) }), run: async () => { if (options.failCleanup && sql.startsWith('DELETE FROM web_auth_attempts')) throw new Error('private cleanup failure'); return { meta: { changes: Number(statement.run(...params).changes || 0) } }; } }; } }; },
     batch(statements) { return Promise.all(statements.map(statement => statement.bind().run())); },
   };
 }
@@ -133,6 +133,28 @@ test('registration endpoint distinguishes browser GET from a form POST', async (
     const trailing = await call(db, '/api/auth/register/', { method: 'POST', body: { email: 'trailing@example.test', password } }); assert.equal(trailing.status, 200);
     const missing = await call(db, '/api/auth/unknown', { method: 'POST' }); assert.equal(missing.status, 404); assert.deepEqual(await missing.json(), { error: '接口不存在。', code: 'NOT_FOUND', method: 'POST', path: '/api/auth/unknown' });
   } finally { db.close(); }
+});
+
+test('D1 registration does not depend on mutation rows or cleanup succeeding', async () => {
+  const native = new DatabaseSync(':memory:'); const db = d1Like(native, { noMutationRows: true, failCleanup: true });
+  const originalRandom = Math.random, originalWarn = console.warn; Math.random = () => 0; console.warn = () => {};
+  try {
+    assert.equal((await call(db, '/api/auth/status')).status, 200);
+    const first = await register(db, 'd1-first@example.test'); assert.equal(first.status, 200); assert.equal((await first.json()).user.role, 'user');
+    const second = await register(db, 'd1-second@example.test'); assert.equal(second.status, 200);
+    assert.equal(native.prepare('SELECT count FROM web_auth_attempts').get().count, 2);
+  } finally { Math.random = originalRandom; console.warn = originalWarn; native.close(); }
+});
+
+test('registration rate limit failures and generic status failures expose safe stages', async () => {
+  const native = new DatabaseSync(':memory:'); const db = d1Like(native, { failAttemptRead: true, failStatus: true });
+  const originalError = console.error; console.error = () => {};
+  try {
+    const registration = await register(db, 'failure@example.test'); assert.equal(registration.status, 503);
+    const data = await registration.json(); assert.equal(data.reason, 'AUTH_RATE_LIMIT_FAILED'); assert.equal(data.stage, 'rate-limit'); assert.equal(data.configured, true); assert.equal(data.registrationReady, false); assert.match(data.error, /账号请求检查/); assert.doesNotMatch(JSON.stringify(data), /private/);
+    assert.equal(native.prepare('SELECT COUNT(*) AS total FROM web_users').get().total, 0);
+    const status = await call(db, '/api/auth/status'); assert.equal(status.status, 503); const statusData = await status.json(); assert.equal(statusData.reason, 'ACCOUNT_SERVICE_ERROR'); assert.equal(statusData.stage, 'setup-status'); assert.equal(statusData.method, 'GET'); assert.equal(statusData.path, '/api/auth/status'); assert.match(statusData.error, /账号状态查询/); assert.doesNotMatch(JSON.stringify(statusData), /private/);
+  } finally { console.error = originalError; native.close(); }
 });
 
 test('CSRF, invalid data, rate limits and missing database are handled explicitly', async () => {

@@ -106,7 +106,9 @@ Cloudflare Pages 一旦从默认 `wrangler.toml` / `wrangler.json(c)` 读取到 
 | --- | --- |
 | HTTP 503，`reason: DB_NOT_BOUND` | 在 Pages 项目 **Production → Settings → Bindings** 添加类型为 **D1 database** 的绑定，名称必须是 `DB`；保存后重新部署。 |
 | HTTP 503，`reason: DB_INVALID_BINDING` | `DB` 不是有效的 D1 绑定；检查是否误填为普通环境变量或选错资源类型。 |
-| HTTP 503，`reason: DB_INIT_FAILED` 或 `ACCOUNT_SERVICE_ERROR` | 检查 D1 数据库及迁移；在 `hongguo-web/` 运行 `npm run db:migrate`，并查看 Pages Functions 日志。 |
+| HTTP 503，`reason: DB_INIT_FAILED` | 检查 D1 数据库及迁移；在 `hongguo-web/` 运行 `npm run db:migrate`，并查看 Pages Functions 日志。 |
+| HTTP 503，`reason: AUTH_RATE_LIMIT_FAILED` | 账号数据库已连接，但注册/登录限流查询失败；先重试，如持续失败请查看 Pages Functions 日志，不必仅凭此错误重新绑定 D1。 |
+| HTTP 503，`reason: ACCOUNT_SERVICE_ERROR` | 查看响应中的 `stage` 与 Pages Functions 同阶段日志；`setup-status` 表示账号状态查询，`registration` 表示注册流程，`session-lookup` 表示会话查询。 |
 | HTTP 503，`reason: DB_SCHEMA_MISMATCH` | 注册所需的账号表或列不完整；检查 D1 旧表结构及迁移，不要直接删除生产数据。 |
 | HTTP 404 / HTML，或页面提示接口未找到 | Pages Functions 未部署；确认项目类型为 Pages、根目录为 `hongguo-web`、输出目录为 `dist`，不要用 `wrangler deploy`。 |
 | HTTP 405，`code: METHOD_NOT_ALLOWED`（`GET /api/auth/register`） | 这是注册接口，不是网页；浏览器地址栏使用 GET。请打开网站首页的 `/#register`，在表单中注册；表单会发送 `POST /api/auth/register`。 |

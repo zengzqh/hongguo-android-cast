@@ -112,9 +112,13 @@ export async function revokeSessions(store, userId) {
 }
 
 export async function attempt(store, key, now, window) {
-  const row = await store.query(`INSERT INTO web_auth_attempts (key, count, reset_at) VALUES (?, 1, ?)
+  await store.query(`INSERT INTO web_auth_attempts (key, count, reset_at) VALUES (?, 1, ?)
     ON CONFLICT(key) DO UPDATE SET count = CASE WHEN reset_at <= ? THEN 1 ELSE count + 1 END,
-    reset_at = CASE WHEN reset_at <= ? THEN ? ELSE reset_at END RETURNING count, reset_at`, [key, now + window, now, now, now + window]).first();
-  if (Math.random() < 0.05) await store.query('DELETE FROM web_auth_attempts WHERE reset_at < ?', [now]).run();
+    reset_at = CASE WHEN reset_at <= ? THEN ? ELSE reset_at END`, [key, now + window, now, now, now + window]).run();
+  const row = await store.query('SELECT count, reset_at FROM web_auth_attempts WHERE key = ?', [key]).first();
+  if (Math.random() < 0.05) {
+    try { await store.query('DELETE FROM web_auth_attempts WHERE reset_at < ?', [now]).run(); }
+    catch (error) { console.warn('Account rate limit cleanup failed', error); }
+  }
   return row;
 }
