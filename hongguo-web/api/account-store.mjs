@@ -29,7 +29,7 @@ export function accountStore(database) {
     }
     return initialized.get(database);
   };
-  return { query, ensure };
+  return { query, ensure, database };
 }
 
 export async function userByEmail(store, email) {

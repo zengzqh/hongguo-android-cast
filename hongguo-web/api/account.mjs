@@ -64,7 +64,7 @@ function cookie(request, token = '') {
   return `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${token ? Math.floor(SESSION / 1000) : 0}${secure ? '; Secure' : ''}`;
 }
 
-function sameOrigin(request) {
+export function sameOrigin(request) {
   const url = new URL(request.url);
   const origin = request.headers.get('origin');
   if (request.headers.get('sec-fetch-site') === 'cross-site') return false;
@@ -116,6 +116,17 @@ async function current(store, request, now) {
 
 function requireUser(user) { if (!user) throw http('请先登录。', 401, 'UNAUTHORIZED'); if (!user.active) throw http('账号已停用，请联系管理员。', 403, 'ACCOUNT_DISABLED'); }
 function requireAdmin(user) { requireUser(user); if (user.role !== 'admin') throw http('只有管理员可以访问此页面。', 403, 'FORBIDDEN'); }
+
+export async function contentAccount(request, options = {}) {
+  if (!cookieToken(request)) throw http('请先登录。', 401, 'UNAUTHORIZED');
+  const database = typeof options.getDb === 'function' ? await options.getDb() : options.db || options.env?.DB;
+  if (!database) throw http('账号服务尚未配置，请先绑定 Cloudflare D1 数据库。', 503, 'ACCOUNT_UNAVAILABLE');
+  const store = accountStore(database);
+  try { await store.ensure(); } catch { throw http('账号数据库暂时不可用，请稍后重试。', 503, 'ACCOUNT_UNAVAILABLE'); }
+  const session = await current(store, request, Date.now());
+  requireUser(session.user);
+  return { user: session.user, store };
+}
 
 function client(request) { return request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local'; }
 

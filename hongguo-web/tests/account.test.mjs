@@ -23,7 +23,7 @@ function d1Like(native) {
 }
 
 test('SQL migration matches the Cloudflare schema and D1 adapter initializes it', async () => {
-  const migration = await readFile(new URL('../migrations/0001_accounts.sql', import.meta.url), 'utf8');
+  const migration = (await Promise.all([readFile(new URL('../migrations/0001_accounts.sql', import.meta.url), 'utf8'), readFile(new URL('../migrations/0002_playback.sql', import.meta.url), 'utf8')])).join('\n');
   const clean = value => value.replace(/;\s*$/g, '').replace(/\s+/g, ' ').trim();
   assert.deepEqual(migration.split(';').map(clean).filter(Boolean), SCHEMA.map(clean));
   const native = new DatabaseSync(':memory:');

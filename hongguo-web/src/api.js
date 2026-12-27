@@ -2,7 +2,10 @@ export async function api(path, options = {}) {
   const response = await fetch(`./api/${path}`, { ...options, headers: { Accept: 'application/json', ...options.headers } });
   let value;
   try { value = await response.json(); } catch { throw new Error('服务返回了无法识别的数据，请稍后重试。'); }
-  if (!response.ok) throw Object.assign(new Error(value.error || '请求未完成，请稍后重试。'), { status: response.status, code: value.code });
+  if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('auth/') && typeof window !== 'undefined') window.dispatchEvent(new Event('hongguo:unauthorized'));
+    throw Object.assign(new Error(value.error || '请求未完成，请稍后重试。'), { status: response.status, code: value.code });
+  }
   return value;
 }
 
