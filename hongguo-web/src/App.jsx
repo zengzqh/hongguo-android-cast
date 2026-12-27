@@ -235,11 +235,23 @@ export default function App() {
     if (user?.preferences) setPreferences(normalizePreferences(user.preferences));
   }, []);
   useEffect(() => {
-    let live = true; setSessionReady(false);
-    api('auth/session').then(value => { if (live) { setSessionInfo({ ...value, serviceError: '' }); if (value.user?.preferences) setPreferences(normalizePreferences(value.user.preferences)); } }).catch(error => { if (live) setSessionInfo(value => ({ ...value, configured: false, serviceError: error.message || '账号服务暂时不可用，请稍后重试。' })); }).finally(() => { if (live) setSessionReady(true); });
+    let live = true, ready = false; const controller = new AbortController(); setSessionReady(false);
+    const read = path => api(path, { signal: controller.signal, cache: 'no-store' }).then(value => { if (value?.configured !== true || value.registrationReady === false) throw new Error(value?.error || '账号服务暂时不可用，请稍后重试。'); return value; });
+    const accept = value => {
+      if (!live) return; ready = true;
+      setSessionInfo(previous => ({ ...previous, ...value, user: value.user === undefined ? previous.user : value.user, serviceError: '' }));
+      if (value.user?.preferences) setPreferences(normalizePreferences(value.user.preferences));
+      setSessionReady(true);
+    };
+    const requests = [read('auth/status').then(accept), read('auth/session').then(accept)];
+    Promise.allSettled(requests).then(results => {
+      if (!live || ready) return;
+      const error = results[0].status === 'rejected' ? results[0].reason : results[1].status === 'rejected' ? results[1].reason : null;
+      setSessionInfo(value => ({ ...value, configured: false, serviceError: error?.message || '账号服务暂时不可用，请稍后重试。' })); setSessionReady(true);
+    });
     const unauthorized = () => { if (live) setSessionInfo(value => ({ ...value, user: null })); };
     window.addEventListener('hongguo:unauthorized', unauthorized);
-    return () => { live = false; window.removeEventListener('hongguo:unauthorized', unauthorized); };
+    return () => { live = false; controller.abort(); window.removeEventListener('hongguo:unauthorized', unauthorized); };
   }, [sessionRevision]);
   useEffect(() => { if (!toast) return undefined; const timer = setTimeout(() => setToast(''), 2700); return () => clearTimeout(timer); }, [toast]);
   useEffect(() => { if (!writeStore('favorites', favorites)) notify('浏览器未允许保存，追剧仅在当前会话有效。'); }, [favorites]);

@@ -29,14 +29,14 @@ test('SQL migration matches the Cloudflare schema and D1 adapter initializes it'
   const native = new DatabaseSync(':memory:');
   const response = await call(d1Like(native), '/api/auth/status');
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { configured: true, setupRequired: true, setupConfigured: true });
+  assert.deepEqual(await response.json(), { configured: true, registrationReady: true, setupRequired: true, setupConfigured: true });
   native.close();
 });
 
 test('public registration never grants admin without the setup secret, and sessions are secure', async () => {
   const db = new DatabaseSync(':memory:');
   const status = await call(db, '/api/auth/status');
-  assert.deepEqual(await status.json(), { configured: true, setupRequired: true, setupConfigured: true });
+  assert.deepEqual(await status.json(), { configured: true, registrationReady: true, setupRequired: true, setupConfigured: true });
   const ordinary = await register(db, 'ordinary@example.test', { role: 'admin' });
   assert.equal(ordinary.status, 200);
   const ordinaryData = await ordinary.json();
@@ -133,8 +133,32 @@ test('CSRF, invalid data, rate limits and missing database are handled explicitl
   const limited = await call(db, '/api/auth/register', { method: 'POST', body: { email: 'invalid', password } });
   assert.equal(limited.status, 429); assert.ok(limited.headers.get('retry-after'));
   const missing = await handleApi(request('/api/auth/session'));
-  assert.equal(missing.status, 503); const missingData = await missing.json(); assert.equal(missingData.code, 'ACCOUNT_UNAVAILABLE'); assert.equal(missingData.reason, 'DB_NOT_BOUND');
+  assert.equal(missing.status, 503); const missingData = await missing.json(); assert.equal(missingData.code, 'ACCOUNT_UNAVAILABLE'); assert.equal(missingData.reason, 'DB_NOT_BOUND'); assert.equal(missingData.registrationReady, false);
   db.close();
+});
+
+test('session lookup failure does not make a configured account service unavailable', async () => {
+  const native = new DatabaseSync(':memory:');
+  const db = { prepare(sql) { if (sql.includes('FROM web_sessions s JOIN web_users u')) throw new Error('session lookup failed'); return native.prepare(sql); }, exec(sql) { return native.exec(sql); } };
+  assert.equal((await call(db, '/api/auth/status')).status, 200);
+  const previous = console.error; console.error = () => {};
+  try {
+    const response = await call(db, '/api/auth/session', { cookie: `hg_session=${'a'.repeat(64)}` });
+    assert.equal(response.status, 200); const data = await response.json(); assert.equal(data.configured, true); assert.equal(data.user, null); assert.equal(data.sessionRestored, false); assert.match(response.headers.get('set-cookie'), /Max-Age=0/);
+    assert.equal((await call(db, '/api/auth/status')).status, 200);
+  } finally { console.error = previous; native.close(); }
+});
+
+test('status and registration validate all account tables before reporting readiness', async () => {
+  const db = new DatabaseSync(':memory:');
+  assert.equal((await call(db, '/api/auth/status')).status, 200);
+  db.exec('DROP TABLE web_auth_attempts');
+  const previous = console.error; console.error = () => {};
+  try {
+    const status = await call(db, '/api/auth/status'); assert.equal(status.status, 503); assert.equal((await status.json()).reason, 'DB_SCHEMA_MISMATCH');
+    const registration = await register(db, 'schema@example.test'); assert.equal(registration.status, 503); assert.equal((await registration.json()).reason, 'DB_SCHEMA_MISMATCH');
+    assert.equal(db.prepare('SELECT COUNT(*) AS total FROM web_users').get().total, 0);
+  } finally { console.error = previous; db.close(); }
 });
 
 test('account service distinguishes invalid and failed D1 bindings without exposing internals', async () => {

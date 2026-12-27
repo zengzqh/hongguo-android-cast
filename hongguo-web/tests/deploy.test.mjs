@@ -21,6 +21,7 @@ test('production Pages bindings stay editable in the dashboard without a default
   assert.match(local, /^binding\s*=\s*"DB"$/m);
   assert.match(local, /^database_id\s*=\s*"hongguo-web-local"$/m);
   assert.match(read('.gitignore'), /^wrangler\.toml$/m);
+  assert.match(read('public/_headers'), /^\/\n  Cache-Control: no-cache$/m);
 });
 
 test('the installed Wrangler supports the Pages deployment command and branch option', () => {

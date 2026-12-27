@@ -119,9 +119,17 @@ function requireAdmin(user) { requireUser(user); if (user.role !== 'admin') thro
 
 function validDatabase(database) { return database && typeof database.prepare === 'function' && (typeof database.batch === 'function' || typeof database.exec === 'function'); }
 function databaseError(reason) {
-  if (reason === 'DB_NOT_BOUND') return { error: '账号服务尚未配置，请在 Cloudflare Pages 的 Production 绑定 D1 数据库（变量名 DB），然后重新部署。', code: 'ACCOUNT_UNAVAILABLE', reason, configured: false };
-  if (reason === 'DB_INVALID_BINDING') return { error: 'D1 绑定无效，请确认 DB 是 D1 数据库绑定，不是普通环境变量。', code: 'ACCOUNT_UNAVAILABLE', reason, configured: false };
-  return { error: '账号数据库初始化失败，请检查 D1 绑定及数据库迁移后重试。', code: 'ACCOUNT_UNAVAILABLE', reason, configured: false };
+  if (reason === 'DB_NOT_BOUND') return { error: '账号服务尚未配置，请在 Cloudflare Pages 的 Production 绑定 D1 数据库（变量名 DB），然后重新部署。', code: 'ACCOUNT_UNAVAILABLE', reason, configured: false, registrationReady: false };
+  if (reason === 'DB_INVALID_BINDING') return { error: 'D1 绑定无效，请确认 DB 是 D1 数据库绑定，不是普通环境变量。', code: 'ACCOUNT_UNAVAILABLE', reason, configured: false, registrationReady: false };
+  if (reason === 'DB_SCHEMA_MISMATCH') return { error: '账号数据库结构不完整，请检查 D1 迁移或旧表结构后重试。', code: 'ACCOUNT_UNAVAILABLE', reason, configured: false, registrationReady: false };
+  return { error: '账号数据库初始化失败，请检查 D1 绑定及数据库迁移后重试。', code: 'ACCOUNT_UNAVAILABLE', reason, configured: false, registrationReady: false };
+}
+
+async function validateAccountSchema(store) {
+  try {
+    await store.query('SELECT u.id, u.email, u.name, u.password_hash, u.role, u.active, u.preferences, u.created_at, u.updated_at, u.last_login_at, s.token_hash, s.user_id, s.expires_at, s.created_at, a.key, a.count, a.reset_at FROM web_users u LEFT JOIN web_sessions s ON 0 LEFT JOIN web_auth_attempts a ON 0 LIMIT 0').all();
+    return true;
+  } catch (error) { console.error('Account schema validation failed', error); return false; }
 }
 
 export async function contentAccount(request, options = {}) {
@@ -209,10 +217,19 @@ export async function handleAccountApi(request, options = {}) {
     if (!validDatabase(database)) return json(databaseError('DB_INVALID_BINDING'), 503);
     const store = accountStore(database);
     try { await store.ensure(); } catch (error) { console.error('Account database initialization failed', error); return json(databaseError('DB_INIT_FAILED'), 503); }
-    if (path === '/api/auth/status' && ['GET', 'HEAD'].includes(request.method)) return json({ configured: true, ...await setupStatus(store, setupToken) });
-    if (path === '/api/auth/session' && ['GET', 'HEAD'].includes(request.method)) { const session = await current(store, request, now); return json({ configured: true, user: publicUser(session.user), ...await setupStatus(store, setupToken) }); }
-    if (path === '/api/auth/register' && request.method === 'POST') return await register(store, request, setupToken, now);
-    if (path === '/api/auth/login' && request.method === 'POST') return await login(store, request, now);
+    if (path === '/api/auth/status' && ['GET', 'HEAD'].includes(request.method)) { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); return json({ configured: true, registrationReady: true, ...await setupStatus(store, setupToken) }); }
+    if (path === '/api/auth/session' && ['GET', 'HEAD'].includes(request.method)) {
+      if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503);
+      const status = await setupStatus(store, setupToken), token = cookieToken(request);
+      let session = { user: null, token: '' };
+      if (token) {
+        try { session = await current(store, request, now); }
+        catch (error) { console.error('Account session lookup failed', error); return json({ configured: true, registrationReady: true, user: null, ...status, sessionRestored: false }, 200, { 'Set-Cookie': cookie(request) }); }
+      }
+      return json({ configured: true, registrationReady: true, user: publicUser(session.user), ...status }, 200, token && !session.user ? { 'Set-Cookie': cookie(request) } : {});
+    }
+    if (path === '/api/auth/register' && request.method === 'POST') { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); return await register(store, request, setupToken, now); }
+    if (path === '/api/auth/login' && request.method === 'POST') { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); return await login(store, request, now); }
     if (path === '/api/auth/logout' && request.method === 'POST') { const session = await current(store, request, now); if (session.token) await revokeSession(store, await digest(session.token)); return json({ ok: true }, 200, { 'Set-Cookie': cookie(request) }); }
     if (path === '/api/account' || path.startsWith('/api/account/')) {
       const session = await current(store, request, now); requireUser(session.user);
