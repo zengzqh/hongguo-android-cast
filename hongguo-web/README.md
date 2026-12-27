@@ -51,7 +51,7 @@ npm run pages:dev       # 构建并使用 Wrangler 模拟 Pages + Functions + �
 
 ## 通过 Git 部署到 Cloudflare Pages（推荐）
 
-1. 在 Cloudflare Dashboard 打开 **Workers & Pages → Create application → Pages → Connect to Git**，选择 `zengzqh/hongguo-android-cast`。
+1. 在 Cloudflare Dashboard 打开 **Workers & Pages → Create application → Pages → Connect to Git**，选择 `zengzqh/hongguo-android-cast`。必须选择 **Pages**，不是 **Workers / Workers Builds**；如果已有的是 Worker 项目，需另建 Pages 项目，不能只靠修改环境变量转换。
 2. 生产分支选择 `main`。如果修改仍在 PR 中，先合并到 `main`。
 3. 填写项目设置：
 
@@ -61,6 +61,7 @@ npm run pages:dev       # 构建并使用 Wrangler 模拟 Pages + Functions + �
    | Root directory | `hongguo-web` |
    | Build command | `npm ci && npm run build` |
    | Build output directory | `dist` |
+   | Deploy command（仅当面板提供此字段） | 留空，让 Pages 自动部署；如必须填写，使用 `npx wrangler pages deploy dist --project-name hongguo-web --branch main`。不要填写 `npx wrangler deploy`。 |
    | Node.js 版本 | 设置环境变量 `NODE_VERSION=22`（至少 22.13） |
 
 4. 在 Cloudflare Dashboard 打开 **Workers & Pages → D1 → Create database**，创建 `hongguo-web`。在 Pages 项目 **Settings → Functions → D1 database bindings** 中，添加绑定 `DB`，选择该数据库。生产与预览环境可以使用不同数据库；不要把生产账号数据绑定给公开的预览环境。
@@ -78,6 +79,14 @@ npm run pages:dev       # 构建并使用 Wrangler 模拟 Pages + Functions + �
 
 `npm run db:local` 使用独立的 Wrangler D1（`wrangler.local.toml` 中的 ID 仅用于本机）；`npm run dev` / `npm run preview` 使用本地 SQLite，两者数据互不共享。Wrangler 本地账号可在 `hongguo-web/.dev.vars` 中设置 `ADMIN_SETUP_TOKEN`（该文件已忽略），不要把它提交。生产使用 Dashboard 的 D1 绑定与机密；不需要在仓库根目录添加 GitHub Actions 工作流。所有网页及部署相关文件均在 `hongguo-web/`。
 
+### 部署报错：Workers-specific command in a Pages project
+
+如果日志出现 `It looks like you've run a Workers-specific command in a Pages project`，说明部署步骤执行了 `wrangler deploy`（Workers 命令），而仓库的 `wrangler.toml` 明确配置为 Pages；这不是 D1、管理员密钥或前端构建错误。请检查：
+
+- 当前项目是否创建为 **Workers / Workers Builds**：如果是，请改建 **Pages → Connect to Git** 项目，设置根目录 `hongguo-web`、生产分支 `main`，并重新配置 D1 绑定与环境变量。若名称已被 Worker 占用，可给 Pages 使用其他项目名，并同步修改手动部署命令中的 `--project-name`。
+- 如果已经是 Pages 项目且有自定义 Deploy command：删除该字段，让 Pages 自动部署；如果面板不允许留空，使用 `npx wrangler pages deploy dist --project-name hongguo-web --branch main`。不要使用 `npx wrangler deploy`，也不要把它加到 Build command。
+- 只需在 `main` 重新部署；不要在仓库根目录部署，也不要为了绕过这个错误把 `pages_build_output_dir` 改成 Worker 配置，否则现有 Pages Functions 和 D1 绑定方式会改变。
+
 ### 可选：Wrangler 手动部署
 
 ```bash
@@ -86,7 +95,7 @@ npx wrangler login
 npm run deploy
 ```
 
-首次使用时需在 Cloudflare 创建或确认 Pages 项目 `hongguo-web`，并先配置上述 D1 绑定及初始化密钥。`npm run deploy` 先构建，再执行 `wrangler pages deploy dist --project-name hongguo-web`。
+首次使用时需在 Cloudflare 创建或确认 Pages 项目 `hongguo-web`，并先配置上述 D1 绑定及初始化密钥。`npm run deploy` 先构建，再执行 `wrangler pages deploy dist --project-name hongguo-web --branch main`，明确发布到 `main` 对应的生产环境。
 
 ## 功能与边界
 

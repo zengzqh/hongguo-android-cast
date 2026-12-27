@@ -15,7 +15,7 @@
     "pages:dev": "npm run build && wrangler pages dev dist --ip 0.0.0.0 --port 8788 --d1 DB=hongguo-web-local",
     "db:local": "wrangler d1 execute hongguo-web --local --config wrangler.local.toml --file migrations/0001_accounts.sql && wrangler d1 execute hongguo-web --local --config wrangler.local.toml --file migrations/0002_playback.sql",
     "db:migrate": "wrangler d1 execute hongguo-web --remote --file migrations/0001_accounts.sql && wrangler d1 execute hongguo-web --remote --file migrations/0002_playback.sql",
-    "deploy": "npm run build && wrangler pages deploy dist --project-name hongguo-web"
+    "deploy": "npm run build && wrangler pages deploy dist --project-name hongguo-web --branch main"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-sc": "6.0.0",
