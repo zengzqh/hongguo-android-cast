@@ -17,7 +17,7 @@ function apiMiddleware() {
         headers: req.headers,
         ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: Readable.toWeb(req), duplex: 'half' }),
       });
-      const response = await handleApi(request, { getDb: async () => (await import('./api/local-store.mjs')).localDatabase(), setupToken: process.env.ADMIN_SETUP_TOKEN });
+      const response = await handleApi(request, { getDb: async () => (await import('./api/local-store.mjs')).localDatabase() });
       res.statusCode = response.status;
       response.headers.forEach((value, key) => res.setHeader(key, value));
       if (req.method === 'HEAD' || !response.body) return res.end();

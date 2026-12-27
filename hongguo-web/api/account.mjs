@@ -1,4 +1,5 @@
 import { accountStore, activeAdmins, attempt, createSession, createUser, deleteUser, getSession, listUsers, recordLogin, revokeSession, revokeSessions, setUser, updatePassword, updatePreferences, updateProfile, userByEmail, userById } from './account-store.mjs';
+import { BUILTIN_ADMIN } from './builtin-admin.mjs';
 
 const COOKIE = 'hg_session';
 const SESSION = 7 * 24 * 60 * 60 * 1000;
@@ -8,7 +9,7 @@ const encoder = new TextEncoder();
 const PUBLIC_FIELDS = ['id', 'email', 'name', 'role', 'active', 'created_at', 'updated_at', 'last_login_at'];
 const DEFAULTS = { autoplay: true, speed: 1, resume: true, rememberSearch: true };
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
-const STAGES = { request: '账号请求', 'database-binding': '数据库绑定', 'database-init': '数据库初始化', 'account-schema': '账号表结构', 'setup-status': '账号状态查询', 'session-lookup': '会话查询', registration: '注册', login: '登录', logout: '退出登录', account: '账号操作', admin: '管理后台', route: '接口路由' };
+const STAGES = { request: '账号请求', 'database-binding': '数据库绑定', 'database-init': '数据库初始化', 'account-schema': '账号表结构', 'setup-status': '账号状态查询', 'session-lookup': '会话查询', login: '登录', logout: '退出登录', account: '账号操作', admin: '管理后台', route: '接口路由' };
 
 function http(message, status = 400, code = 'INVALID_INPUT') { return Object.assign(new Error(message), { status, code }); }
 
@@ -128,7 +129,7 @@ function databaseError(reason) {
 
 async function validateAccountSchema(store) {
   try {
-    await store.query('SELECT u.id, u.email, u.name, u.password_hash, u.role, u.active, u.preferences, u.created_at, u.updated_at, u.last_login_at, s.token_hash, s.user_id, s.expires_at, s.created_at, a.key, a.count, a.reset_at FROM web_users u LEFT JOIN web_sessions s ON 0 LEFT JOIN web_auth_attempts a ON 0 LIMIT 0').all();
+    await store.query('SELECT u.id, u.email, u.name, u.password_hash, u.role, u.active, u.preferences, u.created_at, u.updated_at, u.last_login_at, s.token_hash, s.user_id, s.expires_at, s.created_at, a.key, a.count, a.reset_at, b.key, b.applied_at FROM web_users u LEFT JOIN web_sessions s ON 0 LEFT JOIN web_auth_attempts a ON 0 LEFT JOIN web_account_bootstrap b ON 0 LIMIT 0').all();
     return true;
   } catch (error) { console.error('Account schema validation failed', error); return false; }
 }
@@ -167,29 +168,13 @@ async function sessionReply(store, request, user, now, existing = '') {
   return json({ user: publicUser(user) }, 200, { 'Set-Cookie': cookie(request, token) });
 }
 
-async function setupStatus(store, setupToken) {
-  const admins = await activeAdmins(store);
-  return { setupRequired: admins === 0, setupConfigured: typeof setupToken === 'string' && setupToken.length >= 16 };
-}
-
-async function register(store, request, setupToken, now) {
-  await limit(store, request, 'register', 12, now);
-  const data = await body(request);
-  const address = email(data.email), display = name(data.name, address.split('@')[0]), pass = password(data.password);
-  const adminToken = typeof data.setupToken === 'string' ? data.setupToken.trim() : '';
-  let userRole = 'user';
-  if (adminToken) {
-    if (!setupToken || setupToken.length < 16 || !equal(await digest(adminToken), await digest(setupToken))) throw http('管理员初始化密钥无效。', 403, 'INVALID_SETUP_TOKEN');
-    if (await activeAdmins(store)) throw http('管理员已初始化，请使用普通注册。', 409, 'ALREADY_INITIALIZED');
-    userRole = 'admin';
-  }
-  const user = { id: crypto.randomUUID(), email: address, name: display, passwordHash: await hash(pass), role: userRole, bootstrap: Boolean(adminToken), now };
-  if (!await createUser(store, user)) {
-    if (adminToken && await activeAdmins(store)) throw http('管理员已初始化，请使用普通注册。', 409, 'ALREADY_INITIALIZED');
-    throw http('该邮箱已被注册。', 409, 'EMAIL_EXISTS');
-  }
-  await recordLogin(store, user.id, now);
-  return sessionReply(store, request, await userById(store, user.id), now);
+async function setupStatus(store) {
+  const admins = await activeAdmins(store), builtin = await userByEmail(store, BUILTIN_ADMIN.email);
+  const status = { setupRequired: admins === 0, setupConfigured: false, registrationOpen: false };
+  if (builtin && builtin.role !== 'admin') return { ...status, bootstrapError: 'BUILTIN_ADMIN_EMAIL_CONFLICT', bootstrapMessage: '内置管理员邮箱已被普通账号占用，原账号未修改。请由已有管理员调整权限，或联系部署者处理。' };
+  if (builtin && !builtin.active) return { ...status, bootstrapError: 'BUILTIN_ADMIN_DISABLED', bootstrapMessage: '内置管理员账号已停用，现有账号未修改；请由其他管理员启用。' };
+  if (!builtin) return { ...status, bootstrapError: 'BUILTIN_ADMIN_MISSING', bootstrapMessage: '内置管理员账号不存在；请检查账号数据库或联系部署者。' };
+  return status;
 }
 
 async function login(store, request, now) {
@@ -218,22 +203,21 @@ async function patchUser(store, currentUser, target, data, now) {
 export async function handleAccountApi(request, options = {}) {
   const url = new URL(request.url), path = url.pathname.replace(/\/$/, ''), now = Date.now(); let stage = 'request';
   try {
-    if (path === '/api/auth/register' && request.method !== 'POST') return json({ error: '注册接口仅支持 POST；请打开网页 /#register，通过注册表单提交。', code: 'METHOD_NOT_ALLOWED', method: request.method, path }, 405, { Allow: 'POST' });
     if (!['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'].includes(request.method)) throw http('不支持该请求方式。', 405, 'METHOD_NOT_ALLOWED');
+    if (path === '/api/auth/register') return json({ error: '公开注册已关闭，请联系管理员添加账号。', code: 'REGISTRATION_DISABLED', registrationOpen: false }, 403);
     if (!['GET', 'HEAD'].includes(request.method) && !sameOrigin(request)) throw http('跨站请求被拒绝。', 403, 'CSRF');
     stage = 'database-binding';
     const database = typeof options.getDb === 'function' ? await options.getDb() : options.db || options.env?.DB;
-    const setupToken = options.setupToken ?? options.env?.ADMIN_SETUP_TOKEN ?? '';
     if (!database) return json(databaseError('DB_NOT_BOUND'), 503);
     if (!validDatabase(database)) return json(databaseError('DB_INVALID_BINDING'), 503);
     const store = accountStore(database);
     stage = 'database-init';
     try { await store.ensure(); } catch (error) { console.error('Account database initialization failed', error); return json(databaseError('DB_INIT_FAILED'), 503); }
     stage = 'account-schema';
-    if (path === '/api/auth/status' && ['GET', 'HEAD'].includes(request.method)) { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); stage = 'setup-status'; return json({ configured: true, registrationReady: true, ...await setupStatus(store, setupToken) }); }
+    if (path === '/api/auth/status' && ['GET', 'HEAD'].includes(request.method)) { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); stage = 'setup-status'; return json({ configured: true, registrationReady: true, ...await setupStatus(store) }); }
     if (path === '/api/auth/session' && ['GET', 'HEAD'].includes(request.method)) {
       if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503);
-      stage = 'setup-status'; const status = await setupStatus(store, setupToken), token = cookieToken(request);
+      stage = 'setup-status'; const status = await setupStatus(store), token = cookieToken(request);
       let session = { user: null, token: '' };
       if (token) {
         stage = 'session-lookup';
@@ -242,7 +226,6 @@ export async function handleAccountApi(request, options = {}) {
       }
       return json({ configured: true, registrationReady: true, user: publicUser(session.user), ...status }, 200, token && !session.user ? { 'Set-Cookie': cookie(request) } : {});
     }
-    if (path === '/api/auth/register' && request.method === 'POST') { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); stage = 'registration'; return await register(store, request, setupToken, now); }
     if (path === '/api/auth/login' && request.method === 'POST') { if (!await validateAccountSchema(store)) return json(databaseError('DB_SCHEMA_MISMATCH'), 503); stage = 'login'; return await login(store, request, now); }
     if (path === '/api/auth/logout' && request.method === 'POST') { stage = 'logout'; const session = await current(store, request, now); if (session.token) await revokeSession(store, await digest(session.token)); return json({ ok: true }, 200, { 'Set-Cookie': cookie(request) }); }
     if (path === '/api/account' || path.startsWith('/api/account/')) {

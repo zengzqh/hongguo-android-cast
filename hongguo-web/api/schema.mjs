@@ -30,4 +30,7 @@ export const SCHEMA = [
     PRIMARY KEY (user_id, series_id, vid)
   )`,
   'CREATE INDEX IF NOT EXISTS web_playback_media_expiry ON web_playback_media(expires_at)',
+  `CREATE TABLE IF NOT EXISTS web_account_bootstrap (
+    key TEXT PRIMARY KEY, applied_at INTEGER NOT NULL
+  )`,
 ];

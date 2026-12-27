@@ -2,12 +2,13 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { handleApi as rawHandleApi } from '../api/handler.mjs';
+import { fixtureUser } from './fixtures.mjs';
 
 const db = new DatabaseSync(':memory:');
 let sessionCookie = '';
 const handleApi = (request, options = {}) => rawHandleApi(request, { db, ...options });
 const request = (path, options = {}) => new Request(`https://web.example${path}`, { ...options, headers: { Cookie: sessionCookie, ...options.headers } });
-before(async () => { const response = await handleApi(new Request('https://web.example/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'handler@example.test', password: 'HandlerPass123!' }) })); assert.equal(response.status, 200); sessionCookie = response.headers.get('set-cookie').split(';')[0]; });
+before(async () => { const fixture = await fixtureUser(db, { email: 'handler@example.test', password: 'HandlerPass123!' }); sessionCookie = fixture.cookie; });
 after(() => db.close());
 const router = loaders => `<script>window._ROUTER_DATA = ${JSON.stringify({ loaderData: loaders })};</script>`;
 const series = (id, vid) => ({ series_id: id, series_name: `测试${id}`, episode_cnt: 1, vid_list: [vid], accessible_episode_cnt: 1 });
