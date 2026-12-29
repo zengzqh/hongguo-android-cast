@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Android's registered anonymous playback, v5 ladder and numeric detail, ported for standalone Pages.
 import { Buffer } from 'node:buffer';
-import { createHash, randomBytes } from 'node:crypto';
+import { createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { fail, hostAllowed, imageAllowed, publicHttpsUrl, text } from './official.mjs';
 import { heliosV5, signPlaybackV5 } from './playback-signature.mjs';
 import { effectiveOrder, playbackConfig, routeOptions } from './playback-config.mjs';
@@ -28,6 +28,10 @@ const clear = value => [false, 0, '0', 'false'].includes(value);
 const codecs = ['h264', 'avc', 'avc1'];
 const hevc = ['hevc', 'h265', 'hvc1', 'hev1', 'bytevc1'];
 const MEDIA = ['qznovelvod.com', 'fqnovelvod.com', 'douyinvod.com'];
+const FALLBACK_HOSTS = ['fqnovel.com', 'snssdk.com'];
+const VIDEO_UA = 'com.phoenix.read/71332 (Linux; U; Android 16; zh_CN; 25053RT47C; Build/BP2A.250605.031.A3; Cronet/TTNetVersion:04657795 2026-01-23 QuicVersion:c67e9834 2025-09-08)';
+export const APP_MEDIA_UA = 'com.phoenix.read/74332 (Linux; U; Android 16; zh_CN; 25053RT47C; Build/BP2A.250605.031.A3)';
+export const APP_FALLBACK_UA = VIDEO_UA;
 const autoRotated = new Map();
 export function clearPlaybackRotation(userId) { autoRotated.delete(userId); }
 
@@ -147,7 +151,8 @@ function assertEpisode(objects, vid) { for (const value of objects) for (const k
 
 export function parseAppDetail(value, seriesId) {
   if (!value || typeof value !== 'object') throw fail('App 分集接口响应格式无效', 'APP_INVALID_RESPONSE');
-  if (!Object.hasOwn(value, 'code') || value.code !== 0 && value.code !== '0' || Object.hasOwn(value, 'error_code') && value.error_code !== 0 && value.error_code !== '0') throw fail('App 接口暂未提供这部剧的分集', 'BUSINESS_REJECTED', 403);
+  const code = Object.hasOwn(value, 'code') ? value.code : value.Code;
+  if (code !== 0 && code !== '0' || Object.hasOwn(value, 'error_code') && value.error_code !== 0 && value.error_code !== '0') throw fail('App 接口暂未提供这部剧的分集', 'BUSINESS_REJECTED', 403);
   const video = value.data?.video_data;
   if (!video || identifier(video, 'series_id') !== seriesId) throw fail('App 详情返回的剧集与请求不一致', 'IDENTITY_MISMATCH');
   const rows = Array.isArray(video.video_list) ? video.video_list : [];
@@ -183,10 +188,12 @@ export function registeredContentKey(value) {
   const raw = Buffer.from(text.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
   if (raw.length < 3 || raw.length > 1024) throw fail('App 视频密钥长度无效', 'APP_INVALID_RESPONSE');
   const tagLength = (raw[0] ^ raw[1] ^ raw[2]) - 48, length = raw.length - tagLength - 1;
-  if (tagLength < 1 || length < 33 || length >= raw.length) throw fail('App 视频密钥结构无效', 'APP_INVALID_RESPONSE');
-  const seed = raw[raw.length - tagLength - 2] ^ raw[raw.length - tagLength - 1], tag = Buffer.from(raw.subarray(raw.length - tagLength));
-  for (let index = 0; index < tag.length; index++) tag[index] ^= seed;
-  if (['app_v2', 'web_v2'].includes(tag.toString('utf8'))) throw fail('该视频密钥格式暂不受支持', 'APP_INVALID_RESPONSE');
+  if (tagLength < 0 || length < 33 || length >= raw.length || tagLength === 0 && raw.length !== 34) throw fail('App 视频密钥结构无效', 'APP_INVALID_RESPONSE');
+  if (tagLength) {
+    const seed = raw[raw.length - tagLength - 2] ^ raw[raw.length - tagLength - 1], tag = Buffer.from(raw.subarray(raw.length - tagLength));
+    for (let index = 0; index < tag.length; index++) tag[index] ^= seed;
+    if (['app_v2', 'web_v2'].includes(tag.toString('utf8'))) throw fail('该视频密钥格式暂不受支持', 'APP_INVALID_RESPONSE');
+  }
   const decoded = Buffer.alloc(length), previous = [250, 85];
   for (let index = 0; index < length; index++) { const current = raw[index + 1], pop = index.toString(2).split('1').length - 1; decoded[index] = ((previous[index & 1] ^ current) - 21 - pop) & 255; previous[index & 1] = current; }
   const key = decoded.subarray(1, 33), hex = key.toString('ascii');
@@ -194,46 +201,118 @@ export function registeredContentKey(value) {
   return Buffer.from(hex, 'hex').toString('hex');
 }
 
-function mediaUrl(value) {
-  const raw = typeof value === 'string' ? value.trim() : '';
+function mediaUrl(value, keySeed) {
+  const raw = typeof value === 'string' ? value.trim().replace(/\\u0026/gi, '&').replace(/\\u002f/gi, '/').replace(/\\\//g, '/').replace(/&amp;/gi, '&') : '';
   if (raw.startsWith('https://')) return hostAllowed(raw, MEDIA) ? publicHttpsUrl(raw) : '';
-  if (!raw || raw.length > 32768 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw) || raw.length % 4 === 1) return '';
-  const decoded = Buffer.from(raw, 'base64').toString('utf8');
-  return decoded.startsWith('https://') && hostAllowed(decoded, MEDIA) ? publicHttpsUrl(decoded) : '';
+  if (!raw || raw.length > 32768 || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(raw) || raw.length % 4 === 1) return '';
+  const bytes = Buffer.from(raw.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+  const decoded = bytes.toString('utf8');
+  if (decoded.startsWith('https://')) return hostAllowed(decoded, MEDIA) ? publicHttpsUrl(decoded) : '';
+  if (typeof keySeed !== 'string' || keySeed.length > 512 || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(keySeed) || bytes.length < 20 || bytes[0] !== 0xa8 || bytes[2] !== 1 || bytes[3] !== 0) return '';
+  const seed = Buffer.from(keySeed.replace(/-/g, '+').replace(/_/g, '/'), 'base64'); if (seed.length < 8 || seed.length > 256) return '';
+  const derived = sha512(Buffer.concat([sha512(seed), SALT])), length = Math.floor((bytes.length - 4) / 16) * 16;
+  try {
+    const cipher = createDecipheriv('aes-128-cbc', derived.subarray(0, 16), derived.subarray(16, 32)); cipher.setAutoPadding(false);
+    let plaintext = Buffer.concat([cipher.update(bytes.subarray(4, 4 + length)), cipher.final()]);
+    const padding = plaintext[plaintext.length - 1];
+    if (padding >= 1 && padding <= 16 && padding <= plaintext.length && plaintext.subarray(-padding).every(byte => byte === padding)) plaintext = plaintext.subarray(0, -padding);
+    while (plaintext.length && plaintext[plaintext.length - 1] === 0) plaintext = plaintext.subarray(0, -1);
+    const url = plaintext.toString('utf8'); return url.startsWith('https://') && hostAllowed(url, MEDIA) ? publicHttpsUrl(url) : '';
+  } catch { return ''; }
 }
 
 function size(row) { for (const item of [row, row.video_meta]) if (item) for (const names of [['vwidth', 'vheight'], ['width', 'height']]) { const pair = names.map(key => Number(item[key])); if (pair.every(value => Number.isFinite(value) && value > 0 && value <= 16384)) return pair; } return [0, 0]; }
 
-export function parseAppModel(value, vid) {
+function envelopeModel(value, vid) {
   if (!value || typeof value !== 'object') throw fail('App 接口未返回本集片源模型', 'APP_INVALID_RESPONSE');
-  if (!Object.hasOwn(value, 'code') || value.code !== 0 && value.code !== '0') throw fail('App 接口暂未提供本集播放信息', 'BUSINESS_DENIED', 403);
-  const data = value.data, payload = data?.[vid] || data?.['1004']?.[vid] || data?.video_model_data?.[vid];
-  assertEnvelope(value, data, payload);
-  assertEpisode([value, data, payload], vid);
+  const code = Object.hasOwn(value, 'code') ? value.code : value.Code;
+  if (code !== 0 && code !== '0') throw fail('App 接口暂未提供本集播放信息', 'BUSINESS_DENIED', 403);
+  const data = value.data, group = data?.['1004'] || data?.video_model_data?.['1004'], entries = data?.video_model_data, payload = data?.[vid] || group?.[vid] || entries?.[vid];
+  assertEnvelope(value, data, group, entries, payload);
+  assertEpisode([value, data, group, entries, payload], vid);
   if (!payload) throw fail('App 接口未返回所选分集', 'APP_INVALID_RESPONSE', 502);
   let model = payload.video_model;
   if (typeof model === 'string') { try { model = JSON.parse(preserveIds(model)); } catch { throw fail('App 片源模型响应格式无效', 'APP_INVALID_RESPONSE'); } }
   assertEnvelope(model); assertEpisode([model], vid);
   if (!model || typeof model !== 'object' || Array.isArray(model)) throw fail('App 接口未返回本集片源模型', 'APP_INVALID_RESPONSE');
-  const rows = Array.isArray(model.video_list) ? model.video_list : model.video_list && typeof model.video_list === 'object' ? Object.values(model.video_list) : [];
+  return model;
+}
+
+function rowsOf(model) { return Array.isArray(model.video_list) ? model.video_list : model.video_list && typeof model.video_list === 'object' ? Object.values(model.video_list) : []; }
+function parseModel(model, vid, { fallback = false, minimumPixels = 0 } = {}) {
+  assertEnvelope(model); assertEpisode([model], vid);
+  const rows = rowsOf(model);
   if (!rows.length || rows.length > 128) throw fail('App 接口未返回可用清晰度', 'APP_INVALID_RESPONSE');
-  const ranked = [];
+  const ranked = []; let incomplete = false, missingPixels = 0;
   for (const row of rows) {
     if (!row || typeof row !== 'object') continue;
     const codec = String(row.codec_type || row.video_meta?.codec_type || '').trim().toLowerCase(), rank = codecs.includes(codec) ? 0 : hevc.includes(codec) ? 1 : 2;
     if (rank === 2) continue;
-    const [width, height] = size(row), quality = text(row.quality_desc || row.definition || row.video_meta?.definition || row.height || row.vheight, 60), pixels = width && height ? Math.min(width, height) : Number(quality.match(/\d+/)?.[0] || 0);
-    const spade = row.spade_a || row.encrypt_info?.spade_a;
-    if (!spade && !clear(row.encrypt_info?.encrypt)) continue;
-    let contentKey = null; if (spade) { try { contentKey = registeredContentKey(spade); } catch { continue; } }
+    const [width, height] = size(row), qualityValue = row.quality_desc || row.definition || row.video_meta?.definition || row.height || row.vheight, quality = text(typeof qualityValue === 'number' ? String(qualityValue) : qualityValue, 60), pixels = width && height ? Math.min(width, height) : Number(quality.match(/\d+/)?.[0] || 0);
+    if (minimumPixels && (!width || !height || pixels < minimumPixels)) continue;
+    const spade = row.spade_a || row.encrypt_info?.spade_a, encryption = row.encrypt_info?.encrypt ?? row.encrypt;
     const candidates = [row.main_url, row.backup_url, ...(Array.isArray(row.backup_url_list) ? row.backup_url_list.slice(0, 16) : [])];
-    for (const candidate of candidates) { const url = mediaUrl(candidate); if (url) ranked.push({ url, contentKey, codec: rank ? 'hevc' : 'h264', quality, width, height, pixels, rank, source: 'app', vid }); }
+    if (!spade && !clear(encryption)) { if (encryption == null && candidates.some(value => typeof value === 'string' && value)) { incomplete = true; missingPixels = Math.max(missingPixels, width && height ? pixels : 0); } continue; }
+    let contentKey = null; if (spade) { try { contentKey = registeredContentKey(spade); } catch { continue; } }
+    for (const candidate of candidates) { const url = mediaUrl(candidate, model.key_seed); if (url) ranked.push({ url, contentKey, codec: rank ? 'hevc' : 'h264', quality, width, height, pixels, rank, source: 'app', vid, userAgent: fallback ? VIDEO_UA : APP_MEDIA_UA }); }
   }
   ranked.sort((a, b) => a.rank - b.rank || b.pixels - a.pixels);
   const seen = new Set(), unique = ranked.filter(item => { const key = `${item.url}:${item.contentKey || ''}`; if (seen.has(key)) return false; seen.add(key); return true; });
-  if (!unique.length) throw fail('本集暂无浏览器兼容的 H.264/HEVC 片源或有效密钥', 'NO_COMPATIBLE_SOURCE', 404);
+  if (!unique.length) { const error = fail('本集暂无浏览器兼容的 H.264/HEVC 片源或有效密钥', 'NO_COMPATIBLE_SOURCE', 404); if (incomplete) Object.assign(error, { incompleteEncryptionMetadata: true, minimumPixels: missingPixels }); throw error; }
   const { rank, pixels, ...primary } = unique[0];
   return { ...primary, variants: unique.slice(1, 8).map(({ rank, pixels, ...item }) => item) };
+}
+
+export function parseAppModel(value, vid) { return parseModel(envelopeModel(value, vid), vid); }
+
+function fallbackUrl(value, depth = 0) {
+  if (depth > 3) return '';
+  if (Array.isArray(value)) { for (const item of value.slice(0, 8)) { const candidate = fallbackUrl(item, depth + 1); if (candidate) return candidate; } return ''; }
+  if (value && typeof value === 'object') return fallbackUrl(value.fallback_api, depth + 1);
+  if (typeof value !== 'string' || value.length > 16384) return '';
+  if (value.trim().startsWith('{') || value.trim().startsWith('[')) { try { const parsed = JSON.parse(value); if (parsed !== value) return fallbackUrl(parsed, depth + 1); } catch { return ''; } }
+  const normalized = value.trim().replace(/\\u0026/gi, '&').replace(/\\u002f/gi, '/').replace(/\\\//g, '/').replace(/&amp;/gi, '&');
+  return hostAllowed(normalized, FALLBACK_HOSTS) ? publicHttpsUrl(normalized, 4096) : '';
+}
+
+async function fallbackModel(fetcher, value, vid, signal) {
+  let target = fallbackUrl(value);
+  if (!target) throw fail('App 备用片源服务地址不受支持', 'INVALID_UPSTREAM', 400);
+  for (let hop = 0; hop < 4; hop++) {
+    const response = await fetcher(target, { method: 'GET', headers: { 'User-Agent': VIDEO_UA, Accept: 'application/json' }, redirect: 'manual', signal });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get('location'); await response.body?.cancel().catch(() => {});
+      if (!location || hop === 3) throw fail('App 备用片源跳转次数过多', 'UPSTREAM_REDIRECT');
+      try { target = fallbackUrl(new URL(location, target).href); } catch { target = ''; }
+      if (!target) throw fail('App 备用片源跳转地址不受支持', 'INVALID_UPSTREAM', 400);
+      continue;
+    }
+    if (response.status !== 200) { await response.body?.cancel().catch(() => {}); throw fail(`App 备用片源暂不可用（HTTP ${response.status}）`, 'APP_HTTP_ERROR', 502); }
+    const outer = await jsonResponse(response), info = outer.video_info; let model = info?.data;
+    if (typeof model === 'string' && model.length <= MAX_JSON) { try { model = JSON.parse(preserveIds(model)); } catch { throw fail('App 备用片源模型响应格式无效', 'APP_INVALID_RESPONSE'); } }
+    assertEnvelope(outer, info, model); assertEpisode([outer, info, model], vid);
+    if (!model || typeof model !== 'object' || Array.isArray(model)) throw fail('App 备用接口未返回本集片源模型', 'APP_INVALID_RESPONSE');
+    return model;
+  }
+  throw fail('App 备用片源跳转次数过多', 'UPSTREAM_REDIRECT');
+}
+
+async function resolveAppModel(fetcher, value, vid, signal) {
+  const model = envelopeModel(value, vid), rows = rowsOf(model);
+  if (rows.length > 128) throw fail('App 接口清晰度列表超出限制', 'APP_INVALID_RESPONSE');
+  if (!rows.length) {
+    if (!model.fallback_api) throw fail('App 接口未返回可用清晰度', 'APP_INVALID_RESPONSE');
+    return parseModel(await fallbackModel(fetcher, model.fallback_api, vid, signal), vid, { fallback: true });
+  }
+  try { return parseModel(model, vid); }
+  catch (error) {
+    if (!error.incompleteEncryptionMetadata || !model.fallback_api) throw error;
+    const duration = Number(model.video_duration), videoId = typeof model.video_id === 'string' ? model.video_id.trim() : '';
+    if (!videoId || !Number.isFinite(duration) || duration <= 0 || duration > 7200 || !error.minimumPixels) throw error;
+    const recovered = await fallbackModel(fetcher, model.fallback_api, vid, signal), recoveredDuration = Number(recovered.video_duration);
+    if (recovered.video_id !== videoId || !Number.isFinite(recoveredDuration) || recoveredDuration <= 0 || Math.abs(recoveredDuration - duration) > 0.5) throw fail('App 备用片源编号或完整时长无法确认', 'IDENTITY_MISMATCH');
+    return parseModel(recovered, vid, { fallback: true, minimumPixels: error.minimumPixels });
+  }
 }
 
 async function routeRequest(identity, vid, policy, route) {
@@ -258,12 +337,12 @@ export async function appPlayback(fetcher, userId, vid, policy, signal, backgrou
     for (const route of effectiveOrder(activePolicy)) {
       if (signal?.aborted) throw signal.reason || new Error('请求已取消');
       try {
-        const result = parseAppModel(await send(fetcher, await routeRequest(identity, vid, activePolicy, route), signal), vid);
+        const result = await resolveAppModel(fetcher, await send(fetcher, await routeRequest(identity, vid, activePolicy, route), signal), vid, signal);
         if (result.codec === 'h264') return result;
         if (!fallback) fallback = result;
       } catch (error) {
         if (signal?.aborted) throw error;
-        if (['BUSINESS_REJECTED', 'APP_SERVICE_BACKOFF'].includes(error?.code)) throw error;
+        if (['BUSINESS_REJECTED', 'APP_SERVICE_BACKOFF', 'IDENTITY_MISMATCH'].includes(error?.code)) throw error;
         if (error?.code === 'BUSINESS_DENIED') { first = error; break; }
         if (!first || first.code === 'APP_EMPTY_RESPONSE') first = error;
       }

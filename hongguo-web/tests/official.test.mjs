@@ -38,6 +38,38 @@ test('search parses nested video data and HTML fallback', () => {
   assert.equal(parseSearchPayload(payload).items[0].title, '搜索剧');
   assert.equal(parseSearchHtml(router({ 'search_(keyword)/page': payload })).items[0].seriesId, '1234567890');
   assert.deepEqual(parseSearchPayload({ searchList: [] }).items, []);
+  assert.throws(() => parseSearchPayload({ searchList: [] }, { requireExplicitEmpty: true }), /未确认/);
+  assert.throws(() => parseSearchPayload({ searchList: [], pageNum: 1 }, { requireExplicitEmpty: true }), /未确认/);
+  assert.deepEqual(parseSearchPayload({ searchList: [], totalCount: 0 }, { requireExplicitEmpty: true }).items, []);
+});
+
+test('search preserves outer IDs, large string IDs and wrapped official payloads', () => {
+  const id = '7694610112064801854';
+  const value = parseSearchPayload({ code: 0, data: { searchList: [{ series_id: id, name: '总裁的秘密', video_data: { series_title: '总裁的秘密' } }], pageNum: 2, hasMore: true } }, { page: 2 });
+  assert.equal(value.items[0].seriesId, id);
+  assert.equal(value.page, 2);
+  assert.equal(value.hasMore, true);
+  assert.throws(() => parseSearchPayload({ searchList: [], pageNum: 1 }, { page: 2 }), /页码/);
+  assert.throws(() => parseSearchPayload({ code: 7, searchList: [] }), /暂不可用/);
+});
+
+test('search reads streamed router data and scoped semantic results, not recommendations', () => {
+  const args = ['search_(keyword)/page', [{ key: 'content', routerDataFnName: 'p', routerDataFnArgs: [JSON.stringify({ searchList: [{ keyword: '7694610112064801854', name: '总裁的秘密' }], totalCount: 1 })] }]];
+  const encoded = JSON.stringify(args).replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+  assert.equal(parseSearchHtml(`<script data-fn-name="mergeLoaderData" data-fn-args="${encoded}"></script>`).items[0].seriesId, '7694610112064801854');
+  const semantic = '<html><h1>总裁搜索结果</h1><section aria-label="搜索结果"><article><h2>总裁的秘密</h2><a href="/detail?series_id=7694610112064801854&amp;source=search"><img src="https://p3-novel.byteimg.com/a.jpg" alt="总裁的秘密"></a><p>全80集</p></article><article><h2>另一部推荐</h2><a href="/detail?series_id=9999999999">另一部推荐</a></article></section><h2>热门推荐</h2><article><h2>总裁推荐剧</h2><a href="/detail?series_id=8888888888">总裁推荐剧</a></article></html>';
+  const result = parseSearchHtml(semantic, { keyword: '总裁' });
+  assert.deepEqual(result.items.map(item => item.seriesId), ['7694610112064801854']);
+  assert.equal(result.items[0].title, '总裁的秘密');
+  assert.equal(result.items[0].episodeCount, 80);
+  assert.throws(() => parseSearchHtml('<h1>总裁搜索结果</h1><h2>热门推荐</h2><article><a href="/detail?series_id=8888888888">总裁推荐剧</a></article>', { keyword: '总裁' }), /暂不可用|未返回/);
+  assert.deepEqual(parseSearchHtml('<h1>总裁搜索结果</h1><p>没有找到相关短剧</p><h2>热门推荐</h2><article><a href="/detail?series_id=8888888888">总裁推荐剧</a></article>', { keyword: '总裁' }).items, []);
+  const titleOnly = '<html><title>总裁搜索结果 - 红果短剧</title><article><h2>总裁的秘密</h2><a href="/detail?series_id=7694610112064801854">总裁的秘密</a></article><h2>热门推荐</h2><article><h2>总裁推荐剧</h2><a href="/detail?series_id=8888888888">总裁推荐剧</a></article></html>';
+  assert.deepEqual(parseSearchHtml(titleOnly, { keyword: '总裁' }).items.map(item => item.seriesId), ['7694610112064801854']);
+  const links = '<title>总裁搜索结果</title><a href="/detail?series_id=7694610112064801854">总裁的秘密</a><a href="/detail?series_id=8888888888">无关短剧</a>';
+  assert.deepEqual(parseSearchHtml(links, { keyword: '总裁' }).items.map(item => item.seriesId), ['7694610112064801854']);
+  const relevance = '<title>总裁搜索结果 - 红果短剧</title><section class="pc-search-results-list-abc"><article class="search-result-item"><a href="/category/real-drama">分类</a><h2>霍太太别想逃</h2><a href="/detail?series_id=7711648178499488792"><img src="https://p3-novel.byteimg.com/a.jpg" alt="霍太太别想逃"></a></article><article class="search-result-item"><h2>新婚腻爱</h2><a href="/detail?series_id=7703109492040272921">新婚腻爱</a></article><article class="search-result-item"><h2>另一部推荐</h2><a href="/detail?series_id=9999999999">另一部推荐</a></article></section><h2>热门推荐</h2><article><h2>总裁推荐剧</h2><a href="/detail?series_id=8888888888">总裁推荐剧</a></article>';
+  assert.deepEqual(parseSearchHtml(relevance, { keyword: '总裁' }).items.map(item => item.seriesId), ['7711648178499488792', '7703109492040272921']);
 });
 
 test('detail preserves numeric and token episode order and preview state', () => {
@@ -57,6 +89,8 @@ test('playback checks episode identity and does not borrow a different episode U
   assert.throws(() => parsePlayback(page() + video('https://hongguoduanju.com/video/public/2222222222/file.mp4'), '1234567890', '1111111111'), /暂无/);
   assert.throws(() => parsePlayback(page() + video(undefined, 'https://hongguoduanju.com/player/9999999999/1111111111'), '1234567890', '1111111111'), /暂无/);
   assert.throws(() => parsePlayback(page({ req: { pcLoginRequired: true } }) + video(), '1234567890', '1111111111'), /登录/);
+  assert.equal(parsePlayback(page({ publicVideoSeo: undefined }) + video(), '1234567890', '1111111111').url, 'https://hongguoduanju.com/video/public/1111111111/file.mp4');
+  assert.throws(() => parsePlayback(page({ publicVideoSeo: { available: false } }) + video(), '1234567890', '1111111111'), /未开放/);
 });
 
 test('guest route requires explicit flags and a full public result', () => {

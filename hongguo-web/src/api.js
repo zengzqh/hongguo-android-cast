@@ -19,6 +19,26 @@ export async function api(path, options = {}) {
   return value;
 }
 
+export function mediaHref(plan, download = false) {
+  if (typeof plan?.proxyUrl !== 'string' || !/^\/api\/media\/[1-9]\d{0,29}\/(?:[1-9]\d{0,29}|v\d+_[A-Za-z0-9_-]{8,128})$/.test(plan.proxyUrl)) return '';
+  const query = new URLSearchParams();
+  if (typeof plan.mediaToken === 'string' && /^[A-Za-z0-9_-]{1,7000}$/.test(plan.mediaToken)) query.set('token', plan.mediaToken);
+  if (download) query.set('download', '1');
+  return `.${plan.proxyUrl}${query.size ? `?${query}` : ''}`;
+}
+
+export async function mediaError(plan, nativeCode, signal) {
+  const fallback = nativeCode === 3 ? '视频解码失败，当前浏览器可能不支持该片源编码。可重试或前往官网。' : nativeCode === 2 ? '视频连接中断，请检查网络后重试。' : '视频暂时无法播放。可重试或前往官网。';
+  const href = mediaHref(plan);
+  if (!href) return fallback;
+  try {
+    const response = await fetch(href, { headers: { Accept: 'application/json', Range: 'bytes=0-0' }, signal });
+    if (!response.ok && /application\/json/i.test(response.headers.get('content-type') || '')) { const value = await response.json(); if (typeof value?.error === 'string' && value.error) return value.error; }
+    else await response.body?.cancel().catch(() => {});
+  } catch { /* browser media errors still provide a useful fallback */ }
+  return fallback;
+}
+
 export function coverProxy(url) {
   if (typeof url !== 'string' || !/^https:\/\//i.test(url)) return url || '';
   try {

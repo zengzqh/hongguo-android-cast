@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { api } from '../src/api.js';
+import { api, mediaError, mediaHref } from '../src/api.js';
 
 const withFetch = async (fetcher, action) => {
   const previous = globalThis.fetch;
@@ -20,6 +20,19 @@ test('API client preserves method, path and failure stage for auth route diagnos
   });
   await withFetch(async () => new Response(JSON.stringify({ error: '访问服务暂时不可用。', code: 'ACCOUNT_UNAVAILABLE', reason: 'ACCESS_SERVICE_ERROR', stage: 'login' }), { status: 503, headers: { 'Content-Type': 'application/json' } }), async () => {
     await assert.rejects(api('auth/login', { method: 'POST' }), error => error.status === 503 && error.reason === 'ACCESS_SERVICE_ERROR' && error.stage === 'login');
+  });
+});
+
+test('playback media URLs carry encrypted handoff tokens and surface JSON failures', async () => {
+  const plan = { proxyUrl: '/api/media/1234567890/1111111111', mediaToken: 'v1_browser-token' };
+  assert.equal(mediaHref(plan), './api/media/1234567890/1111111111?token=v1_browser-token');
+  assert.equal(mediaHref(plan, true), './api/media/1234567890/1111111111?token=v1_browser-token&download=1');
+  assert.equal(mediaHref({ proxyUrl: 'https://evil.example/file.mp4' }), '');
+  await withFetch(async (url, options) => { assert.equal(url, mediaHref(plan)); assert.equal(options.headers.Range, 'bytes=0-0'); return new Response(JSON.stringify({ error: '片源暂不可用（HTTP 403）' }), { status: 502, headers: { 'Content-Type': 'application/json' } }); }, async () => {
+    assert.equal(await mediaError(plan, 4), '片源暂不可用（HTTP 403）');
+  });
+  await withFetch(async () => new Response('video', { status: 206, headers: { 'Content-Type': 'video/mp4' } }), async () => {
+    assert.match(await mediaError(plan, 3), /解码/);
   });
 });
 

@@ -4,10 +4,11 @@ import crypto from 'node:crypto';
 import { syncBuiltinESMExports } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import { handleApi as rawHandleApi } from '../api/handler.mjs';
-import { parseAppDetail, parseAppModel, preserveIds, registerDevice, registeredContentKey } from '../api/app-playback.mjs';
+import { APP_FALLBACK_UA, APP_MEDIA_UA, appPlayback, parseAppDetail, parseAppModel, preserveIds, registerDevice, registeredContentKey } from '../api/app-playback.mjs';
 import { clearPlaybackConfigCache, CONFIG_URL, DEFAULT_POLICY, effectiveOrder, parsePolicy, playbackConfig } from '../api/playback-config.mjs';
 import { decryptCenc } from '../api/cenc.mjs';
 import { getMedia, identityStatus, resetIdentity, saveIdentity, saveMedia } from '../api/playback-store.mjs';
+import { packMediaToken, unpackMediaToken } from '../api/playback-token.mjs';
 import { fixtureSession, TEST_PASSWORD } from './fixtures.mjs';
 
 const origin = 'https://web.example';
@@ -85,11 +86,64 @@ test('registered model decodes spade and base64 URLs, and refuses trial or impli
   const parsed = parseAppModel(model([row({ main_url: encoded, encrypt_info: { spade_a: spade() } })]), vid);
   assert.equal(parsed.url, mediaUrl); assert.equal(parsed.contentKey, key); assert.equal(parsed.source, 'app');
   assert.equal(parseAppModel(model([row()]), vid).contentKey, null);
+  assert.equal(parseAppModel(model([row({ encrypt_info: undefined, encrypt: false })]), vid).contentKey, null);
   assert.throws(() => parseAppModel(model([row({ encrypt_info: {} })]), vid), /兼容/);
   assert.throws(() => parseAppModel(model([row({ main_url: 'https://evil.example/file.mp4' })]), vid), /兼容/);
   assert.throws(() => parseAppModel(model([row()], { is_trial_video: true }), vid), error => error.code === 'BUSINESS_REJECTED');
   assert.throws(() => parseAppModel(model([row()], { is_trial_video: 'false' }), vid), /试看状态无效/);
   assert.throws(() => registeredContentKey(spade(key, 'app_v2')), /暂不受支持/);
+  const plain = Buffer.from(`0${key}`), raw = Buffer.alloc(34), previous = [250, 85];
+  for (let i = 0; i < plain.length; i++) { raw[i + 1] = ((plain[i] + 21 + i.toString(2).split('1').length - 1) & 255) ^ previous[i & 1]; previous[i & 1] = raw[i + 1]; }
+  raw[0] = 48 ^ raw[1] ^ raw[2]; assert.equal(registeredContentKey(raw.toString('base64')), key);
+});
+
+test('registered model decrypts seed-backed URLs without treating ciphertext as clear', () => {
+  const seed = Buffer.from('fixed-seed-1234'), salt = Buffer.from('4dd4c2e6b83162090e52b3c7a6733ba41cb2462b829ab58a196b39db57177524f49baf7f08e8d68d26a72e37c1a95a2f1f05a51892aef2949732b62a38aadd58', 'hex');
+  const sha512 = data => crypto.createHash('sha512').update(data).digest(), derived = sha512(Buffer.concat([sha512(seed), salt]));
+  const cipher = crypto.createCipheriv('aes-128-cbc', derived.subarray(0, 16), derived.subarray(16, 32)), encrypted = Buffer.concat([cipher.update(Buffer.from(mediaUrl)), cipher.final()]);
+  const encoded = Buffer.concat([Buffer.from([0xa8, 0, 1, 0]), encrypted]).toString('base64');
+  const value = model([row({ main_url: encoded })]); value.data['1004'][vid].video_model.key_seed = seed.toString('base64');
+  assert.equal(parseAppModel(value, vid).url, mediaUrl);
+  value.data['1004'][vid].video_model.key_seed = Buffer.from('wrong-seed').toString('base64');
+  assert.throws(() => parseAppModel(value, vid), /兼容/);
+});
+
+test('App playback recovers a fallback model and preserves its media user agent across handoff', async () => {
+  const member = await user(); await saveIdentity(member.id, 0, identity);
+  const fallback = 'https://vod.snssdk.com/info?token=fixture', calls = [];
+  const fetch = async (url, options) => {
+    const target = new URL(url); calls.push(target.href);
+    if (target.pathname.endsWith('/multi_video_model/player/v1')) return response({ code: 0, data: { '1004': { [vid]: { video_model: JSON.stringify({ fallback_api: JSON.stringify({ fallback_api: fallback }) }) } } } });
+    if (target.href === fallback) { assert.equal(options.method, 'GET'); assert.equal(options.headers['User-Agent'], APP_FALLBACK_UA); assert.equal(options.redirect, 'manual'); return response({ code: 0, video_info: { code: 0, data: { video_list: { one: { ...row({ main_url: Buffer.from(mediaUrl).toString('base64') }), encrypt: false } } } } }); }
+    if (target.hostname === 'v.qznovelvod.com') { assert.equal(options.headers['User-Agent'], APP_FALLBACK_UA); return response('video', { 'Content-Type': 'video/mp4' }); }
+    throw new Error(`unexpected ${url}`);
+  };
+  const plan = await appPlayback(fetch, member.id, vid, DEFAULT_POLICY, AbortSignal.timeout(3000));
+  assert.equal(plan.url, mediaUrl); assert.equal(plan.userAgent, APP_FALLBACK_UA); assert.equal(calls.length, 2);
+  const token = await packMediaToken(plan, TEST_PASSWORD, member.id, seriesId, vid);
+  assert.equal((await unpackMediaToken(token, TEST_PASSWORD, member.id, seriesId, vid)).userAgent, APP_FALLBACK_UA);
+  const media = await handleApi(request(`/api/media/${seriesId}/${vid}?token=${token}`, { cookie: member.cookie }), { fetch });
+  assert.equal(media.status, 200); assert.equal(await media.text(), 'video'); assert.equal(calls.length, 3);
+});
+
+test('inline playback recovers missing encryption metadata only when fallback identity and duration match', async () => {
+  const member = await user(); await saveIdentity(member.id, 0, identity);
+  const fallback = 'https://api5-normal-sinfonlineb.fqnovel.com/fallback', base = { video_id: 'same-video', video_duration: 56.007, fallback_api: fallback };
+  const run = async (recovered, inline = {}) => {
+    const calls = [];
+    const fetch = async (url, options) => {
+      const target = new URL(url); calls.push(target.href);
+      if (target.pathname.endsWith('/multi_video_model/player/v1')) return response({ code: 0, data: { [vid]: { video_model: { ...base, video_list: [row({ encrypt_info: undefined })], ...inline } } } });
+      if (target.href === fallback) return response({ code: 0, video_info: { data: recovered } });
+      throw new Error(`unexpected ${url}`);
+    };
+    const result = await appPlayback(fetch, member.id, vid, DEFAULT_POLICY, AbortSignal.timeout(3000));
+    return { result, calls };
+  };
+  const recovered = { video_id: 'same-video', video_duration: 56.006, video_list: [row({ encrypt_info: { encrypt: false } })] };
+  const valid = await run(recovered); assert.equal(valid.result.url, mediaUrl); assert.equal(valid.calls.length, 2);
+  await assert.rejects(run({ ...recovered, video_id: 'different' }), error => error.code === 'IDENTITY_MISMATCH');
+  const clear = await run(null, { video_list: [row({ encrypt_info: { encrypt: false } })] }); assert.equal(clear.result.userAgent, APP_MEDIA_UA); assert.equal(clear.calls.length, 1);
 });
 
 test('registration wire uses plain content type, ttEncrypt padding and retained cookie names', async () => {
@@ -179,12 +233,30 @@ test('public playback hides private primary and variant keys on fresh and cached
   const head = await handleApi(request(media, { cookie: member.cookie, method: 'HEAD' }), { fetch }); assert.equal(head.status, 200); assert.equal(head.headers.get('content-length'), String(fixture.data.length)); assert.equal(await head.text(), '');
 });
 
+test('encrypted playback handoff works without an isolate cache and is bound to its access session', async () => {
+  const member = await user(), other = await user(), now = Date.now();
+  const plan = { url: mediaUrl, source: 'app', contentKey: key, variants: [{ url: 'https://v.qznovelvod.com/backup.mp4', source: 'app' }], identityGeneration: 0 };
+  const token = await packMediaToken(plan, TEST_PASSWORD, member.id, seriesId, vid, now);
+  assert.ok(token.startsWith('v1_')); assert.equal(token.includes(mediaUrl), false); assert.equal(token.includes(key), false);
+  assert.equal(await unpackMediaToken(token, TEST_PASSWORD, other.id, seriesId, vid, now), null);
+  assert.equal(await unpackMediaToken(token, TEST_PASSWORD, member.id, seriesId, '7700946421087751195', now), null);
+  assert.equal(await unpackMediaToken(token, TEST_PASSWORD, member.id, seriesId, vid, now + 16 * 60_000), null);
+  assert.equal(await getMedia(member.id, seriesId, vid), null);
+  const fetch = async url => { assert.equal(new URL(url).hostname, 'v.qznovelvod.com'); return response(encryptedMp4().data, { 'content-type': 'video/mp4' }); };
+  const media = await handleApi(request(`/api/media/${seriesId}/${vid}?token=${token}`, { cookie: member.cookie, headers: { Range: 'bytes=0-7' } }), { fetch });
+  assert.equal(media.status, 206); assert.equal(media.headers.get('content-range').split('/')[0], 'bytes 0-7');
+  assert.equal((await getMedia(member.id, seriesId, vid)).url, mediaUrl);
+  assert.equal((await handleApi(request(`/api/media/${seriesId}/${vid}?token=${token}`, { cookie: other.cookie }), { fetch: () => { throw new Error('wrong session'); } })).status, 410);
+  await resetIdentity(member.id);
+  assert.equal((await handleApi(request(`/api/media/${seriesId}/${vid}?token=${token}`, { cookie: member.cookie }), { fetch: () => { throw new Error('reset must revoke token'); } })).status, 410);
+});
+
 test('private media variants are cached and tried when the primary CDN fails', async () => {
   const member = await user();
   const backup = 'https://v.qznovelvod.com/backup.mp4';
   await saveMedia(member.id, seriesId, vid, { url: mediaUrl, source: 'app', variants: [{ url: backup, source: 'app', contentKey: key }, { url: 'https://evil.example/skip', contentKey: key }] });
   const seen = [];
-  const fetch = async (url, options) => { const target = new URL(url); seen.push(target.pathname); if (target.pathname === '/fixture.mp4') return response('', {}, 404); if (target.pathname === '/backup.mp4') return response(encryptedMp4().data, { 'content-type': 'video/mp4' }); throw new Error(`unexpected ${url}`); };
+  const fetch = async (url, options) => { const target = new URL(url); seen.push(target.pathname); if (target.pathname === '/fixture.mp4') throw new TypeError('fetch failed'); if (target.pathname === '/backup.mp4') return response(encryptedMp4().data, { 'content-type': 'video/mp4' }); throw new Error(`unexpected ${url}`); };
   const plan = await handleApi(request(`/api/playback/${seriesId}/${vid}`, { cookie: member.cookie }), { fetch }); const value = await plan.json(); assert.equal(value.proxyUrl, `/api/media/${seriesId}/${vid}`); assert.equal('variants' in value, false); assert.equal('url' in value, false); assert.equal('contentKey' in value, false);
   const media = await handleApi(request(`/api/media/${seriesId}/${vid}`, { cookie: member.cookie }), { fetch }); assert.equal(media.status, 200); assert.deepEqual(seen, ['/fixture.mp4', '/backup.mp4']); const data = Buffer.from(await media.arrayBuffer()); assert.equal(data.indexOf('first sample 123') >= 0, true);
 });
