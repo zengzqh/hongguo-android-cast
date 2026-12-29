@@ -90,7 +90,7 @@ export function extractRouterData(html) {
     const char = html[i];
     if (quoted) {
       if (escaped) escaped = false;
-      else if (char === '\\') quoted = true;
+      else if (char === '\\') escaped = true;
       else if (char === '"') quoted = false;
     } else if (char === '"') quoted = true;
     else if (char === '{') depth++;
@@ -109,18 +109,19 @@ function tagsOf(value) {
 
 export function normalizeSeries(raw, kind = 'catalog') {
   if (!raw || typeof raw !== 'object') return null;
-  const data = kind === 'search' && raw.video_data && typeof raw.video_data === 'object' && Object.keys(raw.video_data).length ? raw.video_data : raw;
-  const seriesId = String(data.series_id || data.seriesId || (kind === 'search' ? raw.keyword : '') || '');
-  const title = text(data.series_name || data.series_title || data.title || (kind === 'search' ? raw.name : ''), 200);
+  const video = kind === 'search' ? raw.video_data : null;
+  const data = Array.isArray(video) ? video.find(item => item && typeof item === 'object' && (item.series_id || item.seriesId) && (item.series_name || item.series_title || item.title)) || video.find(item => item && typeof item === 'object' && (item.series_id || item.seriesId || item.series_title || item.title)) || raw : video && typeof video === 'object' && Object.keys(video).length ? video : raw;
+  const seriesId = String(data.series_id || data.seriesId || (kind === 'search' ? raw.series_id || raw.seriesId || raw.keyword : '') || '');
+  const title = text(data.series_name || data.series_title || data.title || (kind === 'search' ? raw.series_name || raw.series_title || raw.title || raw.name : ''), 200);
   if (!ID.test(seriesId) || !title) return null;
-  const count = number(data.episode_cnt ?? data.episode_count ?? data.episodeCount, 10000) || (Array.isArray(data.episodeVids) ? data.episodeVids.length : 0);
+  const count = number(data.episode_cnt ?? data.episode_count ?? data.episodeCount ?? (kind === 'search' ? raw.episode_cnt ?? raw.episode_count ?? raw.episodeCount : undefined), 10000) || (Array.isArray(data.episodeVids) ? data.episodeVids.length : 0);
   const label = text(data.episode_right_text || data.episode_label || data.episodeLabel, 80);
   const rank = number(data.rank, 10000);
   const heat = text(data.heatText || data.heat, 60);
   return {
-    seriesId, title, coverUrl: webpCover(data.series_cover || data.cover || data.coverUrl),
-    description: text(data.series_intro || data.description), episodeCount: count, episodeLabel: label,
-    tags: tagsOf(data.tags || data.category_list), ...(rank ? { rank } : {}), ...(heat ? { heat } : {}),
+    seriesId, title, coverUrl: webpCover(data.series_cover || data.cover || data.coverUrl || (kind === 'search' ? data.cover_url || raw.series_cover || raw.cover || raw.coverUrl || raw.cover_url : '')),
+    description: text(data.series_intro || data.description || (kind === 'search' ? raw.series_intro || raw.description : '')), episodeCount: count, episodeLabel: label,
+    tags: tagsOf(data.tags || data.category_list || (kind === 'search' ? raw.tags || raw.category_list : undefined)), ...(rank ? { rank } : {}), ...(heat ? { heat } : {}),
   };
 }
 
@@ -191,20 +192,128 @@ export function parseRanking(html, { category = 'hot-drama', page = 1 } = {}) {
   return { items, page: current, totalPages: number(data?.pagination?.totalPages) || Math.max(current, ...pages), total: 0, category };
 }
 
-export function parseSearchPayload(payload) {
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw fail('搜索返回异常数据', 'SEARCH_FORMAT');
-  if (typeof payload.code === 'string' && payload.code !== '0') throw fail('搜索服务暂不可用', 'SEARCH_UNAVAILABLE');
-  if (!Array.isArray(payload.searchList)) throw fail('搜索返回异常数据', 'SEARCH_FORMAT');
-  const items = unique(payload.searchList, 'search');
-  if (!items.length && payload.searchList.length) throw fail('搜索返回的条目无法识别', 'SEARCH_FORMAT');
-  return { items, total: number(payload.totalCount ?? payload.total), page: number(payload.pageNum) || 1,
-    totalPages: number(payload.totalPages), hasMore: payload.hasMore === true };
+function searchData(value, depth = 0) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || depth > 5) return null;
+  for (const key of ['code', 'error_code', 'statusCode']) {
+    if (value[key] != null && ![0, '0', 200, '200'].includes(value[key])) throw fail('搜索服务暂不可用', 'SEARCH_UNAVAILABLE');
+  }
+  if (value.isSuccess === false || value.success === false) throw fail('搜索服务暂不可用', 'SEARCH_UNAVAILABLE');
+  if (Array.isArray(value.searchList) || Array.isArray(value.search_list) || Array.isArray(value.searchResults)) return value;
+  for (const key of ['data', 'result', 'payload', 'searchData', 'searchResult']) {
+    const nested = searchData(value[key], depth + 1);
+    if (nested) return nested;
+  }
+  return null;
 }
 
-export function parseSearchHtml(html) {
-  const data = extractRouterData(html).loaderData?.['search_(keyword)/page'];
-  if (!data || data.isSuccess === false) throw fail('来源搜索暂不可用');
-  return parseSearchPayload(data);
+export function parseSearchPayload(payload, { page = 1, requireExplicitEmpty = false } = {}) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw fail('搜索返回异常数据', 'SEARCH_FORMAT');
+  const data = searchData(payload);
+  if (!data) throw fail('搜索返回异常数据', 'SEARCH_FORMAT');
+  const list = data.searchList || data.search_list || data.searchResults;
+  const items = unique(list, 'search');
+  if (!items.length && list.length) throw fail('搜索返回的条目无法识别', 'SEARCH_FORMAT');
+  const pagination = data.pagination || payload.pagination || {};
+  const current = number(data.pageNum ?? data.page ?? pagination.pageNum ?? pagination.page ?? payload.pageNum ?? payload.page, 1000);
+  if (current && current !== page) throw fail('搜索返回的页码与请求不一致', 'SEARCH_PAGE_MISMATCH');
+  const total = number(data.totalCount ?? data.total ?? pagination.totalCount ?? pagination.total ?? payload.totalCount ?? payload.total);
+  const totalPages = number(data.totalPages ?? pagination.totalPages ?? payload.totalPages, 1000);
+  const explicit = [data.totalCount, data.total, pagination.totalCount, pagination.total, payload.totalCount, payload.total].some(value => value === 0 || value === '0') || current > 0 && [data.hasMore, data.has_more, pagination.hasMore, payload.hasMore].some(value => value === false || value === 'false');
+  if (requireExplicitEmpty && !items.length && !explicit) throw fail('搜索接口未确认空结果', 'SEARCH_FORMAT');
+  return { items, total, page: current || page, totalPages, hasMore: (data.hasMore ?? data.has_more ?? pagination.hasMore ?? payload.hasMore) === true };
+}
+
+function searchRouter(html) {
+  try {
+    const loaders = extractRouterData(html).loaderData || {};
+    const named = loaders['search_(keyword)/page'] || Object.entries(loaders).find(([key]) => /^search(?:_|\/)|\/search\//i.test(key))?.[1];
+    if (named) { const data = searchData(named); if (data) return data; }
+    for (const value of Object.values(loaders)) {
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        try { const data = searchData(value); if (data) return data; } catch (error) { if (error?.code !== 'SEARCH_UNAVAILABLE') throw error; }
+      }
+    }
+  } catch { /* streamed or semantic search below */ }
+  for (const script of String(html).matchAll(/<script\b([^>]*)>/gi)) {
+    if (!/data-fn-name=["']mergeLoaderData["']/.test(script[1])) continue;
+    const encoded = script[1].match(/data-fn-args=(?:"([^"]*)"|'([^']*)')/);
+    if (!encoded) continue;
+    try {
+      const args = JSON.parse(decodeHtml(encoded[1] ?? encoded[2]));
+      if (!/^search(?:_|\/)|\/search\//i.test(String(args[0])) || !Array.isArray(args[1])) continue;
+      for (const entry of args[1]) {
+        if (entry?.key !== 'content' || entry?.routerDataFnName !== 'p') continue;
+        const raw = entry.routerDataFnArgs?.[0], value = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        const data = searchData(value); if (data) return data;
+      }
+    } catch { /* another streamed route or semantic search may still contain results */ }
+  }
+  return null;
+}
+
+function recommendationHeading(value) { return /^(?:为你)?(?:推荐|热门推荐|热播推荐|猜你喜欢|相关推荐|热门短剧|热门榜单|更多推荐|更多短剧|热门|更多)(?:短剧|列表)?$/.test(searchTitle(value)); }
+function beforeRecommendations(value) {
+  for (const heading of value.matchAll(/<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>/gi)) if (recommendationHeading(heading[1])) return value.slice(0, heading.index);
+  return value;
+}
+function searchScope(html) {
+  const opening = /<(section|div|main|ul|ol)\b[^>]*(?:aria-label|class|id|data-testid)=["'][^"']*(?:search[-_ ]?(?:results?|list)(?![A-Za-z0-9_]|[-_ ](?:list[-_ ])?(?:item|card|entry))|搜索结果)[^"']*["'][^>]*>/gi;
+  for (const match of html.matchAll(opening)) {
+    const from = match.index + match[0].length, tag = match[1], tail = html.slice(from), pattern = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'gi');
+    let depth = 1, scoped = tail;
+    for (const candidate of tail.matchAll(pattern)) {
+      if (candidate[1]) depth--; else if (!/\/>$/.test(candidate[0])) depth++;
+      if (!depth) { scoped = tail.slice(0, candidate.index); break; }
+    }
+    return beforeRecommendations(scoped);
+  }
+  const heading = /<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>/gi;
+  for (const match of html.matchAll(heading)) if (/搜索结果|搜索到|相关短剧/.test(plain(match[1]))) return beforeRecommendations(html.slice(match.index + match[0].length));
+  const title = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '';
+  if (/搜索结果|搜索到|相关短剧/.test(plain(title))) return beforeRecommendations(html);
+  return '';
+}
+
+function searchTitle(value) { return decodeHtml(String(value || '').replace(/<br\s*\/?\s*>/gi, ' ').replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim(); }
+
+function matchingTitle(title, keyword) {
+  const normalize = value => String(value || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+  const terms = String(keyword || '').normalize('NFKC').trim().toLowerCase().split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
+  const clean = normalize(title);
+  return !!clean && (!terms.length || terms.every(term => clean.includes(term)) || clean.includes(normalize(keyword)));
+}
+
+export function parseSearchHtml(html, { keyword = '', page = 1 } = {}) {
+  if (typeof html !== 'string' || !html.trim() || html.length > MAX_HTML) throw fail('来源搜索暂不可用', 'SEARCH_UNAVAILABLE');
+  const data = searchRouter(html);
+  if (data) return parseSearchPayload(data, { page });
+  if (page !== 1) throw fail('来源搜索未返回指定页码', 'SEARCH_PAGE_MISMATCH');
+  const scope = searchScope(html), items = [];
+  const hrefId = value => { try { const url = new URL(decodeHtml(value), SITE); if (url.origin === SITE) return url.pathname === '/detail' ? url.searchParams.get('series_id') || '' : url.pathname.match(/^\/player\/([1-9]\d{0,29})(?:\/|$)/)?.[1] || ''; } catch { /* unrelated link */ } return ''; };
+  for (const article of scope.matchAll(/<(article|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    const body = article[2], links = [...body.matchAll(/<a\b[^>]*\bhref=(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi)];
+    const link = links.find(candidate => ID.test(hrefId(candidate[1] ?? candidate[2])));
+    if (!link) continue;
+    const id = hrefId(link[1] ?? link[2]);
+    const heading = body.match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i);
+    const image = body.match(/<img\b[^>]*>/i)?.[0] || '', cover = image.match(/\bsrc=(?:"([^"]*)"|'([^']*)')/i), alt = image.match(/\balt=(?:"([^"]*)"|'([^']*)')/i);
+    const title = searchTitle(heading?.[1] || (alt?.[1] ?? alt?.[2]) || link[3]);
+    if (!title || /^(?:播放正片|详情|查看|第\s*\d+\s*集|\d+)$/.test(title) || /推荐|广告|猜你喜欢/.test(title) || /(?:recommend|advert|guess)[-_ ]?(?:card|item|list)/i.test(article[0].match(/^<[^>]+>/)?.[0] || '')) continue;
+    const count = plain(body).match(/(?:全|共|更新至|更新到)?\s*(\d{1,5})\s*集/);
+    items.push({ seriesId: id, title, cover: cover ? decodeHtml(cover[1] ?? cover[2]) : '', episodeCount: count?.[1] || 0 });
+  }
+  if (!items.length && scope) for (const link of scope.matchAll(/<a\b[^>]*\bhref=(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi)) {
+    let id = '';
+    try { const url = new URL(decodeHtml(link[1] ?? link[2]), SITE); if (url.origin === SITE) id = url.pathname === '/detail' ? url.searchParams.get('series_id') || '' : url.pathname.match(/^\/player\/([1-9]\d{0,29})(?:\/|$)/)?.[1] || ''; } catch { continue; }
+    const title = searchTitle(link[3]);
+    if (ID.test(id) && title && !/^(?:播放正片|详情|查看|第\s*\d+\s*集|\d+)$/.test(title) && matchingTitle(title, keyword)) items.push({ seriesId: id, title });
+  }
+  const normalized = unique(items, 'search');
+  if (!normalized.length) {
+    if (scope && /没有找到|未找到|暂无相关|没有相关|未搜到|没有搜到|搜索结果为空|无搜索结果/.test(plain(scope))) return { items: [], total: 0, page, totalPages: 0, hasMore: false };
+    throw fail('来源搜索暂不可用，未返回相关短剧', 'SEARCH_UNAVAILABLE');
+  }
+  return { items: normalized, total: 0, page, totalPages: 0, hasMore: false };
 }
 
 function detailData(html, seriesId, playback = false) {
@@ -279,7 +388,8 @@ export function parsePlayback(html, seriesId, vid) {
     if (!Number.isFinite(duration) || duration < 1 || duration > 7200 || ![width, height].every(n => Number.isInteger(n) && n > 0 && n <= 16384)) throw fail('官网缺少可验证的分集时长或尺寸', 'EPISODE_UNAVAILABLE', 403);
     return { guest: true, seriesId, vid, duration, width, height };
   }
-  if (!seo || seo.available !== true || String(seo.seriesId || '') !== seriesId || String(seo.itemId || '') !== vid) throw fail('官网未开放本集公开播放，请在官方应用查看', 'EPISODE_UNAVAILABLE', 403);
+  if (seo && (seo.available === false || seo.seriesId != null && String(seo.seriesId) !== seriesId || seo.itemId != null && String(seo.itemId) !== vid)) throw fail('官网未开放本集公开播放，请在官方应用查看', 'EPISODE_UNAVAILABLE', 403);
+  if (seo?.available === true && (String(seo.seriesId || '') !== seriesId || String(seo.itemId || '') !== vid)) throw fail('官网未开放本集公开播放，请在官方应用查看', 'EPISODE_UNAVAILABLE', 403);
   for (const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     if (!/\btype\s*=\s*["']application\/ld\+json["']/i.test(script[1])) continue;
     let json; try { json = JSON.parse(script[2]); } catch { continue; }

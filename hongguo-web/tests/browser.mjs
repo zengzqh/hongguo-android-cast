@@ -30,7 +30,7 @@ catch (error) { await new Promise(resolve => server.httpServer.close(resolve)); 
 const page = await instance.newPage({ viewport: { width: 1440, height: 950 }, deviceScaleFactor: 1 });
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
-let online = false, statusFailure = false, sessionFailure = false, loginFailure = false, delayedSession = null, identityRegistered = true, configRefreshed = false, mediaFixture = null;
+let online = false, statusFailure = false, sessionFailure = false, loginFailure = false, delayedSession = null, identityRegistered = true, configRefreshed = false, mediaFixture = null, mediaFailure = false;
 const calls = [];
 const unavailable = '访问密码尚未配置。请在 Cloudflare Pages 的 Production 环境变量中设置 SITE_PASSWORD，然后重新部署。';
 await page.route('**/api/**', async route => {
@@ -46,12 +46,26 @@ await page.route('**/api/**', async route => {
     if (!online) return send({ error: '测试：官网暂时不可用。', code: 'TEST_OFFLINE' }, 502);
     return send({ items: [series], page: 1, totalPages: 1, total: 1, category: url.searchParams.get('category') });
   }
-  if (url.pathname === '/api/search') return send({ items: [series], page: 1, total: 1 });
+  if (url.pathname === '/api/search') {
+    const keyword = url.searchParams.get('q'), page = Number(url.searchParams.get('page') || 1), cursor = url.searchParams.get('cursor');
+    if (keyword === '空搜索浏览器测试') return send({ items: [], page: 1, total: 0, totalPages: 0, hasMore: false });
+    if (keyword === '分页浏览器测试') {
+      if (page === 1) return send({ items: [series], page: 1, total: 0, totalPages: 0, hasMore: true, cursor: 'browser-cursor-1' });
+      if (page === 2 && cursor === 'browser-cursor-1') return send({ items: [{ ...series, seriesId: '9876543210', title: '分页第二页' }], page: 2, total: 0, totalPages: 0, hasMore: true, cursor: 'browser-cursor-2' });
+      if (page === 3 && cursor === 'browser-cursor-2') return send({ items: [], page: 3, total: 0, totalPages: 0, hasMore: false });
+      return send({ error: 'missing search cursor' }, 400);
+    }
+    return send({ items: [series], page: 1, total: 1 });
+  }
   if (url.pathname === '/api/detail/1234567890') return send(detail);
   if (url.pathname === '/api/playback/identity') { if (route.request().method() === 'DELETE') { identityRegistered = false; return send({ reset: true, identity: { registered: false } }); } return send({ registered: identityRegistered }); }
   if (url.pathname === '/api/playback/config') { if (route.request().method() === 'POST') configRefreshed = true; return send({ source: configRefreshed ? 'remote' : 'builtin', summary: '真机模式 · f21=369 · 7.4.5.32（5 路）', updatedAt: '2026-12-03T11:20:00Z', routeCount: 5, order: ['player_v1_device', 'preload_device', 'preload_backup', 'video_tab_device', 'video_tab_alt'], ...(configRefreshed ? { message: '已更新线路配置：真机模式', refreshed: true } : {}) }); }
-  if (url.pathname === '/api/playback/1234567890/2222222222') return send({ seriesId: '1234567890', vid: '2222222222', source: 'app', proxyUrl: '/api/media/1234567890/2222222222' });
-  if (url.pathname === '/api/media/1234567890/2222222222' && mediaFixture) return route.fulfill({ status: 200, headers: { 'Content-Type': 'video/webm', 'Accept-Ranges': 'bytes', 'Content-Length': String(mediaFixture.length) }, body: mediaFixture });
+  if (url.pathname === '/api/playback/1234567890/2222222222') return send({ seriesId: '1234567890', vid: '2222222222', source: 'app', proxyUrl: '/api/media/1234567890/2222222222', mediaToken: 'v1_browser-token' });
+  if (url.pathname === '/api/media/1234567890/2222222222') {
+    if (url.searchParams.get('token') !== 'v1_browser-token') return send({ error: 'missing media token' }, 410);
+    if (mediaFailure) return send({ error: '测试：片源暂不可用（HTTP 403）', code: 'MEDIA_UNAVAILABLE' }, 502);
+    if (mediaFixture) return route.fulfill({ status: 200, headers: { 'Content-Type': 'video/webm', 'Accept-Ranges': 'bytes', 'Content-Length': String(mediaFixture.length) }, body: mediaFixture });
+  }
   if (url.pathname.startsWith('/api/playback/')) return send({ error: '测试：官网未开放本集。', code: 'EPISODE_UNAVAILABLE' }, 403);
   return send({ error: 'not found' }, 404);
 });
@@ -130,8 +144,22 @@ try {
   ].join(''), 'base64'); assert.equal(mediaFixture.length, 789);
   await page.getByRole('button', { name: '02', exact: true }).click(); await page.locator('video').waitFor();
   await page.waitForFunction(() => { const video = document.querySelector('video'); return video && video.readyState >= 2 && video.videoWidth === 64; });
-  assert.equal(await page.locator('video').getAttribute('src'), './api/media/1234567890/2222222222'); assert.ok(calls.includes('/api/media/1234567890/2222222222'));
+  assert.equal(await page.locator('video').getAttribute('src'), './api/media/1234567890/2222222222?token=v1_browser-token'); assert.ok(calls.includes('/api/media/1234567890/2222222222?token=v1_browser-token'));
+  assert.equal(await page.getByRole('link', { name: '下载本集' }).getAttribute('href'), './api/media/1234567890/2222222222?token=v1_browser-token&download=1');
+  mediaFailure = true; await page.getByRole('button', { name: '02', exact: true }).click();
+  await page.getByText('测试：片源暂不可用（HTTP 403）', { exact: true }).waitFor();
+  mediaFailure = false; await page.getByRole('button', { name: '重试', exact: true }).click();
+  await page.waitForFunction(() => { const video = document.querySelector('video'); return video && video.readyState >= 2 && video.videoWidth === 64; });
   await page.getByRole('button', { name: '关闭详情' }).click();
+  await page.getByRole('textbox', { name: '输入剧名、分享链接或剧集 ID' }).fill('分页浏览器测试'); await page.getByRole('button', { name: '搜索', exact: true }).last().click();
+  await page.getByRole('button', { name: '下一页' }).click(); await page.getByRole('button', { name: '打开分页第二页' }).waitFor();
+  assert.ok(calls.some(path => path.includes('cursor=browser-cursor-1')));
+  await page.getByRole('button', { name: '下一页' }).click(); await page.getByRole('heading', { name: '没有找到相关短剧' }).waitFor();
+  assert.ok(calls.some(path => path.includes('cursor=browser-cursor-2'))); assert.equal(await page.getByRole('button', { name: '下一页' }).isDisabled(), true);
+  await page.getByRole('button', { name: '上一页' }).click(); await page.getByRole('button', { name: '打开分页第二页' }).waitFor();
+  await page.getByRole('button', { name: '上一页' }).click(); await page.getByRole('button', { name: '打开浏览器测试剧' }).waitFor();
+  await page.getByRole('textbox', { name: '输入剧名、分享链接或剧集 ID' }).fill('空搜索浏览器测试'); await page.getByRole('button', { name: '搜索', exact: true }).last().click();
+  await page.getByRole('heading', { name: '没有找到相关短剧' }).waitFor(); assert.equal(await page.getByRole('button', { name: '上一页' }).count(), 0);
   await page.getByRole('button', { name: '我的追剧', exact: true }).click(); await page.getByRole('button', { name: '打开浏览器测试剧' }).waitFor();
   await page.reload({ waitUntil: 'networkidle' }); await page.getByRole('button', { name: '打开浏览器测试剧' }).waitFor();
   await page.getByRole('button', { name: '发现短剧', exact: true }).click();

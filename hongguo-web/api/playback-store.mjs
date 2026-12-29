@@ -78,10 +78,11 @@ export async function getMedia(userId, seriesId, vid) {
 export async function saveMedia(userId, seriesId, vid, plan) {
   if (!plan?.url || typeof plan.url !== 'string' || plan.url.length > 16384) return;
   const expiry = Math.min(Date.now() + 15 * 60 * 1000, Number(plan.urlExpiresAt) > 0 ? Number(plan.urlExpiresAt) * 1000 : Infinity);
-  const variants = Array.isArray(plan.variants) ? plan.variants.filter(item => item?.url && typeof item.url === 'string' && item.url.length <= 16384 && (!item.contentKey || /^[a-f\d]{32}$/i.test(item.contentKey))).slice(0, 7).map(item => ({ url: item.url, source: item.source || plan.source || 'web', ...(item.contentKey ? { contentKey: item.contentKey } : {}) })) : [];
+  const variants = Array.isArray(plan.variants) ? plan.variants.filter(item => item?.url && typeof item.url === 'string' && item.url.length <= 16384 && (!item.contentKey || /^[a-f\d]{32}$/i.test(item.contentKey))).slice(0, 7).map(item => ({ url: item.url, source: item.source || plan.source || 'web', ...(item.contentKey ? { contentKey: item.contentKey } : {}), ...(typeof item.userAgent === 'string' && item.userAgent.length <= 512 ? { userAgent: item.userAgent } : {}) })) : [];
   const key = mediaKey(userId, seriesId, vid);
   for (const [candidate, value] of media) if (value.expires_at <= Date.now()) media.delete(candidate);
   media.delete(key);
   if (media.size >= MAX_MEDIA) media.delete(media.keys().next().value);
-  media.set(key, { url: plan.url, source: plan.source || 'web', content_key: plan.contentKey || null, variants: JSON.stringify(variants), expires_at: expiry });
+  const metadata = Object.fromEntries(['quality', 'codec', 'width', 'height', 'guestPlayback', 'expectedDurationSeconds', 'urlExpiresAt', 'identityGeneration', 'userAgent'].filter(name => plan[name] !== undefined).map(name => [name, plan[name]]));
+  media.set(key, { url: plan.url, source: plan.source || 'web', content_key: plan.contentKey || null, variants: JSON.stringify(variants), expires_at: expiry, metadata });
 }

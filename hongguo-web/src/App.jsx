@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from './icons.jsx';
-import { api, coverProxy, seriesInput, shareLink } from './api.js';
+import { api, coverProxy, mediaError, mediaHref, seriesInput, shareLink } from './api.js';
 import { compact, readPreferenceStore, readStore, saveFavorite, saveHistory, timeText, writeStore } from './storage.js';
 import { DEFAULT_PREFERENCES, normalizePreferences } from './preferences.js';
 import { AuthPanel, SettingsPanel } from './account.jsx';
@@ -95,8 +95,8 @@ function Empty({ icon = 'film', title, text, action, onAction, external = false,
   </div>;
 }
 
-function Pager({ data, page, setPage, label = '页' }) {
-  if (!data || (data.totalPages || 0) <= 1 && !data.hasMore) return null;
+function Pager({ data, page, setPage, label = '页', allowBack = false }) {
+  if (!data || (data.totalPages || 0) <= 1 && !data.hasMore && (page <= 1 || !allowBack)) return null;
   const canNext = data.hasMore || data.totalPages > page;
   return <div className="pager"><button type="button" className="button secondary small" disabled={page <= 1} onClick={() => setPage(page - 1)}><Icon name="chevron" className="rotate" size={17} />上一页</button><span>第 {page} {label}{data.totalPages ? ` / 共 ${data.totalPages} ${label}` : ''}</span><button type="button" className="button secondary small" disabled={!canNext} onClick={() => setPage(page + 1)}>下一页<Icon name="chevron" size={17} /></button></div>;
 }
@@ -130,6 +130,8 @@ function Detail({ selected, close, favorites, toggleFavorite, history, recordHis
   const [episodePage, setEpisodePage] = useState(0);
   const video = useRef(null);
   const request = useRef(null);
+  const diagnostic = useRef(null);
+  const playGeneration = useRef(0);
   const lastSave = useRef(0);
   const resource = useResource(`detail:${selected.seriesId}`, signal => api(`detail/${selected.seriesId}`, { signal }));
   const item = resource.data ? { ...selected, ...resource.data } : selected;
@@ -142,7 +144,7 @@ function Detail({ selected, close, favorites, toggleFavorite, history, recordHis
     setActive(initial);
     setEpisodePage(Math.floor(Math.max(0, episodes.indexOf(initial)) / 30));
   }, [resource.data?.seriesId]);
-  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => () => { request.current?.abort(); diagnostic.current?.abort(); playGeneration.current++; }, []);
   useEffect(() => {
     if (play.status === 'ready' && video.current) {
       video.current.playbackRate = preferences.speed;
@@ -153,7 +155,7 @@ function Detail({ selected, close, favorites, toggleFavorite, history, recordHis
   useEffect(() => { if (video.current) video.current.playbackRate = preferences.speed; }, [preferences.speed]);
   const playEpisode = async episode => {
     if (!episode) return;
-    request.current?.abort();
+    request.current?.abort(); diagnostic.current?.abort(); playGeneration.current++;
     const controller = new AbortController(); request.current = controller;
     setActive(episode); setPlay({ status: 'loading', data: null, error: '' }); lastSave.current = 0;
     try {
@@ -163,6 +165,16 @@ function Detail({ selected, close, favorites, toggleFavorite, history, recordHis
     } catch (error) {
       if (error.name !== 'AbortError') setPlay({ status: 'error', data: null, error: error.message || '播放暂不可用。' });
     }
+  };
+  const onVideoError = event => {
+    const element = event.currentTarget, plan = play.data, code = element.error?.code, generation = playGeneration.current;
+    if (!plan || !element.error) return;
+    diagnostic.current?.abort();
+    const controller = new AbortController(); diagnostic.current = controller;
+    const fallback = code === 3 ? '视频解码失败，当前浏览器可能不支持该片源编码。可重试或前往官网。' : code === 2 ? '视频连接中断，请检查网络后重试。' : '视频暂时无法播放。可重试或前往官网。';
+    setPlay(value => ({ ...value, status: 'error', error: fallback }));
+    const timer = setTimeout(() => controller.abort(), 5000);
+    mediaError(plan, code, controller.signal).then(error => { if (generation === playGeneration.current) setPlay(value => value.status === 'error' ? { ...value, error } : value); }).finally(() => clearTimeout(timer));
   };
   const onTime = () => {
     if (!preferences.resume || !video.current || !active || !Number.isFinite(video.current.currentTime)) return;
@@ -187,8 +199,8 @@ function Detail({ selected, close, favorites, toggleFavorite, history, recordHis
       {play.status !== 'idle' && <div className="player-shell"><div className="player-stage">
         {play.status === 'loading' && <div className="player-message"><span className="spinner" /><p>正在获取可播放片源…</p></div>}
         {play.status === 'error' && <div className="player-message"><Icon name="cloud" size={36} /><h3>暂时无法播放</h3><p>{play.error}</p><button type="button" className="button secondary small" onClick={() => playEpisode(active)}><Icon name="refresh" size={16} />重试</button></div>}
-        {play.status === 'ready' && playable && <video ref={video} key={play.data.proxyUrl} src={`.${play.data.proxyUrl}`} controls playsInline preload="metadata" referrerPolicy="no-referrer" onTimeUpdate={onTime} onPlay={() => recordHistory(item, active, video.current?.currentTime || 0)} onLoadedMetadata={() => { if (video.current) video.current.playbackRate = preferences.speed; if (prior?.episodeId === active?.vid && prior.position && video.current) video.current.currentTime = prior.position; }} onEnded={next} onError={() => setPlay(value => ({ ...value, status: 'error', error: '视频暂时无法播放，可能受官网或浏览器限制。可重试或前往官网。' }))} />}
-      </div><div className="player-caption"><span><Icon name="play" size={16} />{active ? `第 ${active.index} 集` : '播放'}</span>{play.data?.proxyUrl && <a href={`.${play.data.proxyUrl}?download=1`} className="text-link"><Icon name="download" size={17} />下载本集</a>}<a href={item.sourceUrl || `https://hongguoduanju.com/detail?series_id=${item.seriesId}`} target="_blank" rel="noreferrer" className="text-link">在官网查看 <Icon name="external" size={15} /></a></div></div>}
+        {play.status === 'ready' && playable && <video ref={video} key={play.data.proxyUrl} src={mediaHref(play.data)} controls playsInline preload="metadata" referrerPolicy="no-referrer" onTimeUpdate={onTime} onPlay={() => recordHistory(item, active, video.current?.currentTime || 0)} onLoadedMetadata={() => { if (video.current) video.current.playbackRate = preferences.speed; if (prior?.episodeId === active?.vid && prior.position && video.current) video.current.currentTime = prior.position; }} onEnded={next} onError={onVideoError} />}
+      </div><div className="player-caption"><span><Icon name="play" size={16} />{active ? `第 ${active.index} 集` : '播放'}</span>{play.data?.proxyUrl && <a href={mediaHref(play.data, true)} className="text-link"><Icon name="download" size={17} />下载本集</a>}<a href={item.sourceUrl || `https://hongguoduanju.com/detail?series_id=${item.seriesId}`} target="_blank" rel="noreferrer" className="text-link">在官网查看 <Icon name="external" size={15} /></a></div></div>}
       <section className="episode-section"><header><div><h3>选集 <span>EPISODES</span></h3><p>{resource.loading ? '正在读取分集…' : episodes.length ? `${episodes.length} 集已展示${item.previewOnly ? ' · 官网仅展示部分分集' : ''}` : '暂无可展示的分集'}</p></div>{groups > 1 && <div className="episode-pages">{Array.from({ length: groups }, (_, index) => <button type="button" key={index} aria-pressed={episodePage === index} onClick={() => setEpisodePage(index)}>{index * 30 + 1}–{Math.min((index + 1) * 30, episodes.length)}</button>)}</div>}</header>
         {resource.error && <div className="detail-error"><p>{resource.error}</p><button type="button" className="text-link" onClick={resource.reload}>重试 <Icon name="refresh" size={15} /></button></div>}
         {resource.loading && !episodes.length ? <div className="episode-skeleton"><span /><span /><span /><span /></div> : episodes.length ? <div className="episode-grid">{episodes.slice(episodePage * 30, episodePage * 30 + 30).map(episode => <button type="button" key={episode.vid} className={active?.vid === episode.vid ? 'active' : ''} aria-pressed={active?.vid === episode.vid} onClick={() => playEpisode(episode)}><span>{String(episode.index).padStart(2, '0')}</span>{active?.vid === episode.vid && <Icon name="play" size={13} />}</button>)}</div> : null}
@@ -228,9 +240,16 @@ export default function App() {
   const [toast, setToast] = useState('');
   const searchRef = useRef(null);
   const contentRef = useRef(null);
+  const searchCursors = useRef({ keyword: '', pages: {} });
   const catalog = useResource(`catalog:${category}:${genre}:${page}`, signal => api(`catalog?${new URLSearchParams({ category, page, ...(genre ? { genre } : {}) })}`, { signal }), Boolean(sessionInfo.user) && view === 'discover');
   const ranking = useResource(`rank:${view === 'rank' ? board : 'hot-drama'}:${view === 'rank' ? rankPage : 1}`, signal => api(`catalog?${new URLSearchParams({ category: view === 'rank' ? board : 'hot-drama', page: view === 'rank' ? rankPage : 1 })}`, { signal }), Boolean(sessionInfo.user) && (view === 'rank' || view === 'discover'));
-  const search = useResource(query ? `search:${query}:${searchPage}` : '', signal => api(`search?${new URLSearchParams({ q: query, page: searchPage })}`, { signal }), Boolean(sessionInfo.user) && view === 'search' && Boolean(query));
+  const search = useResource(query ? `search:${query}:${searchPage}` : '', async signal => {
+    if (searchCursors.current.keyword !== query) searchCursors.current = { keyword: query, pages: {} };
+    const cursor = searchPage > 1 ? searchCursors.current.pages[searchPage - 1] : '';
+    const data = await api(`search?${new URLSearchParams({ q: query, page: searchPage, ...(cursor ? { cursor } : {}) })}`, { signal });
+    if (searchCursors.current.keyword === query && data?.cursor) searchCursors.current.pages[searchPage] = data.cursor;
+    return data;
+  }, Boolean(sessionInfo.user) && view === 'search' && Boolean(query));
   const notify = useCallback(message => setToast(message), []);
   const applyUser = useCallback(user => {
     sessionEpoch.current++;
@@ -290,7 +309,7 @@ export default function App() {
   const closeAbout = useCallback(() => setAbout(false), []);
   const clearData = key => { if (key === 'history') setHistory([]); if (key === 'favorites') setFavorites([]); if (key === 'search') setSearchHistory([]); };
   const logout = async () => {
-    try { await api('auth/logout', { method: 'POST' }); sessionEpoch.current++; setSessionInfo(value => ({ ...value, user: null })); navigate('login'); notify('已退出登录。'); }
+    try { await api('auth/logout', { method: 'POST' }); sessionEpoch.current++; searchCursors.current = { keyword: '', pages: {} }; setSearchPage(1); setSessionInfo(value => ({ ...value, user: null })); navigate('login'); notify('已退出登录。'); }
     catch (error) { notify(error.message || '暂时无法退出，请重试。'); }
   };
   const toggleFavorite = item => { const clean = compact(item); if (clean) setFavorites(value => saveFavorite(value, clean)); };
@@ -308,6 +327,7 @@ export default function App() {
       catch (error) { notify(error.message || '无法识别该分享链接。'); return; }
     }
     if (text.length > 100) { notify('搜索词不能超过 100 字。'); return; }
+    if (searchCursors.current.keyword !== text) searchCursors.current = { keyword: text, pages: {} };
     setQuery(text); setSearchPage(1); setView('search'); setSelected(null);
     window.history.pushState(null, '', `${window.location.pathname}#search?q=${encodeURIComponent(text)}`);
     if (preferences.rememberSearch) setSearchHistory(value => [text, ...value.filter(row => row !== text)].slice(0, 12));
@@ -343,7 +363,8 @@ export default function App() {
           {view === 'discover' && <div className="filter-row"><div className="filter-chips"><button type="button" className={!genre ? 'active' : ''} aria-pressed={!genre} onClick={() => { setGenre(''); setPage(1); }}>全部题材</button>{(catalog.data?.genres || []).slice(0, 8).map(item => <button type="button" key={item.slug} className={genre === item.slug ? 'active' : ''} aria-pressed={genre === item.slug} onClick={() => { setGenre(item.slug); setPage(1); }}>{item.label}</button>)}{!catalog.data?.genres?.length && <span className="filter-note"><span />{categoryLabel} · 来自红果官网</span>}</div><span className="count-note">{catalog.data?.total ? `${catalog.data.total} 部短剧` : '官网实时内容'}</span></div>}
           {view === 'rank' && <div className="filter-row"><div className="filter-chips board-chips">{BOARDS.map(item => <button type="button" key={item.id} className={board === item.id ? 'active' : ''} aria-pressed={board === item.id} onClick={() => { setBoard(item.id); setRankPage(1); }}>{item.label}</button>)}</div><span className="count-note">按官网榜单排序</span></div>}
           {view === 'search' && <><form className="page-search" onSubmit={event => { event.preventDefault(); submit(input); }} role="search"><Icon name="search" size={23} /><input value={input} onChange={event => setInput(event.target.value)} placeholder="输入剧名、分享链接或剧集 ID" aria-label="输入剧名、分享链接或剧集 ID" maxLength={4096} /><button type="submit" className="button primary">搜索 <Icon name="arrow" size={19} /></button></form><div className="search-suggestions"><span>试试搜索</span>{SUGGESTIONS.map(word => <button type="button" key={word} onClick={() => submit(word)}>{word}</button>)}</div>{searchHistory.length > 0 && <div className="search-history"><span><Icon name="history" size={16} />最近搜索</span>{searchHistory.slice(0, 6).map(word => <button type="button" key={word} onClick={() => submit(word)}>{word}</button>)}<button type="button" className="clear-search" aria-label="清空搜索历史" onClick={() => setSearchHistory([])}><Icon name="trash" size={15} /></button></div>}</>}
-          {activeResource.loading && !pageItems.length ? <Skeleton /> : activeResource.error && !pageItems.length ? <Empty icon="cloud" title={view === 'search' ? '暂时无法搜索红果官网' : '暂时连接不上红果官网'} text={activeResource.error || '当前网络或官网暂不可用。可以稍后重试，也可以直接前往红果官网。'} action="重新加载" onAction={activeResource.reload} external /> : !pageItems.length ? (view === 'search' && !query ? <Empty icon="search" title="下一部好剧，从搜索开始" text="输入剧名、红果分享链接或数字剧集 ID，也可以点击上方的热门搜索词。" /> : <Empty icon="search" title={view === 'search' ? '没有找到相关短剧' : '这里暂时没有短剧'} text={view === 'search' ? '换个关键词试试，或前往红果官网搜索。' : '可以切换其他分类，或稍后再试。'} action={view === 'search' ? undefined : '重新加载'} onAction={activeResource.reload} external={view === 'search'} />) : <><div className="poster-grid">{pageItems.map(item => <Poster key={item.seriesId} item={item} onOpen={open} />)}</div><Pager data={activeResource.data} page={view === 'rank' ? rankPage : view === 'search' ? searchPage : page} setPage={view === 'rank' ? setRankPage : view === 'search' ? setSearchPage : setPage} /></>}
+          {activeResource.loading && !pageItems.length ? <Skeleton /> : activeResource.error && !pageItems.length ? <Empty icon="cloud" title={view === 'search' ? '暂时无法搜索红果官网' : '暂时连接不上红果官网'} text={activeResource.error || '当前网络或官网暂不可用。可以稍后重试，也可以直接前往红果官网。'} action="重新加载" onAction={activeResource.reload} external /> : !pageItems.length ? (view === 'search' && !query ? <Empty icon="search" title="下一部好剧，从搜索开始" text="输入剧名、红果分享链接或数字剧集 ID，也可以点击上方的热门搜索词。" /> : <Empty icon="search" title={view === 'search' ? '没有找到相关短剧' : '这里暂时没有短剧'} text={view === 'search' ? '换个关键词试试，或前往红果官网搜索。' : '可以切换其他分类，或稍后再试。'} action={view === 'search' ? undefined : '重新加载'} onAction={activeResource.reload} external={view === 'search'} />) : <><div className="poster-grid">{pageItems.map(item => <Poster key={item.seriesId} item={item} onOpen={open} />)}</div><Pager data={activeResource.data} page={view === 'rank' ? rankPage : view === 'search' ? searchPage : page} setPage={view === 'rank' ? setRankPage : view === 'search' ? setSearchPage : setPage} allowBack={view === 'search'} /></>}
+          {view === 'search' && !pageItems.length && search.data && searchPage > 1 && <Pager data={search.data} page={searchPage} setPage={setSearchPage} allowBack />}
           {activeResource.error && pageItems.length > 0 && <div className="inline-error"><span>{activeResource.error}，仍显示上次内容。</span><button type="button" className="text-link" onClick={activeResource.reload}>重试 <Icon name="refresh" size={15} /></button></div>}
         </section>}
         {!gated && view === 'discover' && ranking.data?.items?.length > 0 && <section className="browse-section ranking-preview"><header className="section-heading"><div><div className="heading-kicker">TRENDING NOW</div><h2><Icon name="flame" size={25} />正在热播<span className="heading-dot" /></h2><p>大家正在追，热度不止。</p></div><button type="button" className="text-link" onClick={() => navigate('rank')}>查看完整榜单 <Icon name="arrow" size={18} /></button></header><div className="poster-grid">{ranking.data.items.slice(0, 6).map(item => <Poster key={item.seriesId} item={item} onOpen={open} />)}</div></section>}

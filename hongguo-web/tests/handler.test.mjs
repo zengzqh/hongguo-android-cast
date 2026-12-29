@@ -2,6 +2,9 @@ import test, { before } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleApi as rawHandleApi } from '../api/handler.mjs';
 import { fixtureSession, TEST_PASSWORD } from './fixtures.mjs';
+import { saveIdentity } from '../api/playback-store.mjs';
+import { APP_SEARCH_API } from '../api/app-search-signature.mjs';
+import { packSearchCursor } from '../api/app-search.mjs';
 
 let sessionCookie = '';
 const handleApi = (request, options = {}) => rawHandleApi(request, { env: { SITE_PASSWORD: TEST_PASSWORD }, ...options });
@@ -43,6 +46,122 @@ test('API returns catalog and search JSON, never an arbitrary proxy', async () =
   assert.equal((await handleApi(request('/api/catalog?category=../../etc'), { fetch })).status, 400);
   assert.equal((await handleApi(request('/api/missing'), { fetch })).status, 404);
   assert.equal((await handleApi(request('/api/search', { method: 'POST' }), { fetch })).status, 405);
+});
+
+test('web search prefers the App, carries its cursor across pages and keeps a valid empty result', async () => {
+  const fixture = await fixtureSession();
+  assert.equal(await saveIdentity(fixture.user.id, 0, { device_id: '7000000000000000001', iid: '7000000000000000002', cdid: '00000000-0000-4000-8000-000000000003' }), true);
+  const get = path => request(path, { headers: { Cookie: fixture.cookie } });
+  const calls = [];
+  const fetch = async (url, options) => {
+    const target = new URL(url); calls.push(target);
+    if (target.hostname === 'hongguoduanju.com') return response(JSON.stringify({ searchList: [], totalCount: 0 }));
+    assert.equal(target.origin + target.pathname, APP_SEARCH_API); assert.equal(options.redirect, 'manual'); assert.ok(options.headers['x-medusa']);
+    const keyword = target.searchParams.get('query'), page = target.searchParams.get('offset') === '20' ? 2 : 1;
+    if (keyword === '应用优先测试' && page === 2) { assert.equal(target.searchParams.get('search_id'), 'sid-web'); assert.equal(target.searchParams.get('passback'), 'pb-web'); }
+    const data = keyword === '应用空结果测试' ? [] : [{ search_high_light: { title: { text: page === 1 ? '应用优先测试第一集' : '应用优先测试第二集' } }, video_data: [{ series_id: page === 1 ? '7694610112064801854' : '7694610112064801855', title: 'ignored' }] }];
+    return response(JSON.stringify({ code: 0, data: { search_tabs: [{ tab_type: 11, data, has_more: page === 1 && keyword !== '应用空结果测试', search_id: 'sid-web', passback: 'pb-web', next_offset: 20 }] } }));
+  };
+  const first = await handleApi(get(`/api/search?q=${encodeURIComponent('应用优先测试')}`), { fetch });
+  assert.equal(first.status, 200); const data = await first.json(); assert.equal(data.source, 'app'); assert.equal(data.items[0].seriesId, '7694610112064801854'); assert.ok(data.cursor);
+  const second = await handleApi(get(`/api/search?${new URLSearchParams({ q: '应用优先测试', page: '2', cursor: data.cursor })}`), { fetch });
+  assert.equal(second.status, 200); const next = await second.json(); assert.equal(next.items[0].seriesId, '7694610112064801855'); assert.equal(next.hasMore, false);
+  const empty = await handleApi(get(`/api/search?q=${encodeURIComponent('应用空结果测试')}`), { fetch });
+  assert.equal(empty.status, 200); assert.deepEqual((await empty.json()).items, []); assert.equal(calls.length, 4);
+});
+
+test('web App search resumes a cursor on a fresh instance without registering a different identity', async () => {
+  const fixture = await fixtureSession(), identity = { device_id: '7000000000000000006', iid: '7000000000000000007', cdid: '00000000-0000-4000-8000-000000000008' };
+  const raw = Buffer.from(JSON.stringify({ keyword: '跨实例搜索', page: 2, search_id: 'sid-fresh', passback: 'pb-fresh', next_offset: 20 })).toString('base64url');
+  const cursor = await packSearchCursor(raw, '跨实例搜索', 2, identity, 0, TEST_PASSWORD, fixture.user.id);
+  const fetch = async (url, options) => {
+    const target = new URL(url); assert.equal(target.origin + target.pathname, APP_SEARCH_API, 'a fresh instance must not register a different identity');
+    assert.equal(target.searchParams.get('device_id'), identity.device_id); assert.equal(target.searchParams.get('search_id'), 'sid-fresh'); assert.equal(target.searchParams.get('offset'), '20'); assert.ok(options.headers['x-medusa']);
+    return response(JSON.stringify({ code: 0, search_tabs: [{ tab_type: 11, data: [], has_more: false }] }));
+  };
+  const result = await handleApi(request(`/api/search?${new URLSearchParams({ q: '跨实例搜索', page: '2', cursor })}`, { headers: { Cookie: fixture.cookie } }), { fetch });
+  assert.equal(result.status, 200); assert.deepEqual((await result.json()).items, []);
+});
+
+test('web search checks the website when the App returns an empty first page', async () => {
+  const fixture = await fixtureSession();
+  await saveIdentity(fixture.user.id, 0, { device_id: '7000000000000000008', iid: '7000000000000000009', cdid: '00000000-0000-4000-8000-000000000010' });
+  const calls = [];
+  const fetch = async url => {
+    const target = new URL(url); calls.push(target.pathname);
+    if (target.origin + target.pathname === APP_SEARCH_API) return response(JSON.stringify({ code: 0, search_tabs: [{ tab_type: 11, data: [], has_more: false }] }));
+    if (target.pathname === '/api/search/result') return response(JSON.stringify({ searchList: [], pageNum: 1 }));
+    if (target.pathname === '/search/' + encodeURIComponent('总裁')) return response('<title>总裁搜索结果 - 红果短剧</title><article><h2>霍太太别想逃</h2><a href="/detail?series_id=7711648178499488792">霍太太别想逃</a></article>');
+    throw new Error(`unexpected ${url}`);
+  };
+  const result = await handleApi(request('/api/search?q=%E6%80%BB%E8%A3%81', { headers: { Cookie: fixture.cookie } }), { fetch });
+  assert.equal(result.status, 200); assert.deepEqual((await result.json()).items.map(item => item.seriesId), ['7711648178499488792']);
+  assert.equal(calls.filter(path => path.startsWith('/search/')).length, 1);
+});
+
+test('web search falls back to the official API and HTML without returning recommendations', async () => {
+  const fixture = await fixtureSession();
+  await saveIdentity(fixture.user.id, 0, { device_id: '7000000000000000003', iid: '7000000000000000004', cdid: '00000000-0000-4000-8000-000000000005' });
+  const get = path => request(path, { headers: { Cookie: fixture.cookie } });
+  const calls = [];
+  const fetch = async (url) => {
+    const target = new URL(url); calls.push(target.origin + target.pathname);
+    if (target.origin + target.pathname === APP_SEARCH_API) return response('unavailable', {}, 503);
+    if (target.pathname === '/api/search/result') {
+      if (target.searchParams.get('query') === '官网回退测试') return response(JSON.stringify({ code: 0, data: { searchList: [{ keyword: '7694610112064801856', name: '官网回退测试' }], totalCount: 1 } }));
+      if (target.searchParams.get('query') === '总裁HTML') return response(JSON.stringify({ code: 0, unexpected: true }));
+      return response(JSON.stringify({ searchList: [], pageNum: 1 }));
+    }
+    if (target.pathname === '/search/' + encodeURIComponent('总裁HTML')) return response('<h1>总裁HTML搜索结果</h1><section aria-label="搜索结果"><article><h2>总裁HTML的秘密</h2><a href="/detail?series_id=7694610112064801857">总裁HTML的秘密</a></article><article><a href="/detail?series_id=9999999999">无关推荐</a></article></section><h2>热门推荐</h2><article><a href="/detail?series_id=8888888888">总裁HTML推荐</a></article>');
+    throw new Error(`Unexpected upstream: ${target.href}`);
+  };
+  const api = await handleApi(get(`/api/search?q=${encodeURIComponent('官网回退测试')}`), { fetch }); assert.equal(api.status, 200); assert.equal((await api.json()).items[0].seriesId, '7694610112064801856');
+  const html = await handleApi(get(`/api/search?q=${encodeURIComponent('总裁HTML')}`), { fetch }); assert.equal(html.status, 200); assert.deepEqual((await html.json()).items.map(item => item.seriesId), ['7694610112064801857']);
+  const page = await handleApi(get(`/api/search?q=${encodeURIComponent('分页不重复')}&page=2`), { fetch }); assert.equal(page.status, 502); assert.equal((await page.json()).code, 'SEARCH_PAGE_MISMATCH');
+  assert.equal(calls.filter(path => path.startsWith('https://hongguoduanju.com/search/')).length, 1);
+});
+
+test('website fallback maps a numeric App episode to the same official preview index', async () => {
+  const fixture = await fixtureSession(), id = '7694610112064801854', first = '7700000000000000001', vid = '7700000000000000002', token1 = 'v1_abcdefghi12345678', token2 = 'v1_OeBAUb7KrMe-hI_1wGCY8uXSWuU';
+  await saveIdentity(fixture.user.id, 0, { device_id: '7000000000000000010', iid: '7000000000000000011', cdid: '00000000-0000-4000-8000-000000000012' });
+  const calls = [];
+  const fetch = async url => {
+    const target = new URL(url); calls.push(target.href);
+    if (target.pathname.endsWith('/multi_video_model/player/v1') || target.pathname.endsWith('/multi_video_model/preload/v1') || target.pathname.endsWith('/video_tab/multi_video_model/v1/')) return response('', {}, 503);
+    if (target.pathname.endsWith('/video_detail/v1/')) return response(JSON.stringify({ code: 0, data: { video_data: { series_id: id, series_title: '映射测试剧', episode_cnt: 2, video_list: [{ vid: first, vid_index: 1 }, { vid, vid_index: 2 }] } } }));
+    if (target.hostname === 'hongguoduanju.com' && (target.pathname === `/player/${id}` || target.pathname === '/detail')) return response(router({ 'player_(series_id)/page': { series_id: id, seriesDetail: { series_id: id, series_name: '映射测试剧', episode_cnt: 2, accessible_episode_cnt: 2, vid_list: [token1, token2] } } }));
+    if (target.hostname === 'hongguoduanju.com' && (target.pathname === `/player/${id}/${vid}` || target.pathname === `/player/_/${vid}`)) return response('not found', {}, 404);
+    if (target.hostname === 'hongguoduanju.com' && target.pathname === `/player/${id}/${token2}`) return response(playback(id, token2));
+    if (target.hostname === 'hongguoduanju.com' && target.pathname === `/video/public/${token2}/file.mp4`) return response('video', { 'Content-Type': 'video/mp4' });
+    throw new Error(`unexpected ${url}`);
+  };
+  const result = await handleApi(request(`/api/playback/${id}/${vid}`, { headers: { Cookie: fixture.cookie } }), { fetch });
+  assert.equal(result.status, 200); const plan = await result.json(); assert.equal(plan.source, 'web'); assert.equal(plan.vid, vid); assert.equal(plan.proxyUrl, `/api/media/${id}/${vid}`); assert.ok(plan.mediaToken);
+  assert.ok(calls.some(url => url.endsWith(`/player/${id}/${token2}`))); assert.ok(!calls.some(url => url.endsWith(`/player/${id}/${token1}`)));
+  const media = await handleApi(request(`/api/media/${id}/${vid}?token=${plan.mediaToken}`, { headers: { Cookie: fixture.cookie } }), { fetch }); assert.equal(media.status, 200); assert.equal(await media.text(), 'video');
+});
+
+test('an App trial can fall back to a verified official full episode', async () => {
+  const fixture = await fixtureSession(), id = '7694610112064801855', vid = '7700000000000000012';
+  await saveIdentity(fixture.user.id, 0, { device_id: '7000000000000000016', iid: '7000000000000000017', cdid: '00000000-0000-4000-8000-000000000018' });
+  const fetch = async url => {
+    const target = new URL(url);
+    if (target.pathname.endsWith('/multi_video_model/player/v1')) return response(JSON.stringify({ code: 0, data: { '1004': { [vid]: { video_model: { is_trial_video: true } } } } }));
+    if (target.pathname.endsWith('/video_detail/v1/')) return response('', {}, 503);
+    if (target.hostname === 'hongguoduanju.com' && target.pathname === `/player/${id}/${vid}`) return response(playback(id, vid));
+    if (target.hostname === 'hongguoduanju.com' && target.pathname === `/player/_/${vid}`) return response('', {}, 404);
+    if (target.hostname === 'hongguoduanju.com' && (target.pathname === `/player/${id}` || target.pathname === '/detail')) return response('', {}, 404);
+    throw new Error(`unexpected ${url}`);
+  };
+  const result = await handleApi(request(`/api/playback/${id}/${vid}`, { headers: { Cookie: fixture.cookie } }), { fetch });
+  assert.equal(result.status, 200); const plan = await result.json(); assert.equal(plan.source, 'web'); assert.equal(plan.vid, vid); assert.ok(plan.mediaToken);
+});
+
+test('upstream transport errors are surfaced as a Chinese network diagnostic', async () => {
+  const fixture = await fixtureSession();
+  await saveIdentity(fixture.user.id, 0, { device_id: '7000000000000000013', iid: '7000000000000000014', cdid: '00000000-0000-4000-8000-000000000015' });
+  const result = await handleApi(request('/api/search?q=network-test', { headers: { Cookie: fixture.cookie } }), { fetch: async () => { throw new TypeError('fetch failed'); } });
+  assert.equal(result.status, 502); const data = await result.json(); assert.equal(data.code, 'UPSTREAM_NETWORK'); assert.match(data.error, /上游连接失败/);
 });
 
 test('detail uses whichever official route succeeds', async () => {
