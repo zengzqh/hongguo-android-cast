@@ -1,7 +1,8 @@
 name: Sync upstream repository
 
 # Check once daily at 00:17 UTC, or dispatch manually. The workflow creates a
-# reviewable PR; it never pushes directly to main. Set the Actions variable
+# reviewable PR; it never pushes directly to main. Configure repository secret
+# SYNC_PR_TOKEN with pull-requests:write for PR creation. Set the Actions variable
 # UPSTREAM_REPOSITORY to override the default owner/repository (owner/repo format).
 on:
   schedule:
@@ -87,6 +88,17 @@ jobs:
             echo "needed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Check pull request credential
+        if: steps.existing.outputs.present == 'false' && steps.needed.outputs.needed == 'true'
+        shell: bash
+        env:
+          SYNC_PR_TOKEN: ${{ secrets.SYNC_PR_TOKEN }}
+        run: |
+          if [ -z "$SYNC_PR_TOKEN" ]; then
+            echo "::error::Repository secret SYNC_PR_TOKEN is required to create the sync PR. Configure it in Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+
       - name: Create sync branch
         id: branch
         if: steps.existing.outputs.present == 'false' && steps.needed.outputs.needed == 'true'
@@ -120,6 +132,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          SYNC_PR_TOKEN: ${{ secrets.SYNC_PR_TOKEN }}
           SYNC_BRANCH: ${{ steps.branch.outputs.name }}
         run: |
           set +e
@@ -129,7 +142,8 @@ jobs:
             # Configure credentials only now, after the merge has completed.
             git config --global credential.helper '!f() { echo username=x-access-token; echo password=$GH_TOKEN; }; f'
             git push -u origin "$SYNC_BRANCH"
-            gh pr create --base main --head "$SYNC_BRANCH" --title "Sync upstream main" --body-file "$RUNNER_TEMP/upstream-sync-pr.md"
+            # Push uses GITHUB_TOKEN; only PR creation uses the dedicated secret.
+            GH_TOKEN="$SYNC_PR_TOKEN" gh pr create --base main --head "$SYNC_BRANCH" --title "Sync upstream main" --body-file "$RUNNER_TEMP/upstream-sync-pr.md"
           ) >"$RUNNER_TEMP/upstream-publish.log" 2>&1
           status=$?
           set -e
