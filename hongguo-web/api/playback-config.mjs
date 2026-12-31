@@ -4,6 +4,13 @@ export const ROUTES = ['preload_primary', 'preload_backup', 'preload_device', 'p
 const DEFAULT_ORDER = Object.freeze(['player_v1_device', 'preload_device', 'preload_backup', 'video_tab_device', 'video_tab_alt']);
 export const DEFAULT_POLICY = Object.freeze({ channel: 'auto', order: DEFAULT_ORDER, medusaMode: 'device', medusaFlags: 'zero', versionCode: 74532, versionName: '7.4.5.32', field21: 369, deviceField21: 369, detailVersionCode: 74532, detailVersionName: '7.4.5.32', detailField21: 369, preloadDeviceLevel: 4, playerDeviceLevel: 1, videoTabDeviceLevel: 1, sdkFallback: true, updatedAt: '2026-12-03T11:20:00Z' });
 export const CONFIG_URL = 'https://api.github.com/repos/skydeadpeng/hongguo-android-cast/contents/android/playback-runtime.json?ref=main';
+const CONFIG_SOURCES = [
+  ['github-api', CONFIG_URL],
+  ['raw', 'https://raw.githubusercontent.com/skydeadpeng/hongguo-android-cast/main/android/playback-runtime.json'],
+  ['jsdelivr', 'https://cdn.jsdelivr.net/gh/skydeadpeng/hongguo-android-cast@main/android/playback-runtime.json'],
+  ['fastly', 'https://fastly.jsdelivr.net/gh/skydeadpeng/hongguo-android-cast@main/android/playback-runtime.json'],
+  ['gcore', 'https://gcore.jsdelivr.net/gh/skydeadpeng/hongguo-android-cast@main/android/playback-runtime.json'],
+];
 const TTL = 30 * 60 * 1000;
 let cachedPolicy = null;
 let inflight = null;
@@ -42,16 +49,16 @@ export function routeOptions(policy, route) {
   return { device, field21: route.endsWith('_device') || policy.medusaMode === 'device' ? policy.deviceField21 : policy.field21 };
 }
 
-export function configStatus(policy = DEFAULT_POLICY, source = 'builtin', fetchedAt = 0) {
+export function configStatus(policy = DEFAULT_POLICY, source = 'builtin', fetchedAt = 0, route = 'github-api') {
   const order = effectiveOrder(policy);
   const mode = policy.medusaMode === 'device' ? '真机模式' : policy.medusaMode === 'classic' ? '经典模式' : '自动模式';
-  return { source, route: source === 'remote' ? 'github-api' : '', fetchedAt, updatedAt: policy.updatedAt, channel: policy.channel, medusaMode: policy.medusaMode, medusaFlags: policy.medusaFlags, versionCode: policy.versionCode, versionName: policy.versionName, field21: policy.field21, deviceField21: policy.deviceField21, detailVersionCode: policy.detailVersionCode, detailVersionName: policy.detailVersionName, detailField21: policy.detailField21, routeCount: order.length, order, summary: `${mode} · f21=${policy.detailField21 === policy.deviceField21 ? policy.detailField21 : `${policy.detailField21}/${policy.deviceField21}`} · ${policy.versionName}（${order.length} 路）` };
+  return { source, route: source === 'remote' ? route : '', fetchedAt, updatedAt: policy.updatedAt, channel: policy.channel, medusaMode: policy.medusaMode, medusaFlags: policy.medusaFlags, versionCode: policy.versionCode, versionName: policy.versionName, field21: policy.field21, deviceField21: policy.deviceField21, detailVersionCode: policy.detailVersionCode, detailVersionName: policy.detailVersionName, detailField21: policy.detailField21, routeCount: order.length, order, summary: `${mode} · f21=${policy.detailField21 === policy.deviceField21 ? policy.detailField21 : `${policy.detailField21}/${policy.deviceField21}`} · ${policy.versionName}（${order.length} 路）` };
 }
 
 function routing(policy) { return JSON.stringify([effectiveOrder(policy), policy.channel, policy.medusaMode, policy.medusaFlags, policy.versionCode, policy.versionName, policy.field21, policy.deviceField21, policy.detailVersionCode, policy.detailVersionName, policy.detailField21, policy.preloadDeviceLevel, policy.playerDeviceLevel, policy.videoTabDeviceLevel, policy.sdkFallback]); }
 
-async function remote(fetcher, signal) {
-  const response = await fetcher(CONFIG_URL, { method: 'GET', redirect: 'manual', headers: { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'hongguo-web' }, signal });
+async function fetchPolicy(fetcher, url, signal) {
+  const response = await fetcher(url, { method: 'GET', redirect: 'manual', headers: { Accept: 'application/vnd.github.raw+json', 'User-Agent': 'hongguo-web' }, signal });
   if (!response.ok) { await response.body?.cancel().catch(() => {}); throw new Error(`远程线路配置暂不可用（HTTP ${response.status}）`); }
   if (Number(response.headers.get('content-length')) > 65536) { await response.body?.cancel().catch(() => {}); throw new Error('远程线路配置超过大小限制'); }
   let text = '';
@@ -64,14 +71,36 @@ async function remote(fetcher, signal) {
   return policy;
 }
 
+async function remote(fetcher, signal) {
+  let lastError;
+  for (const [route, url] of CONFIG_SOURCES) {
+    if (signal?.aborted) throw lastError || new Error('远程线路配置请求已取消');
+    try { return { policy: await fetchPolicy(fetcher, url, signal), route }; }
+    catch (error) {
+      if (signal?.aborted) throw error;
+      lastError = error;
+    }
+  }
+  throw lastError || new Error('远程线路配置暂不可用');
+}
+
 export async function playbackConfig(fetcher, { manual = false, auto = false, stale = false, signal, now = Date.now() } = {}) {
   const cached = cachedPolicy;
   const before = cached?.policy || DEFAULT_POLICY;
   const automatic = auto || stale;
-  if (!manual && !automatic || stale && !auto && !manual && cached && configFresh(cached.fetchedAt, now)) return { policy: before, status: configStatus(before, cached ? 'remote' : 'builtin', cached?.fetchedAt || 0) };
-  if (automatic && !manual && lastFailure && now - lastFailure < 120_000) return { policy: before, status: configStatus(before, cached ? 'remote' : 'builtin', cached?.fetchedAt || 0) };
+  if (!manual && !automatic || stale && !auto && !manual && cached && configFresh(cached.fetchedAt, now)) return { policy: before, status: configStatus(before, cached ? 'remote' : 'builtin', cached?.fetchedAt || 0, cached?.route) };
+  if (automatic && !manual && lastFailure && now - lastFailure < 120_000) return { policy: before, status: configStatus(before, cached ? 'remote' : 'builtin', cached?.fetchedAt || 0, cached?.route) };
   if (automatic && !manual) lastFailure = now;
-  if (inflight) return inflight;
+  if (inflight) {
+    try {
+      const current = await inflight;
+      // A manual update must not inherit a failed automatic refresh. A successful
+      // refresh is already fresh enough to satisfy both callers.
+      if (!manual || current.status.refreshed) return current;
+    } catch (error) {
+      if (!manual || signal?.aborted) throw error;
+    }
+  }
   const task = (async () => {
     const controller = new AbortController();
     const abort = () => controller.abort();
@@ -79,15 +108,15 @@ export async function playbackConfig(fetcher, { manual = false, auto = false, st
     if (signal?.aborted) abort();
     const timer = setTimeout(abort, automatic && !manual ? 4000 : 6500);
     try {
-      const policy = await remote(fetcher, controller.signal);
-      cachedPolicy = { policy, fetchedAt: now };
+      const { policy, route } = await remote(fetcher, controller.signal);
+      cachedPolicy = { policy, fetchedAt: now, route };
       lastFailure = 0;
       const changed = routing(before) !== routing(policy) || before.updatedAt !== policy.updatedAt;
-      const status = configStatus(policy, 'remote', now);
+      const status = configStatus(policy, 'remote', now, route);
       return { policy, status: { ...status, refreshed: true, changed, message: changed ? `已更新线路配置：${status.summary}` : `当前已是最新线路配置：${status.summary}` } };
     } catch (error) {
       if (signal?.aborted) throw error;
-      const status = configStatus(before, cached ? 'remote' : 'builtin', cached?.fetchedAt || 0);
+      const status = configStatus(before, cached ? 'remote' : 'builtin', cached?.fetchedAt || 0, cached?.route);
       return { policy: before, status: { ...status, refreshed: false, changed: false, message: `暂未获取到远程线路配置，已保留${cached ? '上次' : '内置'}配置：${status.summary}`, error: error?.message || '远程线路配置暂不可用' } };
     } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
   })();
