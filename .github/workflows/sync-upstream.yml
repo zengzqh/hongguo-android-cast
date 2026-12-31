@@ -47,9 +47,21 @@ jobs:
             echo "UPSTREAM_REPOSITORY must use owner/repository format" >&2
             exit 1
           fi
+          # A shallow checkout cannot find the merge base even when the earlier
+          # ancestor check returns 1. Complete both histories before merging.
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --no-tags --unshallow origin main
+          fi
           git remote remove upstream 2>/dev/null || true
           git remote add upstream "https://github.com/${UPSTREAM_REPOSITORY}.git"
           git fetch --no-tags upstream main
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --no-tags --unshallow upstream main
+          fi
+          if ! git merge-base HEAD upstream/main >/dev/null; then
+            echo "Could not find a merge base between fork main and upstream main; full Git history is required." >&2
+            exit 1
+          fi
 
       - name: Check for an existing sync PR
         id: existing
