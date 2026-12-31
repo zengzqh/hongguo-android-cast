@@ -120,9 +120,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SYNC_BRANCH: ${{ steps.branch.outputs.name }}
         run: |
-          set -euo pipefail
-          git commit -m "chore(sync): merge upstream main"
-          # Configure credentials only now, after the merge has completed.
-          git config --global credential.helper '!f() { echo username=x-access-token; echo password=$GH_TOKEN; }; f'
-          git push -u origin "$SYNC_BRANCH"
-          gh pr create --base main --head "$SYNC_BRANCH" --title "Sync upstream main" --body-file "$RUNNER_TEMP/upstream-sync-pr.md"
+          set +e
+          (
+            set -euo pipefail
+            git commit -m "chore(sync): merge upstream main"
+            # Configure credentials only now, after the merge has completed.
+            git config --global credential.helper '!f() { echo username=x-access-token; echo password=$GH_TOKEN; }; f'
+            git push -u origin "$SYNC_BRANCH"
+            gh pr create --base main --head "$SYNC_BRANCH" --title "Sync upstream main" --body-file "$RUNNER_TEMP/upstream-sync-pr.md"
+          ) >"$RUNNER_TEMP/upstream-publish.log" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/upstream-publish.log"
+          if [ "$status" -ne 0 ]; then
+            node -e 'const fs = require("node:fs"); const lines = fs.readFileSync(process.argv[1], "utf8").trim().split(/\r?\n/); const message = (lines.at(-1) || `exit ${process.argv[2]}`).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A"); console.log(`::error::Upstream publish: ${message}`);' "$RUNNER_TEMP/upstream-publish.log" "$status"
+            exit "$status"
+          fi
