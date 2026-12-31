@@ -82,11 +82,12 @@ jobs:
           echo "name=$branch" >> "$GITHUB_OUTPUT"
           git checkout -b "$branch"
 
-      - name: Merge upstream and keep fork conflict versions
+      - name: Merge upstream and protect fork files
         if: steps.existing.outputs.present == 'false' && steps.needed.outputs.needed == 'true'
         shell: bash
         run: |
           # Deliberately no GH_TOKEN or persisted checkout credential in this step.
+          # The script restores every fork-side path, not just Git conflict entries.
           node scripts/sync-upstream.mjs --upstream-ref upstream/main --report "$RUNNER_TEMP/upstream-sync-report.json" --markdown "$RUNNER_TEMP/upstream-sync-pr.md"
 
       - name: Publish a reviewable sync PR

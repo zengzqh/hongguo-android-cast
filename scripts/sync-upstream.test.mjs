@@ -53,6 +53,7 @@ test('upstream sync updates old files, preserves fork conflicts, and can sync ag
     const seed = path.join(root, 'seed');
     init(seed);
     for (const name of ['old.txt', 'own.txt', 'conflict.txt', 'remove.txt', 'own-delete.txt']) write(seed, name, 'base\n');
+    write(seed, 'auto.txt', 'line 1\nline 2\nline 3\nline 4\nline 5\n');
     commit(seed, 'base');
 
     const fork = path.join(root, 'fork');
@@ -62,11 +63,13 @@ test('upstream sync updates old files, preserves fork conflicts, and can sync ag
 
     write(fork, 'own.txt', 'fork own\n');
     write(fork, 'conflict.txt', 'fork conflict\n');
+    write(fork, 'auto.txt', 'fork line 1\nline 2\nline 3\nline 4\nline 5\n');
     ok(fork, ['rm', '-q', 'own-delete.txt']);
     commit(fork, 'fork changes');
 
     write(upstream, 'old.txt', 'upstream old\n');
     write(upstream, 'conflict.txt', 'upstream conflict\n');
+    write(upstream, 'auto.txt', 'line 1\nline 2\nline 3\nline 4\nupstream line 5\n');
     write(upstream, 'new.txt', 'new file\n');
     write(upstream, 'own-delete.txt', 'upstream edit\n');
     ok(upstream, ['rm', '-q', 'remove.txt']);
@@ -82,11 +85,12 @@ test('upstream sync updates old files, preserves fork conflicts, and can sync ag
     const markdownPath = path.join(root, 'report.md');
     const report = mergeUpstream({ cwd: fork, upstreamRef: 'upstream/main', reportPath, markdownPath });
     assert.equal(report.upToDate, false);
-    assert.deepEqual([...report.conflicts].sort(), ['conflict.txt', 'own-delete.txt']);
+    assert.deepEqual([...report.conflicts].sort(), ['auto.txt', 'conflict.txt', 'own-delete.txt']);
     assert.equal(read(fork, 'old.txt'), 'upstream old\n');
     assert.equal(read(fork, 'new.txt'), 'new file\n');
     assert.equal(read(fork, 'own.txt'), 'fork own\n');
     assert.equal(read(fork, 'conflict.txt'), 'fork conflict\n');
+    assert.equal(read(fork, 'auto.txt'), 'fork line 1\nline 2\nline 3\nline 4\nline 5\n');
     assert.equal(fs.existsSync(path.join(fork, 'remove.txt')), false);
     assert.equal(fs.existsSync(path.join(fork, 'own-delete.txt')), false);
     assert.equal(ok(fork, ['diff', '--name-only', '--diff-filter=U']), '');
@@ -100,6 +104,7 @@ test('upstream sync updates old files, preserves fork conflicts, and can sync ag
     assert.ok(parents.includes(firstUpstream));
 
     write(upstream, 'old.txt', 'upstream old 2\n');
+    write(upstream, 'auto.txt', 'line 1\nline 2\nline 3\nline 4\nupstream line 5 second\n');
     commit(upstream, 'upstream second update');
     ok(fork, ['fetch', '-q', 'upstream', 'main']);
     ok(fork, ['checkout', '-qb', 'sync/upstream-test-2']);
@@ -107,6 +112,8 @@ test('upstream sync updates old files, preserves fork conflicts, and can sync ag
     assert.equal(second.upToDate, false);
     assert.equal(read(fork, 'old.txt'), 'upstream old 2\n');
     assert.equal(read(fork, 'conflict.txt'), 'fork conflict\n');
+    assert.equal(read(fork, 'auto.txt'), 'fork line 1\nline 2\nline 3\nline 4\nline 5\n');
+    assert.ok(second.conflicts.includes('auto.txt'));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
