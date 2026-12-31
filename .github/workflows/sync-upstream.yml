@@ -100,7 +100,15 @@ jobs:
         run: |
           # Deliberately no GH_TOKEN or persisted checkout credential in this step.
           # The script restores every fork-side path, not just Git conflict entries.
-          node scripts/sync-upstream.mjs --upstream-ref upstream/main --report "$RUNNER_TEMP/upstream-sync-report.json" --markdown "$RUNNER_TEMP/upstream-sync-pr.md"
+          set +e
+          node scripts/sync-upstream.mjs --upstream-ref upstream/main --report "$RUNNER_TEMP/upstream-sync-report.json" --markdown "$RUNNER_TEMP/upstream-sync-pr.md" >"$RUNNER_TEMP/upstream-sync.log" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/upstream-sync.log"
+          if [ "$status" -ne 0 ]; then
+            node -e 'const fs = require("node:fs"); const lines = fs.readFileSync(process.argv[1], "utf8").trim().split(/\r?\n/); const message = (lines.at(-1) || `exit ${process.argv[2]}`).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A"); console.log(`::error::Upstream sync: ${message}`);' "$RUNNER_TEMP/upstream-sync.log" "$status"
+            exit "$status"
+          fi
 
       - name: Publish a reviewable sync PR
         if: steps.existing.outputs.present == 'false' && steps.needed.outputs.needed == 'true'
