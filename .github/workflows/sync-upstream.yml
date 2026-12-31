@@ -1,11 +1,11 @@
 name: Sync upstream repository
 
-# Check hourly, or dispatch manually. The workflow creates a reviewable PR; it never
-# pushes directly to main. Set the Actions variable UPSTREAM_REPOSITORY to override
-# the default owner/repository (owner/repo format).
+# Check once daily at 00:17 UTC, or dispatch manually. The workflow creates a
+# reviewable PR; it never pushes directly to main. Set the Actions variable
+# UPSTREAM_REPOSITORY to override the default owner/repository (owner/repo format).
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 0 * * *'
   workflow_dispatch:
 
 permissions:
