@@ -181,6 +181,44 @@ test('runtime config is bounded, caches in memory and falls back without replaci
   } finally { clearPlaybackConfigCache(); }
 });
 
+test('manual runtime config update retries a failed automatic refresh', async () => {
+  clearPlaybackConfigCache();
+  let failAutomatic;
+  let automaticCalls = 0, manualCalls = 0;
+  const raw = { schema: 1, updatedAt: '2026-12-04T10:00:00Z', playback: { order: ['video_tab_alt'] } };
+  try {
+    const automatic = playbackConfig(() => {
+      automaticCalls++;
+      if (automaticCalls > 1) return Promise.resolve(response('offline', {}, 503));
+      return new Promise(resolve => { failAutomatic = () => resolve(response('offline', {}, 503)); });
+    }, { stale: true });
+    const manual = playbackConfig(async () => { manualCalls++; return response(JSON.stringify(raw)); }, { manual: true });
+    failAutomatic();
+    const [automaticResult, manualResult] = await Promise.all([automatic, manual]);
+    assert.equal(automaticResult.status.refreshed, false);
+    assert.equal(manualResult.status.refreshed, true);
+    assert.equal(manualResult.status.source, 'remote');
+    assert.deepEqual(manualResult.policy.order, ['video_tab_alt']);
+    assert.equal(manualCalls, 1);
+  } finally { clearPlaybackConfigCache(); }
+});
+
+test('manual runtime config update uses a fixed mirror when the API is unavailable', async () => {
+  clearPlaybackConfigCache();
+  const raw = { schema: 1, updatedAt: '2026-12-04T10:00:00Z', playback: { order: ['video_tab_alt'] } };
+  const urls = [];
+  try {
+    const result = await playbackConfig(async url => {
+      urls.push(url);
+      return url === CONFIG_URL ? response('rate limited', {}, 403) : response(JSON.stringify(raw));
+    }, { manual: true });
+    assert.equal(result.status.refreshed, true);
+    assert.equal(result.status.route, 'raw');
+    assert.deepEqual(result.policy.order, ['video_tab_alt']);
+    assert.equal(urls.length, 2);
+  } finally { clearPlaybackConfigCache(); }
+});
+
 test('playback identities and media cache are isolated per access session', async () => {
   const a = await user(), b = await user();
   await saveIdentity(a.id, 0, identity); await saveIdentity(b.id, 0, { ...identity, device_id: '9007199254740994', iid: '9007199254741994' });
