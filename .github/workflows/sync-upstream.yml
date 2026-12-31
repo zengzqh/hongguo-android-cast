@@ -1,0 +1,106 @@
+name: Sync upstream repository
+
+# Check hourly, or dispatch manually. The workflow creates a reviewable PR; it never
+# pushes directly to main. Set the Actions variable UPSTREAM_REPOSITORY to override
+# the default owner/repository (owner/repo format).
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-upstream-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      UPSTREAM_REPOSITORY: ${{ vars.UPSTREAM_REPOSITORY || 'skydeadpeng/hongguo-android-cast' }}
+    steps:
+      - name: Checkout fork main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          # Do not leave the write credential in the checkout for the merge step.
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test upstream sync
+        run: node --test scripts/sync-upstream.test.mjs
+
+      - name: Fetch upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$UPSTREAM_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "UPSTREAM_REPOSITORY must use owner/repository format" >&2
+            exit 1
+          fi
+          git remote remove upstream 2>/dev/null || true
+          git remote add upstream "https://github.com/${UPSTREAM_REPOSITORY}.git"
+          git fetch --no-tags upstream main
+
+      - name: Check for an existing sync PR
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr list --state open --base main --json number,headRefName > "$RUNNER_TEMP/open-sync-prs.json"
+          existing=$(node -e 'const fs = require("node:fs"); const prs = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); if (!Array.isArray(prs)) process.exit(1); console.log(prs.some(pr => pr.headRefName.startsWith("sync/upstream-")) ? "true" : "false")' "$RUNNER_TEMP/open-sync-prs.json")
+          echo "present=$existing" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether upstream needs merging
+        id: needed
+        if: steps.existing.outputs.present == 'false'
+        shell: bash
+        run: |
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            if [ "$status" -ne 1 ]; then exit "$status"; fi
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create sync branch
+        id: branch
+        if: steps.existing.outputs.present == 'false' && steps.needed.outputs.needed == 'true'
+        shell: bash
+        run: |
+          branch="sync/upstream-$(git rev-parse --short=12 upstream/main)-$(date -u +%Y%m%d-%H%M%S)"
+          echo "name=$branch" >> "$GITHUB_OUTPUT"
+          git checkout -b "$branch"
+
+      - name: Merge upstream and keep fork conflict versions
+        if: steps.existing.outputs.present == 'false' && steps.needed.outputs.needed == 'true'
+        shell: bash
+        run: |
+          # Deliberately no GH_TOKEN or persisted checkout credential in this step.
+          node scripts/sync-upstream.mjs --upstream-ref upstream/main --report "$RUNNER_TEMP/upstream-sync-report.json" --markdown "$RUNNER_TEMP/upstream-sync-pr.md"
+
+      - name: Publish a reviewable sync PR
+        if: steps.existing.outputs.present == 'false' && steps.needed.outputs.needed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYNC_BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(sync): merge upstream main"
+          # Configure credentials only now, after the merge has completed.
+          git config --global credential.helper '!f() { echo username=x-access-token; echo password=$GH_TOKEN; }; f'
+          git push -u origin "$SYNC_BRANCH"
+          gh pr create --base main --head "$SYNC_BRANCH" --title "Sync upstream main" --body-file "$RUNNER_TEMP/upstream-sync-pr.md"
