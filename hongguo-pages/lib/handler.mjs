@@ -72,12 +72,29 @@ async function detailHandler(request, env, fetcher, userId) {
 async function playbackHandler(request, env, fetcher, userId) {
   const url = new URL(request.url);
   const vid = url.searchParams.get('vid') || url.searchParams.get('video_id') || '';
+  const seriesId = url.searchParams.get('series_id') || '';
   if (!/^v\d+_[A-Za-z0-9_-]{8,128}$/.test(vid)) return errorResponse('分集编号无效', 'INVALID_INPUT', 400);
   try {
     const config = await playbackConfig(fetcher, { signal: AbortSignal.timeout(5000) });
     const result = await appPlayback(fetcher, userId, vid, config.policy, AbortSignal.timeout(15000), true);
-    const token = await wrapToken(env, { url: result.url, contentKey: result.contentKey, codec: result.codec, userAgent: result.userAgent, vid: result.vid, variants: result.variants, width: result.width, height: result.height, quality: result.quality }, 3600);
-    return jsonResponse({ token, source: result.source || 'app', ...(result.variants ? { variants: result.variants } : {}) });
+    const mediaToken = await wrapToken(env, { 
+      url: result.url, 
+      contentKey: result.contentKey, 
+      codec: result.codec, 
+      userAgent: result.userAgent, 
+      vid: result.vid, 
+      variants: result.variants, 
+      width: result.width, 
+      height: result.height, 
+      quality: result.quality 
+    }, 3600);
+    // Return format expected by frontend: proxyUrl + mediaToken
+    return jsonResponse({ 
+      proxyUrl: '/api/media/stream', 
+      mediaToken: mediaToken,
+      source: result.source || 'app',
+      ...(result.variants ? { variants: result.variants } : {})
+    });
   } catch (error) {
     return errorResponse(error.message || '获取播放信息失败', error.code || 'PLAYBACK_FAILED', error.status || 500);
   }
