@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Resolve share URL to series ID for Cloudflare Functions
 
-import { handler } from '../../../lib/handler.mjs';
-import { seriesIdFromInput } from '../../../lib/official.mjs';
+import { handler } from '../../lib/handler.mjs';
+import { seriesIdFromInput } from '../../lib/official.mjs';
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);

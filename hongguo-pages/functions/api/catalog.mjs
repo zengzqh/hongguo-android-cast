@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Catalog endpoint for Cloudflare Functions (official website catalog)
 
-import { handler } from '../../../lib/handler.mjs';
-import { parseCatalog } from '../../../lib/official.mjs';
+import { handler } from '../../lib/handler.mjs';
+import { parseCatalog } from '../../lib/official.mjs';
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
