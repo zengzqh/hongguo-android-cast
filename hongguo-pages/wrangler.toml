@@ -1,0 +1,15 @@
+name = "hongguo-pages"
+compatibility_date = "2025-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+pages_build_output_dir = "./public"
+
+[env.production]
+name = "hongguo-pages"
+
+[vars]
+ACCESS_PASSWORD = "your-access-password-here"
+SITE = "https://hongguoduanju.com"
+UA = "Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+APP_FALLBACK_UA = "com.hongguo.android/1.0"
+APP_MEDIA_UA = "ExoPlayerDemo/1.0 (Linux; Android 10)"
