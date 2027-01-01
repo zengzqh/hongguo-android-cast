@@ -197,6 +197,8 @@ const ROUTES = [
   { method: 'GET', path: '/api/cenc', handler: cencHandler },
   { method: 'GET', path: '/api/identity', handler: identityHandler },
   { method: 'GET', path: '/api/config', handler: configHandler },
+  { method: 'DELETE', path: '/api/playback/identity', handler: (req, env, fetcher, userId) => identityHandler(new Request(req.url.replace('/playback/identity', '/identity?action=reset'), { method: 'GET' }), env, fetcher, userId) },
+  { method: 'GET', path: '/api/playback/config', handler: (req, env, fetcher, userId) => configHandler(new Request(req.url.replace('/playback/config', '/config?action=refresh'), { method: 'GET' }), env, fetcher, userId) },
 ];
 
 export async function handler(request, env, fetcher) {
