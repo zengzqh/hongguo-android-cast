@@ -1,36 +1,70 @@
-const encoder = new TextEncoder();
+// SPDX-License-Identifier: GPL-3.0-only
+// Media token packing/unpacking for Cloudflare Workers
 
-async function getKey(password, salt) {
-  const keyMaterial = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, keyMaterial, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+const ENCODER = new TextEncoder();
+
+async function deriveKey(password, userId) {
+  if (!password || !userId || !crypto.subtle?.digest) return null;
+  const material = await crypto.subtle.digest('SHA-256', ENCODER.encode(`hongguo-media:${password}:${userId}`));
+  return crypto.subtle.importKey('raw', material, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
-export async function packMediaToken(data, password, userId, seriesId, vid) {
-  if (!password) return '';
-  const salt = crypto.getRandomValues(new Uint8Array(16));
+export async function wrapToken(env, plan, ttl = 3600) {
+  const password = env.ACCESS_PASSWORD || 'default-password';
+  const userId = env.USER_ID || 'anonymous';
+  const key = await deriveKey(password, userId);
+  if (!key) return null;
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await getKey(password, salt);
-  const plaintext = encoder.encode(JSON.stringify({ ...data, userId, seriesId, vid, t: Date.now() }));
-  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
-  const combined = new Uint8Array(salt.length + iv.length + ciphertext.byteLength);
-  combined.set(salt, 0);
-  combined.set(iv, salt.length);
-  combined.set(new Uint8Array(ciphertext), salt.length + iv.length);
-  return btoa(String.fromCharCode(...combined));
+  const data = ENCODER.encode(JSON.stringify({ ...plan, exp: Math.floor(Date.now() / 1000) + ttl }));
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: ENCODER.encode(userId) }, key, data);
+  const combined = new Uint8Array(iv.length + encrypted.byteLength);
+  combined.set(iv);
+  combined.set(new Uint8Array(encrypted), iv.length);
+  return 'v1_' + btoa(String.fromCharCode(...combined)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+
+export async function unwrapToken(env, token) {
+  const password = env.ACCESS_PASSWORD || 'default-password';
+  const userId = env.USER_ID || 'anonymous';
+  if (typeof token !== 'string' || token.length > 8192 || !/^v1_[A-Za-z0-9_-]+$/.test(token)) return null;
+  try {
+    const key = await deriveKey(password, userId);
+    if (!key) return null;
+    const packed = Uint8Array.from(atob(token.slice(3).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    if (packed.length < 29) return null;
+    const iv = packed.subarray(0, 12);
+    const encrypted = packed.subarray(12);
+    const data = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: ENCODER.encode(userId) }, key, encrypted);
+    const value = JSON.parse(new TextDecoder().decode(data));
+    if (value.exp && value.exp < Math.floor(Date.now() / 1000)) return null;
+    return value;
+  } catch { return null; }
+}
+
+export async function packMediaToken(plan, password, userId, seriesId, vid) {
+  const key = await deriveKey(password, userId);
+  if (!key) return null;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = ENCODER.encode(JSON.stringify({ ...plan, seriesId, vid }));
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: ENCODER.encode(userId) }, key, data);
+  const combined = new Uint8Array(iv.length + encrypted.byteLength);
+  combined.set(iv);
+  combined.set(new Uint8Array(encrypted), iv.length);
+  return 'v1_' + btoa(String.fromCharCode(...combined)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 
 export async function unpackMediaToken(token, password, userId, seriesId, vid) {
-  if (!token || !password) return null;
+  if (typeof token !== 'string' || token.length > 8192 || !/^v1_[A-Za-z0-9_-]+$/.test(token)) return null;
   try {
-    const combined = new Uint8Array(atob(token).split('').map(c => c.charCodeAt(0)));
-    const salt = combined.slice(0, 16);
-    const iv = combined.slice(16, 28);
-    const ciphertext = combined.slice(28);
-    const key = await getKey(password, salt);
-    const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
-    const data = JSON.parse(new TextDecoder().decode(plaintext));
-    if (data.userId !== userId || data.seriesId !== seriesId || data.vid !== vid) return null;
-    if (Date.now() - data.t > 86400000) return null;
-    return data;
+    const key = await deriveKey(password, userId);
+    if (!key) return null;
+    const packed = Uint8Array.from(atob(token.slice(3).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    if (packed.length < 29) return null;
+    const iv = packed.subarray(0, 12);
+    const encrypted = packed.subarray(12);
+    const data = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: ENCODER.encode(userId) }, key, encrypted);
+    const value = JSON.parse(new TextDecoder().decode(data));
+    if (value.seriesId !== seriesId || value.vid !== vid) return null;
+    return value;
   } catch { return null; }
 }
