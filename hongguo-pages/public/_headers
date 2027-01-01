@@ -13,3 +13,9 @@
 
 /hero.jpg
   Cache-Control: public, max-age=31536000, immutable
+
+/shared.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/shared.js
+  Cache-Control: public, max-age=31536000, immutable

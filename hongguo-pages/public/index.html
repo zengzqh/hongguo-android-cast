@@ -6,379 +6,262 @@
 <meta name="theme-color" content="#101116"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<title>红果短剧 · 网页版</title>
-<style>
-:root{--bg:#101116;--sidebar:#111217;--surface:#191b23;--surface-hover:#20232c;--border:#272a34;--text:#f4f4f7;--muted:#9296a5;--faint:#727786;--accent:#ff594f;--accent-hover:#ff7168;--accent-soft:#2a1c23;--sidebar-width:232px;--topbar-height:76px}
-*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;font-family:"Noto Sans SC Variable",Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;color:var(--text);background:var(--bg);font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;overflow:hidden}button,input,select{font:inherit}button{cursor:pointer;color:inherit}button:disabled{cursor:not-allowed;opacity:.42}button,a,input,select{-webkit-tap-highlight-color:transparent}button:focus,a:focus,input:focus,select:focus,video:focus{outline:2px solid var(--accent);outline-offset:3px}a{color:inherit;text-decoration:none}p,h1,h2,h3{margin:0}svg{flex-shrink:0}::selection{background:#ff594f70;color:#fff}::-webkit-scrollbar{width:8px;height:6px}::-webkit-scrollbar-thumb{background:#343744;border-radius:20px}::-webkit-scrollbar-track{background:transparent}
-.app-shell{display:flex;width:100%;height:100%;min-height:0}.sidebar{width:var(--sidebar-width);height:100%;padding:31px 19px 21px;display:flex;flex-direction:column;flex-shrink:0;background:var(--sidebar);border-right:1px solid #20222a;position:relative;z-index:3}.brand-button{padding:0;background:none;text-align:left;width:max-content;margin-left:5px;border-radius:8px}.brand{display:flex;align-items:center;gap:10px;white-space:nowrap}.brand-mark{width:39px;height:39px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(140deg,#ff7454 0%,#f3434b 100%);color:white;box-shadow:0 4px 15px #f34a4e35;flex:none}.brand-text{display:flex;flex-direction:column;gap:3px}.brand-text strong{font-size:19px;line-height:1.05;font-weight:750;letter-spacing:.02em}.brand-text strong span{font-weight:650}.brand-text small{font-size:8px;font-weight:650;letter-spacing:.105em;color:#858998}.sidebar-separator{height:1px;background:#24262e;margin:29px 5px 27px}.nav-caption{font-size:10px;font-weight:650;color:#656b7a;letter-spacing:.08em;padding:0 13px;margin-bottom:12px}.sidebar nav{display:flex;flex-direction:column;gap:5px}.nav-item{height:47px;width:100%;padding:0 13px;display:flex;align-items:center;gap:12px;text-align:left;border-radius:8px;background:transparent;color:#9b9fad;font-size:13px;font-weight:550;position:relative;white-space:nowrap;border:none}.nav-item:hover{color:#f4f4f7;background:#1b1d25}.nav-item.active{background:#2b1d24;color:#ff6b62}.nav-item.active::before{content:"";position:absolute;left:0;top:13px;height:21px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}.nav-item>small{margin-left:auto;color:#ff7168;font-size:10px;font-weight:700}.sidebar-bottom{margin-top:auto}.sidebar-promo{display:flex;align-items:center;gap:9px;margin:0 4px 19px;padding:11px 8px;background:#1b1d25;border:1px solid #272a34;border-radius:8px;white-space:nowrap}.sidebar-promo-icon{width:29px;height:29px;border-radius:7px;background:#2b2028;color:#ff7168;display:grid;place-items:center;flex:none}.sidebar-promo strong,.sidebar-promo span{display:block}.sidebar-promo strong{font-size:10px;font-weight:600;color:#e3e4e9;margin-bottom:3px}.sidebar-promo span{font-size:9px;color:#777d8d}.about-link{height:42px;font-size:12px}.about-link>svg:last-child{margin-left:auto}.sidebar-footer{display:flex;justify-content:space-between;font-size:9px;color:#606675;padding:12px 13px 0;border-top:1px solid #24262e;margin-top:9px;white-space:nowrap}
-.workspace{flex:1;min-width:0;display:flex;flex-direction:column;height:100%;overflow:hidden}.topbar{height:var(--topbar-height);min-height:var(--topbar-height);display:flex;align-items:center;gap:18px;padding:0 35px;background:#111218;border-bottom:1px solid #20222a;position:relative;z-index:2}.top-title{display:flex;align-items:center;gap:11px;white-space:nowrap}.desktop-title{font-size:15px;font-weight:650;letter-spacing:.01em}.web-badge{display:flex;align-items:center;gap:5px;border:1px solid #39313a;color:#f97b70;border-radius:4px;padding:2px 6px;font-size:9px;line-height:1.3;white-space:nowrap}.web-badge i{width:4px;height:4px;border-radius:50%;background:#ff675f;display:block}.global-search{margin-left:auto;display:flex;align-items:center;gap:10px;width:304px;height:38px;border:1px solid #2b2e38;background:#191b23;border-radius:7px;padding:0 10px;color:#818695;transition:border .2s}.global-search:focus-within{border-color:#b74d4b}.global-search input{width:100%;min-width:0;border:0;outline:none!important;background:transparent;color:#f4f4f7;font-size:12px;height:100%;padding:0}.global-search input::placeholder{color:#737989}.global-search kbd{height:21px;min-width:20px;border:1px solid #363a46;border-radius:4px;display:grid;place-items:center;font-family:inherit;font-size:11px;color:#7d8392;flex:none}.global-search>button{display:grid;place-items:center;background:transparent;color:#a0a5b3;padding:2px}.icon-button{width:37px;height:37px;display:grid;place-items:center;background:transparent;color:#a0a5b3;border-radius:7px;flex:none;border:none}.icon-button:hover{color:#f4f4f7;background:#252833}.top-about{margin-left:1px}.mobile-brand{display:none;background:transparent;padding:0}.mobile-nav{display:none}
-.main-content{flex:1;overflow:auto;overscroll-behavior:contain;min-height:0;padding:26px 35px 0;scroll-padding-top:24px}.main-content>section,.main-content>.category-strip{max-width:1450px;margin-left:auto;margin-right:auto}
-.hero{height:315px;position:relative;isolation:isolate;overflow:hidden;border-radius:13px;background:#181b27;border:1px solid #292b36;box-shadow:0 14px 35px #0002}.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:73% 46%;z-index:-3}.hero-shade{position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#161820 0%,#161820f5 15%,#161820ca 31%,#15182154 51%,#1518210d 73%),linear-gradient(0deg,#151720b5 0%,transparent 38%)}.hero::after{content:"";position:absolute;inset:0;border-radius:13px;box-shadow:inset 0 0 0 1px #ffffff06;pointer-events:none}.hero-content{position:relative;padding:31px 34px;max-width:65%;height:100%;display:flex;flex-direction:column;align-items:flex-start}.hero-kicker{display:flex;align-items:center;gap:7px;color:#f2a196;font-size:10px;font-weight:650;letter-spacing:.08em;white-space:nowrap}.hero-kicker>span{width:15px;height:15px;display:grid;place-items:center;border-radius:50%;background:#ff655e2b}.hero-kicker i{width:5px;height:5px;display:block;background:#ff6d65;border-radius:50%;box-shadow:0 0 8px #ff645e}.hero-kicker b{color:#a76e70;font-size:10px}.hero h1{font-size:39px;line-height:1.17;letter-spacing:.015em;font-weight:750;margin-top:13px;text-shadow:0 2px 18px #1011164d}.hero h1 em{color:#ff6b60;font-style:normal}.hero-content>p{font-size:12px;color:#a6a8b5;line-height:1.75;margin-top:12px;white-space:normal}.hero-actions{display:flex;gap:9px;margin-top:19px}.button{min-height:40px;border-radius:7px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:650;white-space:nowrap;transition:background .18s,color .18s,border .18s,transform .18s;line-height:1.3;border:none}.button.primary{color:#fff;background:#ff594f;border:1px solid #ff594f;box-shadow:0 4px 14px #ff594f22}.button.primary:hover:not(:disabled){background:#ff7168;border-color:#ff7168;transform:translateY(-1px)}.button.secondary{background:#20232c;color:#e1e2e9;border:1px solid #343845}.button.secondary:hover:not(:disabled){border-color:#555b6b;background:#292d38}.button.hero-secondary{color:#f4f4f7;background:#242630a8;border:1px solid #444650;backdrop-filter:blur(6px)}.button.hero-secondary:hover{border-color:#ff7168;color:#ff7168}.button.small{min-height:33px;padding:0 10px;font-size:11px;gap:5px}.button.icon-only{padding:0;width:40px}.hero-foot{display:flex;align-items:center;gap:8px;margin-top:auto;color:#858a9b;font-size:9px;font-weight:500;white-space:nowrap}.hero-foot span{display:flex;align-items:center;gap:5px}.hero-foot i{width:5px;height:5px;border-radius:50%;background:#ff6b62;display:block}.hero-foot b{width:3px;height:3px;border-radius:50%;background:#666b7b}.hero-index{position:absolute;bottom:25px;right:27px;display:flex;align-items:center;gap:6px;color:#a7a8b2;font-size:9px;font-weight:650}.hero-index span{color:#fff}.hero-index i{width:17px;height:1px;background:#a4a4ae;opacity:.65}.hero-index button{padding:0;background:transparent;color:#a7a8b2;font-size:inherit;font-weight:650;line-height:1;border:none}.hero-index button:hover{color:#ff776b}.hero-caption{position:absolute;bottom:24px;right:83px;display:flex;flex-direction:column;text-align:right;gap:3px;color:#fff;font-size:8px;font-weight:550;text-shadow:0 2px 8px #101116}.hero-caption span:first-child{letter-spacing:.15em;color:#f2a196;font-size:7px}
-.category-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:17px}.category-card{height:67px;min-width:0;border:1px solid #292c36;background:#191b23;border-radius:9px;display:flex;align-items:center;text-align:left;padding:0 13px;gap:11px;transition:background .2s,border .2s,transform .2s;cursor:pointer}.category-card:hover{transform:translateY(-2px);border-color:#5d4249;background:#211e29}.category-card.selected{border-color:#654047;background:#251e27}.category-icon{width:35px;height:35px;border-radius:8px;display:grid;place-items:center;flex:none}.category-card.real .category-icon{color:#ff776b;background:#3b282f}.category-card.comic .category-icon{color:#ad91ff;background:#2e2943}.category-card.ai .category-icon{color:#6dcded;background:#203541}.category-card>span:nth-child(2){min-width:0;flex:1}.category-card strong,.category-card small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.category-card strong{font-size:13px;font-weight:650;color:#f0f0f4;margin-bottom:4px}.category-card small{font-size:9px;color:#858b9b}.category-card>svg{color:#737888}.category-card.selected>svg{color:#ff776b}
-.browse-section{margin-top:29px;scroll-margin-top:20px}.section-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:15px;margin-bottom:17px}.heading-kicker{color:#737989;font-size:8px;font-weight:650;letter-spacing:.13em;margin-bottom:5px;white-space:nowrap}.section-heading h2{display:flex;align-items:center;gap:7px;font-size:22px;line-height:1.22;font-weight:700;letter-spacing:.01em;white-space:nowrap}.section-heading h2>svg{color:#ff6b62}.heading-dot{width:6px;height:6px;background:#ff655d;border-radius:50%;margin-left:1px;display:inline-block;flex:none}.section-heading p{color:#818797;font-size:11px;margin-top:6px;line-height:1.5}.section-actions{display:flex;align-items:center;gap:9px;padding-bottom:2px}.sort-label{height:33px;display:flex;align-items:center;gap:6px;border:1px solid #303440;border-radius:6px;color:#8f95a4;background:#191b23;padding:0 8px;white-space:nowrap}.sort-label select{appearance:none;background:transparent;color:#c4c7d1;font-size:10px;border:0;outline:none;max-width:105px;cursor:pointer}.sort-label select option{background:#20232c;color:#f4f4f7}.sort-label>svg:last-child{color:#737989}.refresh{width:33px;height:33px;border:1px solid #303440;background:#191b23;border-radius:6px}.filter-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.filter-chips{display:flex;align-items:center;gap:7px;overflow:auto;scrollbar-width:none;white-space:nowrap}.filter-chips::-webkit-scrollbar{display:none}.filter-chips button{height:29px;background:#1a1d25;color:#a2a7b5;border:1px solid #2c303b;border-radius:5px;padding:0 10px;font-size:10px;font-weight:550;white-space:nowrap}.filter-chips button:hover{border-color:#795055;color:#ff776b}.filter-chips button.active{color:#ff786d;background:#2b2028;border-color:#684148}.filter-note{display:flex;align-items:center;gap:5px;color:#717889;font-size:10px;margin-left:3px;white-space:nowrap}.filter-note>span{width:3px;height:3px;background:#737989;border-radius:50%}.count-note{font-size:10px;color:#737989;white-space:nowrap}
-.poster-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 13px}.poster{min-width:0;display:flex;flex-direction:column;text-align:left;background:none;padding:0;border-radius:8px;position:relative;cursor:pointer;border:none}.poster-art{width:100%;aspect-ratio:3/4;display:block;position:relative;overflow:hidden;border-radius:8px;background:#20232c;border:1px solid #2e323e;isolation:isolate}.poster-art img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}.poster:hover .poster-art img{transform:scale(1.05)}.poster:hover .poster-art{border-color:#ff7168}.poster-placeholder{height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#737989;font-size:9px}.poster-label{position:absolute;bottom:6px;left:6px;right:6px;width:max-content;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;border-radius:4px;color:#fff;background:#101116b8;font-size:9px;font-weight:550;z-index:1}.poster-rank{position:absolute;left:6px;top:6px;min-width:21px;height:21px;padding:0 3px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:750;background:#303545;color:white;z-index:1}.poster-rank.rank-1{background:#ff594f}.poster-rank.rank-2{background:#e08745}.poster-rank.rank-3{background:#d3a951;color:#1b1b22}.poster-overlay{position:absolute;inset:0;background:#10111645;display:grid;place-items:center;opacity:0;transition:opacity .2s}.poster-overlay>span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#ff594fe8;color:#fff}.poster:hover .poster-overlay,.poster:focus .poster-overlay{opacity:1}.poster>strong{font-size:12px;font-weight:650;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:8px;width:100%}.poster-caption{font-size:10px;color:#7f8595;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px;width:100%}
-.skeleton-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 13px}.skeleton{min-width:0}.skeleton>div{width:100%;aspect-ratio:3/4;border-radius:8px;background:#1c1f28}.skeleton>span{height:9px;width:75%;background:#1c1f28;border-radius:3px;display:block;margin-top:9px}.skeleton>span:last-child{width:50%;height:7px;margin-top:6px}.skeleton>div,.skeleton>span{animation:pulse 1.3s infinite ease-in-out}@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
-.empty{border:1px dashed #343845;background:#171922;border-radius:9px;min-height:190px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:21px;gap:10px;color:#858b9b}.empty-icon{width:48px;height:48px;border-radius:12px;background:#252631;color:#ff776b;display:grid;place-items:center;border:1px solid #39313b}.empty h3{font-size:13px;font-weight:650;color:#e7e8ee;margin-bottom:5px}.empty p{font-size:10px;line-height:1.6;max-width:450px;overflow-wrap:anywhere}.empty-actions{display:flex;gap:13px;align-items:center;margin-top:3px}.text-link{display:inline-flex;align-items:center;gap:4px;color:#ff776b;font-size:10px;font-weight:600;background:transparent;padding:0;white-space:nowrap;border:none}.text-link:hover{color:#ffa49b;text-decoration:underline}
-.pager{display:flex;align-items:center;justify-content:center;gap:13px;margin-top:25px;color:#8f95a4;font-size:11px}.pager button{border:1px solid #303440;background:#191b23;color:#8f95a4;border-radius:5px;padding:5px 10px;font-size:10px}.pager button:disabled{opacity:.4;cursor:not-allowed}
-.page-search{height:52px;display:flex;align-items:center;gap:10px;padding:5px 6px 5px 13px;border:1px solid #343845;border-radius:8px;background:#1a1d25;color:#858b9b;margin-bottom:14px}.page-search:focus-within{border-color:#b74d4b}.page-search input{flex:1;min-width:0;border:0;background:none;color:#f4f4f7;font-size:13px;outline:none!important}.page-search input::placeholder{color:#747b8c}.page-search .button{height:40px}
-.search-suggestions,.search-history{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:15px;color:#818797;font-size:10px}.search-suggestions>span,.search-history>span{display:flex;gap:4px;align-items:center;margin-right:2px;white-space:nowrap}.search-suggestions button,.search-history button{background:#1a1d25;color:#a7adbb;border:1px solid #303541;border-radius:4px;padding:4px 7px;font-size:10px}.search-suggestions button:hover,.search-history button:hover{color:#ff776b;border-color:#694149}.search-history .clear-search{padding:3px;border:0;background:none;color:#858b9b}
-.modal-backdrop{position:fixed;inset:0;z-index:10;background:#090a10bd;backdrop-filter:blur(7px);display:flex;justify-content:center;align-items:center;padding:24px}.modal{width:min(760px,100%);max-height:calc(100vh - 48px);overflow:auto;background:#171a22;border:1px solid #343845;border-radius:13px;box-shadow:0 25px 95px #0008;position:relative;scrollbar-width:thin}.modal-close{position:absolute;right:13px;top:13px;z-index:3;background:#222630bd;color:#f4f4f7;border:none;width:37px;height:37px;border-radius:7px;display:grid;place-items:center}
-.detail-scroll{padding:28px}.detail-intro{display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;padding-right:28px}.detail-cover{aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#252936;display:grid;place-items:center;color:#858b9b;align-self:start}.detail-cover img{width:100%;height:100%;object-fit:cover}.detail-copy{min-width:0}.eyebrow{color:#ff776b;font-size:9px;font-weight:600;letter-spacing:.05em;display:flex;align-items:center;gap:5px;margin-bottom:8px}.eyebrow>span{width:5px;height:5px;border-radius:50%;background:#ff776b}.detail-copy h2{font-size:23px;font-weight:700;overflow-wrap:anywhere}.detail-meta{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 10px}.detail-meta>span{border:1px solid #363b49;background:#232733;color:#aeb4c3;font-size:9px;padding:3px 6px;border-radius:4px}.detail-copy>p{font-size:11px;color:#969dad;line-height:1.7;max-height:75px;overflow:auto;white-space:pre-line}.detail-actions{display:flex;gap:7px;margin-top:13px;flex-wrap:wrap}.detail-actions .button{min-height:35px;font-size:10px;padding:0 10px}.detail-actions .button.icon-only{width:35px;padding:0}.button.favorited{color:#ff776b;border-color:#694149;background:#2b2028}.button.favorited svg{fill:#ff776b}
-.episode-section{margin-top:22px;padding-top:20px;border-top:1px solid #2c313d}.episode-section>header{display:flex;justify-content:space-between;gap:10px;align-items:flex-end;margin-bottom:13px}.episode-section h3{font-size:15px;font-weight:650;white-space:nowrap}.episode-section h3>span{font-size:8px;color:#737b8e;font-weight:600;letter-spacing:.08em;margin-left:4px}.episode-section header p{font-size:10px;color:#858c9d;margin-top:4px}.episode-pages{display:flex;gap:5px;overflow:auto;max-width:65%;scrollbar-width:thin}.episode-pages button{white-space:nowrap;border:1px solid #343b4a;color:#a6adbc;background:#222734;border-radius:4px;padding:5px 7px;font-size:9px}.episode-pages button[aria-pressed="true"]{color:#ff776b;border-color:#694149;background:#2b2028}.episode-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px}.episode-grid>button{height:36px;background:#232734;border:1px solid #343b4a;color:#c4c9d5;border-radius:5px;font-size:11px;display:flex;align-items:center;justify-content:center;gap:3px}.episode-grid>button:hover{border-color:#a85759}.episode-grid>button.active{color:#ff776b;background:#2b2028;border-color:#694149}.episode-note{display:flex;gap:6px;align-items:flex-start;color:#858c9d;font-size:10px;margin-top:14px;line-height:1.6}.episode-note>svg{color:#ff776b}.detail-error{display:flex;align-items:center;gap:8px;color:#ff8c82;font-size:11px;margin-bottom:10px}
-.player-shell{margin-top:20px;border:1px solid #343b4a;border-radius:8px;overflow:hidden;background:#101116}.player-stage{aspect-ratio:16/9;position:relative;background:#0c0e14;display:grid;place-items:center}.player-stage video{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}.player-message{display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;padding:15px;color:#858c9d}.player-message h3{font-size:14px;color:#f4f4f7}.player-message p{font-size:11px;overflow-wrap:anywhere}.player-message>svg{color:#ff776b}.spinner{width:30px;height:30px;border:2px solid #343b4a;border-top-color:#ff776b;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.player-caption{padding:8px 10px;display:flex;align-items:center;gap:12px;color:#aeb4c3;font-size:10px}.player-caption>span{display:flex;gap:4px;align-items:center;margin-right:auto}.player-caption>span>svg{color:#ff776b}
-.about-modal{width:min(510px,100%);padding:30px}.about-modal h2{margin:25px 0 10px;font-size:23px}.about-modal p{font-size:13px;color:#a2aabb;line-height:1.8;margin-top:10px}.about-links{display:flex;gap:8px;margin-top:20px}
-.toast{position:fixed;bottom:23px;left:calc(50% + var(--sidebar-width)/2);transform:translateX(-50%);display:flex;align-items:center;gap:7px;border:1px solid #694149;background:#2b2028;color:#ff9188;border-radius:7px;padding:10px 13px;font-size:11px;z-index:20;box-shadow:0 8px 30px #0006;white-space:nowrap}
-.settings-page{max-width:720px;margin:0 auto;padding:0 10px}.settings-grid{display:grid;gap:19px}.account-card{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:24px}.card-heading{display:flex;align-items:center;gap:12px;margin-bottom:18px}.account-emblem{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;flex:none}.card-heading h3{font-size:15px;font-weight:650;margin-bottom:4px}.card-heading p{font-size:10px;color:#858c9d}.setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0}.setting-row:not(:last-child){border-bottom:1px solid #272a34}.setting-row>div{min-width:0}.setting-row strong{display:block;font-size:13px;font-weight:600;margin-bottom:2px}.setting-row p{font-size:10px;color:#858c9d;margin:0}.setting-switch{width:52px;height:28px;border-radius:14px;background:#303440;border:1px solid #3a3f4d;position:relative;display:flex;align-items:center;padding:0 4px;flex:none}.setting-switch[aria-checked="true"]{background:#ff594f;border-color:#ff594f}.setting-switch::after{content:"";width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0004;transition:transform .18s}.setting-switch[aria-checked="true"]::after{transform:translateX(24px)}.setting-switch>span{position:absolute;left:50%;transform:translateX(-50%);font-size:9px;font-weight:600;color:#fff;pointer-events:none;z-index:1}.setting-switch[aria-checked="true"]>span:first-child{opacity:0}.setting-switch[aria-checked="false"]>span:last-child{opacity:0}.setting-row select{height:33px;padding:0 28px 0 10px;border:1px solid #303440;border-radius:6px;background:#191b23;color:#c4c7d1;font-size:10px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23737989' stroke-width='1.75'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}.setting-row .button.small{flex:none}.setting-description{font-size:10px;color:#727786;line-height:1.7;margin-top:12px}.account-actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
-.main-footer{max-width:1450px;margin:33px auto 0;padding:17px 0 19px;border-top:1px solid #242731;display:flex;justify-content:space-between;gap:10px;color:#686f80;font-size:9px;white-space:nowrap}.main-footer b{color:#ff776b}.main-footer>div{display:flex;gap:13px}.main-footer button,.main-footer a{display:inline-flex;gap:3px;align-items:center;color:#777e8f;padding:0;background:none;font-size:9px;border:none}.main-footer button:hover,.main-footer a:hover{color:#ff776b}
-@media(min-width:1300px){:root{--sidebar-width:250px;--topbar-height:80px}.sidebar{padding:34px 22px 24px}.topbar{padding:0 42px}.main-content{padding:31px 42px 0}.hero{height:365px}.hero-content{padding:37px 42px}.hero h1{font-size:48px;margin-top:16px}.hero-content>p{font-size:13px;margin-top:14px}.hero-actions{margin-top:23px}.hero-kicker{font-size:11px}.button{min-height:43px;padding:0 16px;font-size:13px}.hero-index{bottom:28px;right:32px}.hero-caption{bottom:27px;right:95px}.category-strip{gap:16px;margin-top:20px}.category-card{height:74px;padding:0 16px}.category-icon{width:39px;height:39px}.category-card strong{font-size:14px}.category-card small{font-size:10px}.browse-section{margin-top:34px}.section-heading h2{font-size:25px}.heading-kicker{font-size:9px}.section-heading p{font-size:12px}.filter-chips button{height:31px;font-size:11px}.filter-note,.count-note{font-size:11px}.poster-grid{gap:25px 17px}.poster>strong{font-size:13px}.poster-caption{font-size:11px}.empty{min-height:215px}.empty h3{font-size:14px}.empty p{font-size:11px}.empty-icon{width:53px;height:53px}.main-footer{margin-top:36px;font-size:10px}.main-footer button,.main-footer a{font-size:10px}}
-@media(min-width:1600px){:root{--sidebar-width:265px}.hero{height:400px}.hero h1{font-size:53px}.hero-content{padding:42px 48px}.hero-content>p{font-size:14px}.hero-actions{margin-top:25px}.hero-kicker{font-size:12px}.hero-foot{font-size:10px}.category-card{height:82px}.poster-grid{gap:29px 21px}.section-heading h2{font-size:27px}.main-content{padding-top:35px}.hero-index{font-size:10px}.hero-caption{font-size:9px}}
-@media(max-width:1000px){:root{--sidebar-width:205px}.sidebar{padding-inline:14px}.topbar{padding-inline:25px}.main-content{padding-inline:25px}.poster-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.hero-content{max-width:72%}.hero h1{font-size:35px}.category-card{gap:8px;padding-inline:9px}.category-icon{width:30px;height:30px}.category-icon svg{width:20px;height:20px}.category-card>svg{width:15px;height:15px}}
-@media(max-width:800px){:root{--sidebar-width:180px;--topbar-height:66px}.sidebar{padding:26px 10px 18px}.brand-mark{width:33px;height:33px;border-radius:9px}.brand-mark svg{width:21px;height:21px}.brand-text strong{font-size:16px}.brand-text small{font-size:7px}.brand{gap:8px}.sidebar-separator{margin:24px 5px}.nav-item{gap:9px;font-size:12px;padding-inline:10px;height:43px}.nav-item svg{width:18px;height:18px}.sidebar-promo{padding:8px 5px;gap:6px}.sidebar-promo-icon{width:25px;height:25px}.sidebar-promo-icon svg{width:16px;height:16px}.sidebar-promo strong{font-size:9px}.sidebar-promo span{font-size:8px}.sidebar-footer{padding-inline:8px}.topbar{padding-inline:19px;gap:12px}.main-content{padding:20px 19px 0}.global-search{width:240px}.hero{height:285px}.hero-content{padding:25px;max-width:76%}.hero h1{font-size:32px}.hero-content>p{font-size:11px}.hero-actions{margin-top:17px}.hero-index{right:20px;bottom:19px}.hero-caption{right:73px;bottom:18px}.category-strip{gap:8px;margin-top:13px}.category-card{height:60px;gap:6px;padding-inline:7px}.category-card strong{font-size:11px}.category-card small{font-size:8px}.category-card>svg{display:none}.category-icon{width:28px;height:28px}.poster-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 10px}.section-heading h2{font-size:19px}.section-heading p{font-size:10px}.heading-kicker{font-size:7px}.browse-section{margin-top:25px}.empty{min-height:180px}}
-@media(max-width:650px){:root{--sidebar-width:0px;--topbar-height:62px}.sidebar{display:none}.workspace{width:100%}.topbar{height:62px;min-height:62px;padding:0 15px;gap:10px}.top-title{gap:5px}.desktop-title,.top-about{display:none}.mobile-brand{display:block}.mobile-brand .brand-mark{width:30px;height:30px;border-radius:8px}.mobile-brand .brand-mark svg{width:19px;height:19px}.mobile-brand .brand-text strong{font-size:14px}.mobile-brand .brand-text small{display:none}.mobile-brand .brand{gap:6px}.web-badge{display:none}.global-search{width:auto;flex:1;height:34px;margin-left:auto;gap:6px;padding-inline:7px;max-width:300px}.global-search>svg{width:17px;height:17px}.global-search input{font-size:10px}.global-search kbd{display:none}.main-content{padding:15px 15px 65px}.hero{height:280px;border-radius:10px}.hero>img{object-position:66% 50%}.hero-shade{background:linear-gradient(90deg,#161820fa 0%,#161820e0 21%,#16182092 52%,#1518210d 80%),linear-gradient(0deg,#151720b5 0%,transparent 38%)}.hero-content{padding:22px 20px;max-width:85%}.hero-kicker{font-size:9px}.hero h1{font-size:33px;margin-top:13px}.hero-content>p{font-size:10px;margin-top:10px}.hero-actions{margin-top:17px;gap:7px}.button{min-height:36px;padding:0 10px;font-size:10px;gap:5px}.button>svg{width:17px;height:17px}.hero-foot{font-size:8px}.hero-index{right:15px;bottom:16px;font-size:8px}.hero-caption{display:none}.category-strip{gap:7px;margin-top:11px}.category-card{height:55px;gap:5px;padding-inline:6px;border-radius:7px}.category-icon{width:25px;height:25px;border-radius:6px}.category-icon svg{width:16px;height:16px}.category-card strong{font-size:10px;margin-bottom:3px}.category-card small{font-size:7px}.browse-section{margin-top:24px}.section-heading{margin-bottom:13px}.section-heading h2{font-size:20px;gap:5px}.section-heading h2>svg{width:20px;height:20px}.section-heading p{font-size:10px;margin-top:5px}.heading-kicker{font-size:7px;margin-bottom:4px}.sort-label{height:29px;gap:4px;padding-inline:5px}.sort-label select{font-size:9px;max-width:81px}.sort-label>svg{width:13px;height:13px}.refresh{width:29px;height:29px}.refresh svg{width:16px;height:16px}.section-actions{gap:5px}.filter-row{margin-bottom:12px}.filter-chips{gap:5px}.filter-chips button{height:27px;font-size:9px;padding-inline:8px}.filter-note,.count-note{font-size:9px}.poster-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 9px}.poster>strong{font-size:11px;margin-top:6px}.poster-caption{font-size:9px;margin-top:3px}.poster-art{border-radius:7px}.poster-label{font-size:8px;bottom:5px;left:5px;padding:2px 4px}.poster-rank{width:18px;min-width:18px;height:18px;font-size:10px;left:5px;top:5px}.empty{min-height:180px;padding:18px 12px}.empty-icon{width:44px;height:44px;border-radius:10px}.empty-icon svg{width:25px;height:25px}.empty h3{font-size:12px}.empty p{font-size:9px}.empty-actions{gap:9px}.button.small{min-height:30px;font-size:9px;padding:0 8px}.text-link{font-size:9px}.main-footer{margin-top:26px;padding:14px 0 8px;font-size:8px}.main-footer button,.main-footer a{font-size:8px}.main-footer>div{gap:8px}.mobile-nav{height:60px;display:flex;position:fixed;bottom:0;left:0;right:0;background:#15171ff5;border-top:1px solid #2b2f3a;z-index:4;padding:4px 8px calc(4px + env(safe-area-inset-bottom));backdrop-filter:blur(12px)}.mobile-nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#858b9b;background:none;font-size:9px;border-radius:6px;border:none}.mobile-nav button.active{color:#ff776b}.toast{bottom:72px;max-width:calc(100% - 24px);white-space:normal;font-size:10px}.modal-backdrop{padding:10px}.modal{max-height:calc(100dvh - 20px);border-radius:9px}.modal-close{right:9px;top:9px;width:32px;height:32px}.modal-close svg{width:20px;height:20px}.detail-scroll{padding:18px 14px}.detail-intro{grid-template-columns:75px minmax(0,1fr);gap:12px;padding-right:20px}.detail-copy h2{font-size:18px}.eyebrow{font-size:8px;margin-bottom:5px}.detail-meta{gap:4px;margin:6px 0}.detail-meta>span{font-size:8px;padding:2px 4px}.detail-copy>p{font-size:10px;max-height:55px}.detail-actions{gap:5px;margin-top:9px}.detail-actions .button{font-size:9px;min-height:31px;padding:0 7px}.detail-actions .button.icon-only{width:31px}.detail-actions .button>svg{width:15px;height:15px}.episode-section{margin-top:17px;padding-top:15px}.episode-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.episode-grid>button{height:34px;font-size:10px}.episode-note{font-size:9px}.about-modal{padding:23px 18px}.about-modal h2{font-size:21px}.about-modal p{font-size:12px}.page-search{height:46px;padding-left:9px}.page-search input{font-size:11px}.page-search .button{height:34px}.personal-section{margin-top:8px}}
-@media(max-width:360px){.main-content{padding-inline:11px}.topbar{padding-inline:11px}.hero{height:265px}.hero-content{padding:19px 15px}.hero h1{font-size:29px}.hero-content>p{font-size:9px}.hero-kicker{font-size:8px}.hero-actions{margin-top:14px}.category-card{gap:4px;padding-inline:5px}.category-icon{width:21px;height:21px}.category-icon svg{width:14px;height:14px}.category-card strong{font-size:9px}.category-card small{font-size:6px}.poster-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.section-heading h2{font-size:18px}.sort-label select{max-width:68px}.global-search{max-width:190px}.global-search input{font-size:9px}.hero-foot{font-size:7px}.filter-note{font-size:8px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-</style>
+<title>红果短剧 · 发现</title>
+<link rel="stylesheet" href="shared.css"/>
 </head>
 <body>
-<div class="app-shell" id="appShell">
-  <aside class="sidebar" id="sidebar">
-    <button class="brand-button" aria-label="红果短剧首页" onclick="nav('discover')">
-      <div class="brand">
-        <div class="brand-mark"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.8c0-1.1 1.2-1.8 2.2-1.2l10 6.2a1.4 1.4 0 0 1 0 2.4l-10 6.2A1.4 1.4 0 0 1 8 18.2z" fill="currentColor" stroke="none"/></svg></div>
-        <div class="brand-text"><strong>红果<span>短剧</span></strong><small>HONGGUO DRAMA</small></div>
-      </div>
-    </button>
-    <div class="sidebar-separator"></div>
-    <div class="nav-caption">探索好剧</div>
-    <nav aria-label="主导航" id="navList"></nav>
-    <div class="sidebar-bottom">
-      <div class="sidebar-promo">
-        <div class="sidebar-promo-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5zM19 3v4m-2-2h4"/></svg></div>
-        <div><strong>好剧，随时开场。</strong><span>不用安装，打开就看。</span></div>
-      </div>
-      <button class="nav-item about-link" onclick="nav('settings')" aria-label="设置"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><span>设置</span></button>
-      <button class="nav-item about-link" onclick="openAbout()" aria-label="关于网页端"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>关于网页端</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6m0-6-9 9"/><path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg></button>
-      <div class="sidebar-footer"><span>红果短剧 · 网页版</span><span>v1.0</span></div>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div style="margin-left:4px;margin-bottom:20px;">
+      <a href="index" style="display:inline-flex;align-items:center;gap:10px;padding:8px;border-radius:8px;">
+        <span style="width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(140deg,#ff7454 0%,#f3434b 100%);color:#fff;box-shadow:0 4px 15px rgba(243,74,78,0.2);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.8c0-1.1 1.2-1.8 2.2-1.2l10 6.2a1.4 1.4 0 0 1 0 2.4l-10 6.2A1.4 1.4 0 0 1 8 18.2z" fill="currentColor" stroke="none"/></svg></span>
+        <div style="display:flex;flex-direction:column;gap:2px;"><strong style="font-size:16px;line-height:1.1;font-weight:750;">红果<em style="font-style:normal;font-weight:600;">短剧</em></strong><small style="font-size:8px;font-weight:600;letter-spacing:.1em;color:#858998;">HONGGUO DRAMA</small></div>
+      </a>
+    </div>
+    <div style="height:1px;background:#24262e;margin:16px 4px;"></div>
+    <div style="font-size:10px;font-weight:600;color:#656b7a;letter-spacing:.08em;padding:0 10px;margin-bottom:8px;">探索好剧</div>
+    <nav id="sidebarNav" aria-label="主导航"></nav>
+    <div style="margin-top:auto;padding-top:16px;border-top:1px solid #24262e;">
+      <a href="settings" class="nav-item" data-nav="settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><span>设置</span></a>
+      <div style="display:flex;justify-content:space-between;font-size:9px;color:#606675;padding-top:12px;white-space:nowrap;"><span>红果短剧 · 网页版</span><span>v1.0</span></div>
     </div>
   </aside>
 
   <div class="workspace">
-    <header class="topbar" id="topbar">
-      <div class="top-title">
-        <button class="mobile-brand" onclick="nav('discover')" aria-label="红果短剧首页">
-          <div class="brand"><div class="brand-mark"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.8c0-1.1 1.2-1.8 2.2-1.2l10 6.2a1.4 1.4 0 0 1 0 2.4l-10 6.2A1.4 1.4 0 0 1 8 18.2z" fill="currentColor" stroke="none"/></svg></div><div class="brand-text"><strong>红果<span>短剧</span></strong></div></div>
-        </button>
-        <span class="desktop-title" id="pageTitle">发现短剧</span>
-        <span class="web-badge"><i></i>网页版</span>
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="index" class="mobile-brand" style="display:inline-flex;align-items:center;gap:8px;height:60px;line-height:60px;color:inherit;"><span style="width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:linear-gradient(140deg,#ff7454 0%,#f3434b 100%);color:#fff;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.8c0-1.1 1.2-1.8 2.2-1.2l10 6.2a1.4 1.4 0 0 1 0 2.4l-10 6.2A1.4 1.4 0 0 1 8 18.2z" fill="currentColor" stroke="none"/></svg></span><strong style="font-size:14px;">红果<em style="font-style:normal;font-weight:600;">短剧</em></strong></a>
+        <span class="topbar-title" id="pageTitle">发现短剧</span>
+        <span class="web-badge">网页版</span>
       </div>
-      <form class="global-search" onsubmit="return searchSubmit(event)" role="search" id="globalSearch">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.3 4.3"/></svg>
-        <input type="search" id="searchInput" placeholder="搜索短剧 / 粘贴红果链接" aria-label="搜索短剧或粘贴红果链接" maxlength="4096" autocomplete="off"/>
-        <kbd>/</kbd>
-        <button type="button" aria-label="清空搜索" onclick="clearSearch()" style="display:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-      </form>
-      <button class="icon-button top-about" onclick="openAbout()" aria-label="关于网页端"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></button>
+      <div class="topbar-right">
+        <form class="global-search" onsubmit="return searchSubmit(event)" role="search" id="globalSearch">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px;"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.3 4.3"/></svg>
+          <input type="search" id="searchInput" placeholder="搜索短剧 / 粘贴红果链接" aria-label="搜索短剧或粘贴红果链接" maxlength="4096" autocomplete="off"/>
+        </form>
+        <a href="settings" class="icon-btn" aria-label="设置"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></a>
+      </div>
     </header>
 
-    <main class="main-content" id="mainContent">
-      <!-- Discover View -->
-      <section class="browse-section" id="viewDiscover" style="display:none">
-        <section class="hero" aria-label="红果短剧网页版">
-          <img src="./hero.jpg" alt="" fetchpriority="high"/>
-          <div class="hero-shade"></div>
-          <div class="hero-content" id="heroContent"></div>
-        </section>
-        <div class="category-strip" id="categoryStrip" aria-label="短剧类型"></div>
-        <section class="browse-section ranking-preview" id="rankingPreview" style="display:none"></section>
+    <main class="main-content">
+      <section class="hero" aria-label="红果短剧网页版">
+        <img class="hero-img" src="hero.jpg" alt="" fetchpriority="high"/>
+        <div class="hero-shade"></div>
+        <div class="hero-content">
+          <div class="hero-kicker"><span class="dot"></span>红果短剧 · 网页版</div>
+          <h1 class="hero-title">好剧开场，<br><em>一集入坑。</em></h1>
+          <p class="hero-desc">甜宠、逆袭、悬疑……好故事不止一种。<br>打开红果，发现你的下一部心头好。</p>
+          <div class="hero-actions">
+            <a href="#catalog" class="btn btn-primary" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth',block:'start'})"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px;vertical-align:middle;"><path d="M8 5.8c0-1.1 1.2-1.8 2.2-1.2l10 6.2a1.4 1.4 0 0 1 0 2.4l-10 6.2A1.4 1.4 0 0 1 8 18.2z" fill="currentColor" stroke="none"/></svg>开始探索</a>
+            <a href="rank" class="btn btn-secondary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px;vertical-align:middle;"><path d="M12 22c4.4 0 7-3 7-7 0-3-1.8-5.6-4.2-7.3.3 2.3-.6 3.3-1.3 4.1.1-3.3-2.2-6.8-4.8-8.8.3 3.3-1 5.4-2.7 7.4C4.4 12.3 4 14 4 15.5 4 19 7.2 22 12 22Z"/></svg>查看热播榜</a>
+          </div>
+        </div>
       </section>
 
-      <!-- Rank View -->
-      <section class="browse-section" id="viewRank" style="display:none">
-        <header class="section-heading">
+      <div class="cat-strip" id="categoryStrip" aria-label="短剧类型"></div>
+
+      <section class="section" id="catalog" aria-label="短剧推荐">
+        <header class="section-head">
           <div>
-            <div class="heading-kicker">TRENDING NOW</div>
-            <h2><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.4 0 7-3 7-7 0-3-1.8-5.6-4.2-7.3.3 2.3-.6 3.3-1.3 4.1.1-3.3-2.2-6.8-4.8-8.8.3 3.3-1 5.4-2.7 7.4C4.4 12.3 4 14 4 15.5 4 19 7.2 22 12 22Z"/></svg>实时热播榜<span class="heading-dot"></span></h2>
-            <p>看看大家正在追什么，发现下一部好剧。</p>
+            <div class="section-title" id="sectionTitle">为你推荐</div>
+            <div class="section-sub">来自红果官网，实时更新</div>
           </div>
-          <div class="section-actions"><button class="refresh" onclick="fetchRanking(true)" aria-label="刷新榜单"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg></button></div>
+          <div class="section-actions">
+            <select id="sortSelect" class="btn btn-secondary btn-small" onchange="changeSort(this.value)" style="height:28px;padding:0 26px 0 8px;border-radius:4px;background:#191b23 url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23737989%27 stroke-width=%271.75%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%27) no-repeat right 8px center;color:#c4c7d1;font-size:10px;appearance:none;-webkit-appearance:none;">
+              <option value="default">默认排序</option>
+              <option value="episodes">集数最多</option>
+              <option value="episodes-asc">集数最少</option>
+            </select>
+            <a href="rank" class="btn btn-ghost btn-small" style="margin-left:8px;">热播榜单</a>
+          </div>
         </header>
         <div class="filter-row">
-          <div class="filter-chips board-chips" id="boardChips"></div>
-          <span class="count-note">按官网榜单排序</span>
+          <div class="filter-chips" id="genreChips"></div>
         </div>
-        <div class="poster-grid skeleton-grid" id="rankGrid" aria-label="正在加载" role="status">
-          <div class="skeleton"><div></div><span></span><span></span></div>
-          <div class="skeleton"><div></div><span></span><span></span></div>
-          <div class="skeleton"><div></div><span></span><span></span></div>
-          <div class="skeleton"><div></div><span></span><span></span></div>
-          <div class="skeleton"><div></div><span></span><span></span></div>
-          <div class="skeleton"><div></div><span></span><span></span></div>
+        <div class="poster-grid skeleton-grid" id="posterGrid" aria-label="正在加载" role="status">
+          <script>document.write(skeletonHTML().repeat(6))</script>
         </div>
-        <div class="pager" id="rankPager" style="display:none"></div>
+        <div id="pagerContainer"></div>
+        <div id="emptyContainer" style="display:none;"></div>
       </section>
 
-      <!-- Search View -->
-      <section class="browse-section" id="viewSearch" style="display:none">
-        <header class="section-heading">
+      <section class="section ranking-preview" id="rankingPreview" style="display:none;" aria-label="热播榜预览">
+        <header class="section-head">
           <div>
-            <div class="heading-kicker">FIND YOUR DRAMA</div>
-            <h2>搜你想看的好剧</h2>
-            <p>按剧名搜索，也可以直接粘贴红果分享链接或剧集 ID。</p>
+            <div class="section-title">实时热播榜 <span style="font-size:12px;font-weight:400;color:#818797;margin-left:8px;">TOP 6</span></div>
+            <div class="section-sub">更多榜单请前往热播榜页面</div>
           </div>
+          <a href="rank" class="btn btn-ghost btn-small">查看完整榜单</a>
         </header>
-        <form class="page-search" onsubmit="return searchSubmit(event)" role="search">
-          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.3 4.3"/></svg>
-          <input type="search" id="searchInput2" placeholder="输入剧名、粘贴红果链接或剧集 ID" aria-label="输入剧名、粘贴红果链接或剧集 ID" maxlength="4096" autocomplete="off"/>
-          <button type="submit" class="button primary">搜索 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
-        </form>
-        <div class="search-suggestions"><span>试试搜索</span><span id="suggestChips"></span></div>
-        <div class="search-history" id="searchHistory" style="display:none"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.7 7M3 5v6h6"/><path d="M12 7v5l3 2"/></svg>最近搜索</span><span id="historyChips"></span><button type="button" class="clear-search" aria-label="清空搜索历史" onclick="clearSearchHistory()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>
-        <div class="poster-grid skeleton-grid" id="searchGrid" aria-label="正在加载" role="status" style="display:none">
-          <div class="skeleton"><div></div><span></span><span></span></div>
-          <div class="skeleton"><div></div><span></span><span></span></div>
-          <div class="skeleton"><div></div><span></span><span></span></div>
-          <div class="skeleton"><div></div><span></span><span></span></div>
-          <div class="skeleton"><div></div><span></span><span></span></div>
-          <div class="skeleton"><div></div><span></span><span></span></div>
-        </div>
-        <div class="pager" id="searchPager" style="display:none"></div>
-        <div class="empty" id="searchEmpty" style="display:none"></div>
+        <div class="poster-grid" id="rankPreviewGrid"></div>
       </section>
-
-      <!-- Library View -->
-      <section class="browse-section personal-section" id="viewLibrary" style="display:none">
-        <header class="section-heading">
-          <div>
-            <div class="heading-kicker">YOUR COLLECTION</div>
-            <h2><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 8.7c0 4.6-8.8 9.8-8.8 9.8S3.2 13.3 3.2 8.7A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.8 2.5Z"/></svg>我的荐剧<span class="heading-dot"></span></h2>
-            <p>喜欢的剧，收藏在这儿。仅保存在当前浏览器。</p>
-          </div>
-        </header>
-        <div class="poster-grid" id="favGrid"></div>
-        <div class="empty" id="favEmpty" style="display:none"></div>
-      </section>
-
-      <!-- History View -->
-      <section class="browse-section personal-section" id="viewHistory" style="display:none">
-        <header class="section-heading">
-          <div>
-            <div class="heading-kicker">PICK UP WHERE YOU LEFT OFF</div>
-            <h2><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.7 7M3 5v6h6"/><path d="M12 7v5l3 2"/></svg>观看历史<span class="heading-dot"></span></h2>
-            <p>继续上次的故事。观看进度仅保存在当前浏览器。</p>
-          </div>
-          <button type="button" class="button secondary small" onclick="clearHistory()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>清空历史</button>
-        </header>
-        <div class="poster-grid" id="histGrid"></div>
-        <div class="empty" id="histEmpty" style="display:none"></div>
-      </section>
-
-      <!-- Settings View -->
-      <section class="account-page settings-page" id="viewSettings" style="display:none">
-        <header class="section-heading account-heading">
-          <div>
-            <div class="heading-kicker">MAKE IT YOURS</div>
-            <h2><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>设置<span class="heading-dot"></span></h2>
-            <p>播放与本地数据，按你的习惯调整。</p>
-          </div>
-        </header>
-        <div class="settings-grid">
-          <div class="account-card settings-card">
-            <div class="card-heading"><div class="account-emblem"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.8c0-1.1 1.2-1.8 2.2-1.2l10 6.2a1.4 1.4 0 0 1 0 2.4l-10 6.2A1.4 1.4 0 0 1 8 18.2z" fill="currentColor" stroke="none"/></svg></div><div><h3>播放设置</h3><p>仅保存存在当前浏览器。</p></div></div>
-            <div class="setting-row"><div><strong>自动连播</strong><p>当前集结结束后，自动播放本剧下一集。</p></div><button class="setting-switch" role="switch" aria-label="自动连播" aria-checked="true" onclick="togglePref('autoplay',this)"><span>关闭</span><span>开启</span></button></div>
-            <div class="setting-row"><div><strong>记住播放进度</strong><p>重新打开同一剧时，从上次位置继续。</p></div><button class="setting-switch" role="switch" aria-label="记住播放进度" aria-checked="true" onclick="togglePref('resume',this)"><span>关闭</span><span>开启</span></button></div>
-            <div class="setting-row"><div><strong>播放倍速</strong><p>适用于网页播放器，部分浏览器可能限制倍速。</p></div><select aria-label="播放倍速" id="speedSelect" onchange="setSpeed(this.value)"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div>
-          </div>
-          <div class="account-card settings-card">
-            <div class="card-heading"><div class="account-emblem"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.7 7M3 5v6h6"/><path d="M12 7v5l3 2"/></svg></div><div><h3>本地数据</h3><p>数据仅保存在当前浏览器，不上传。</p></div></div>
-            <div class="setting-row"><div><strong>记住搜索历史</strong><p>关闭后不再保存新的搜索词。</p></div><button class="setting-switch" role="switch" aria-label="记住搜索历史" aria-checked="true" onclick="togglePref('rememberSearch',this)"><span>关闭</span><span>开启</span></button></div>
-            <div class="setting-row"><div><strong>观看历史</strong><p id="histCount">0 条本地记录</p></div><button class="button secondary small" onclick="clearHistory()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>清空</button></div>
-            <div class="setting-row"><div><strong>荐剧收藏</strong><p id="favCount">0 条本地记录</p></div><button class="button secondary small" onclick="clearFavorites()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>清空</button></div>
-            <div class="setting-row"><div><strong>搜索历史</strong><p id="searchCount">0 条本地记录</p></div><button class="button secondary small" onclick="clearSearchHistory()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>清空</button></div>
-            <div class="card-heading"><div class="account-emblem"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5c0 4.7 2.7 7.7 7.5 10 4.8-2.3 7.5-5.3 7.5-10V6z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></div><div><h3>播放身份与线路</h3><p>网页独立的匿名播放身份，不与红果官方账号关联。</p></div></div>
-            <div class="setting-row"><div><strong>重置播放身份</strong><p>清除当前匿名身份并获取新身份，可能解决无法播放的问题。</p></div><button class="button secondary small" onclick="resetIdentity()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg>重置身份</button></div>
-            <div class="setting-row"><div><strong>刷新播放配置</strong><p>强制重新获取官网播放策略与线路配置。</p></div><button class="button secondary small" onclick="refreshConfig()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg>刷新配置</button></div>
-          </div>
-          <div class="account-card settings-card settings-wide">
-            <div class="card-heading"><div class="account-emblem"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></div><div><h3>网页与 Android 设置说明</h3><p>网页保留适配浏览器的设置。Android 原生功能不在网页端提供。</p></div></div>
-            <p class="setting-description">网页提供独立的匿名播放身份重置与线路配置。不提供 Android 原生投屏、电视配对、后台下载、弹幕、IPTV、TVBox 或外部影视来源设置，也不使用红果官方账号或其云同步。</p>
-            <div class="account-actions"><button class="button secondary small" onclick="openAbout()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>关于网页端</button><button class="button secondary small" onclick="nav('discover')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z"/></svg>返回发现</button></div>
-          </div>
-        </div>
-      </section>
-
-      <footer class="main-footer" id="mainFooter">
-        <span>红果短剧 <b>·</b> 好故事，随时开场。</span>
-        <div><button onclick="openAbout()">关于网页端</button><a href="https://hongguoduanju.com/" target="_blank" rel="noreferrer">红果官网 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6m0-6-9 9"/><path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg></a></div>
-      </footer>
     </main>
   </div>
 
-  <nav class="mobile-nav" aria-label="移动导航" id="mobileNav"></nav>
+  <nav class="mobile-nav" id="mobileNav" aria-label="移动端导航"></nav>
 
-  <!-- Detail Modal -->
-  <div class="modal-backdrop" id="detailModal" style="display:none" onclick="if(event.target===this)closeDetail()">
-    <div class="modal detail-modal" role="dialog" aria-modal="true" aria-label="剧集详情">
-      <button class="modal-close" onclick="closeDetail()" aria-label="关闭详情"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-      <div class="detail-scroll" id="detailContent"></div>
-    </div>
-  </div>
+  <div class="toast" id="toast" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg><span id="toastText"></span></div>
 
-  <!-- About Modal -->
-  <div class="modal-backdrop" id="aboutModal" style="display:none" onclick="if(event.target===this)closeAbout()">
-    <div class="modal about-modal" role="dialog" aria-modal="true" aria-label="关于红果短剧网页端">
-      <button class="modal-close" onclick="closeAbout()" aria-label="关闭"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-      <div class="about-modal" style="width:100%;padding:30px">
-        <div class="brand"><div class="brand-mark"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.8c0-1.1 1.2-1.8 2.2-1.2l10 6.2a1.4 1.4 0 0 1 0 2.4l-10 6.2A1.4 1.4 0 0 1 8 18.2z" fill="currentColor" stroke="none"/></svg></div><div class="brand-text"><strong>红果<span>短剧</span></strong><small>HONGGUO DRAMA</small></div></div>
-        <h2>好剧，随时开场。</h2>
-        <p>这是红果短剧的第三方网页客户端，不是红果官方产品，也未获官方背书。内容与可播放范围以红果上游返回为准，不提供付费分集解锁。</p>
-        <p>荐剧、观看历史、搜索历史与播放偏好仅保存在当前浏览器，不会上传。清理浏览器数据后会丢失。访问密码独立于红果官方账号。网页不接入 IPTV、TVBox 或其他影视来源。</p>
-        <div class="about-links"><a class="button primary" href="https://hongguoduanju.com/" target="_blank" rel="noreferrer">前往红果官网 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6m0-6-9 9"/><path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg></a><a class="button secondary" href="https://github.com/zengzqh/hongguo-android-cast" target="_blank" rel="noreferrer"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4 1.2-4-2-6-2m12 5v-3.6c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6A4.7 4.7 0 0 0 18.7 7a4.3 4.3 0 0 0-.1-3s-1-.3-3.3 1.2a11 11 0 0 0-6 0C7 3.7 6 4 6 4a4.3 4.3 0 0 0-.1 3A4.7 4.7 0 0 0 4.6 10.4c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.6 2V22"/></svg>查看项目</a></div>
-      </div>
-    </div>
-  </div>
+  <script src="shared.js"></script>
+  <script>
+/* ===== Page: index.html (Discover) ===== */
+var state = {
+  category: "real-drama",
+  genre: "",
+  sort: "default",
+  page: 1
+};
 
-  <div class="toast" id="toast" style="display:none" role="status"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg><span id="toastText"></span></div>
-</div>
-
-<!-- Hero data -->
-<script>
-var HERO_DATA=[
-  {first:"好剧开场，",second:"一集入坑。",text:"甜宠、逆袭、悬疑……好故事不止一种。",sub:"打开红果，发现你的下一部心头好。"},
-  {first:"故事很短，",second:"热爱很长。",text:"真人、漫剧、AI，好故事各有不同。",sub:"从一个新分类，开启下一段荐剧。"},
-  {first:"随时打开，",second:"继续心动。",text:"喜欢的剧，值得再看一遍。",sub:"收藏荐剧，让好故事一直在。"}
+var CATEGORIES = [
+  { id: "real-drama", label: "真人剧", short: "真人", icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16m10-16v16M3 8h4m10 0h4M3 16h4m10 0h4"/></svg>', desc: "都市情感 · 甜宠逆袭", color: "real" },
+  { id: "comic-drama", label: "漫剧", short: "漫剧", icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5zM19 3v4m-2-2h4"/></svg>', desc: "国漫改编 · 热血奇幻", color: "comic" },
+  { id: "ai-drama", label: "AI 剧", short: "AI", icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 3 4 3 4-3m-4 16v2m-4 0h8"/></svg>', desc: "想象力无限 · 新鲜开场", color: "ai" }
 ];
-var CATEGORIES=[
-  {id:"real-drama",label:"真人剧",short:"真人",icon:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16m10-16v16M3 8h4m10 0h4M3 16h4m10 0h4"/></svg>',desc:"都市情感 · 甜宠逆袭",color:"real"},
-  {id:"comic-drama",label:"漫剧",short:"漫剧",icon:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5zM19 3v4m-2-2h4"/></svg>',desc:"国漫改编 · 热血奇幻",color:"comic"},
-  {id:"ai-drama",label:"AI 剧",short:"AI",icon:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 3 4 3 4-3m-4 16v2m-4 0h8"/></svg>',desc:"想象力无限 · 新鲜开场",color:"ai"}
-];
-var BOARDS=[
-  {id:"hot-drama",label:"综合热播"},
-  {id:"hot-real-drama",label:"真人热播"},
-  {id:"hot-comic-drama",label:"漫剧热播"},
-  {id:"hot-ai-drama",label:"AI 剧热播"}
-];
-var NAV=[
-  {id:"discover",label:"发现短剧",short:"发现",icon:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z"/></svg>'},
-  {id:"rank",label:"热播榜",short:"热播",icon:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.4 0 7-3 7-7 0-3-1.8-5.6-4.2-7.3.3 2.3-.6 3.3-1.3 4.1.1-3.3-2.2-6.8-4.8-8.8.3 3.3-1 5.4-2.7 7.4C4.4 12.3 4 14 4 15.5 4 19 7.2 22 12 22Z"/></svg>'},
-  {id:"search",label:"搜索",short:"搜索",icon:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.3 4.3"/></svg>'},
-  {id:"library",label:"我的荐剧",short:"荐剧",icon:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 8.7c0 4.6-8.8 9.8-8.8 9.8S3.2 13.3 3.2 8.7A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.8 2.5Z"/></svg>'},
-  {id:"history",label:"观看历史",short:"历史",icon:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.7 7M3 5v6h6"/><path d="M12 7v5l3 2"/></svg>'}
-];
-var SUGGESTIONS=["甜宠","逆袭","都市","古装","重生","悬疑"];
-var REPO="https://github.com/zengzqh/hongguo-android-cast";
-var PREFIX="hongguo-web-v1:";
-var DEFAULT_PREFS={autoplay:true,speed:1,resume:true,rememberSearch:true};
-var SPEEDS=[0.75,1,1.25,1.5,2];
-var API_BASE="./api/";
-</script>
 
-<script>
-/* ===== Polyfills for Android 6 WebView (Chrome 48-51) ===== */
-if(typeof Promise==="undefined"){window.Promise=function(executor){var self=this;self.state="pending";self.value=undefined;self.handlers=[];function resolve(value){if(self.state!=="pending")return;self.state="fulfilled";self.value=value;self.handlers.forEach(function(h){h.onFulfilled(value)})}function reject(reason){if(self.state!=="pending")return;self.state="rejected";self.value=reason;self.handlers.forEach(function(h){h.onRejected(reason)})}this.then=function(onFulfilled,onRejected){return new Promise(function(resolve,reject){var handler={onFulfilled:onFulfilled,onRejected:onRejected,resolve:resolve,reject:reject};if(self.state==="pending"){self.handlers.push(handler)}else if(self.state==="fulfilled"){setTimeout(function(){handler.onFulfilled(self.value)},0)}else{setTimeout(function(){handler.onRejected(self.value)},0)}})};this.catch=function(onRejected){return this.then(null,onRejected)};try{executor(resolve,reject)}catch(e){reject(e)}};Promise.resolve=function(v){return new Promise(function(r){r(v)})};Promise.reject=function(v){return new Promise(function(r,j){j(v)})};Promise.all=function(arr){return new Promise(function(resolve,reject){var results=[];var count=0;arr.forEach(function(p,i){Promise.resolve(p).then(function(v){results[i]=v;count++;if(count===arr.length)resolve(results)},reject)})}}}
-if(typeof fetch==="undefined"){window.fetch=function(url,options){options=options||{};return new Promise(function(resolve,reject){var xhr=new XMLHttpRequest();xhr.open(options.method||"GET",url,true);xhr.responseType="text";if(options.headers){Object.keys(options.headers).forEach(function(k){xhr.setRequestHeader(k,options.headers[k])})}xhr.onload=function(){var response={ok:xhr.status>=200&&xhr.status<300,status:xhr.status,statusText:xhr.statusText,headers:{get:function(name){return xhr.getResponseHeader(name)}},json:function(){return Promise.resolve(JSON.parse(xhr.responseText))},text:function(){return Promise.resolve(xhr.responseText)},blob:function(){try{return Promise.resolve(new Blob([xhr.response]))}catch(e){return Promise.resolve(xhr.response)}}};resolve(response)};xhr.onerror=function(){reject(new TypeError("Network error"))};xhr.ontimeout=function(){reject(new TypeError("Timeout"))};if(options.signal){options.signal.addEventListener("abort",function(){xhr.abort()})}xhr.send(options.body||null)})}}
-if(!Object.assign){Object.assign=function(target){if(target===null||target===undefined)throw new TypeError("Cannot convert undefined or null to object");var to=Object(target);for(var i=1;i<arguments.length;i++){var next=arguments[i];if(next!==null&&next!==undefined){for(var key in next){if(Object.prototype.hasOwnProperty.call(next,key))to[key]=next[key]}}}return to}}
-if(!Array.from){Array.from=function(arrayLike,mapFn){var arr=[];for(var i=0;i<arrayLike.length;i++){arr.push(mapFn?mapFn(arrayLike[i],i):arrayLike[i])}return arr}}
-if(!Element.prototype.matches){Element.prototype.matches=Element.prototype.webkitMatchesSelector||Element.prototype.mozMatchesSelector||Element.prototype.msMatchesSelector||Element.prototype.oMatchesSelector||function(s){var matches=(this.document||this.ownerDocument).querySelectorAll(s),i=matches.length;while(--i>=0&&matches.item(i)!==this){}return i>-1}}
-if(!Element.prototype.closest){Element.prototype.closest=function(s){var el=this;do{if(el.matches(s))return el;el=el.parentElement}while(el);return null}}
-if(typeof CustomEvent!=="function"){window.CustomEvent=function(event,params){params=params||{bubbles:false,cancelable:false,detail:undefined};var evt=document.createEvent("CustomEvent");evt.initCustomEvent(event,params.bubbles,params.cancelable,params.detail);return evt};CustomEvent.prototype=window.Event.prototype}
-if(typeof URLSearchParams==="undefined"){window.URLSearchParams=function(init){var params={};if(init){if(typeof init==="string"){init=init.replace(/^\?/,"");init.split("&").forEach(function(pair){var kv=pair.split("=");params[decodeURIComponent(kv[0])]=decodeURIComponent(kv[1]||"")})}else if(Array.isArray(init)){init.forEach(function(pair){params[decodeURIComponent(pair[0])]=decodeURIComponent(pair[1]||"")})}else{Object.keys(init).forEach(function(k){params[k]=String(init[k])})}}this._params=params;this.toString=function(){return Object.keys(this._params).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(this._params[k])}).join("&")};this.get=function(k){return this._params[k]||null};this.set=function(k,v){this._params[k]=String(v)};this.append=function(k,v){this._params[k]=String(v)};this.has=function(k){return k in this._params};this.delete=function(k){delete this._params[k]}}}
-(function(){try{new URL("http://example.com")}catch(e){window.URL=function(url,base){var a=document.createElement("a");a.href=base?base+url:url;return{href:a.href,protocol:a.protocol,host:a.host,hostname:a.hostname,port:a.port,pathname:a.pathname,search:a.search,hash:a.hash,origin:a.origin||a.protocol+"//"+a.host,searchParams:new URLSearchParams(a.search),toString:function(){return this.href}}}}})();
-if(typeof AbortController==="undefined"){window.AbortController=function(){this.signal={aborted:false,addEventListener:function(){},removeEventListener:function(){}};this.abort=function(){this.signal.aborted=true}};window.AbortSignal={abort:function(){var signal={aborted:true,addEventListener:function(){},removeEventListener:function(){}};return signal}}}
-if(typeof Blob==="undefined"){window.Blob=function(parts,options){options=options||{};var blob={size:0,type:options.type||"",slice:function(start,end,contentType){return blob}};parts.forEach(function(p){blob.size+=p.byteLength||p.length||String(p).length});return blob}}
-if(!window.crypto||!window.crypto.getRandomValues){window.crypto=window.crypto||{};window.crypto.getRandomValues=function(arr){for(var i=0;i<arr.length;i++){arr[i]=Math.floor(Math.random()*256)}return arr}}
-if(!Array.prototype.find){Array.prototype.find=function(fn){for(var i=0;i<this.length;i++){if(fn(this[i],i,this))return this[i]}return undefined}}
-if(!Array.prototype.findIndex){Array.prototype.findIndex=function(fn){for(var i=0;i<this.length;i++){if(fn(this[i],i,this))return i}return -1}}
-if(!String.prototype.padStart){String.prototype.padStart=function(len,ch){ch=ch||" ";var s=String(this);while(s.length<len)s=ch+s;return s}}
-if(!Array.from){Array.from=function(arr,fn){var r=[];for(var i=0;i<arr.length;i++)r.push(fn?fn(arr[i],i):arr[i]);return r}}
+function renderCategory() {
+  var el = document.getElementById("categoryStrip");
+  if (!el) return;
+  el.innerHTML = CATEGORIES.map(function(c) {
+    return '<a class="cat-card ' + c.color + (state.category === c.id ? " active" : "") + '" href="/??cat=' + c.id + '" aria-pressed="' + (state.category === c.id) + '"><span class="cat-icon">' + c.icon + '</span><span class="cat-label"><strong>' + c.label + '</strong><small>' + c.desc + '</small></span></a>';
+  }).join("");
+}
 
-/* ===== App State ===== */
-var state={view:"discover",query:"",input:"",selected:null,category:"real-drama",genre:"",sort:"default",board:"hot-drama",page:1,rankPage:1,searchPage:1,favorites:[],history:[],searchHistory:[],about:false,preferences:DEFAULT_PREFS,heroSlide:0,toast:"",catalogData:null,rankingData:null,searchData:null,searchCursors:{keyword:"",pages:{}},detailResource:{loading:true,data:null,error:""},playState:{status:"idle",data:null,error:""},activeEpisode:null,episodePage:0,playGeneration:0};
+function changeCategory(id) {
+  state.category = id;
+  state.genre = "";
+  state.page = 1;
+  fetchCatalog();
+}
 
-/* ===== Storage ===== */
-function $(id){return document.getElementById(id)}
-function readStore(key,fallback){try{var raw=JSON.parse(localStorage.getItem(PREFIX+key));return Array.isArray(raw)?raw:(fallback||[])}catch(e){return fallback||[]}}
-function writeStore(key,value){try{localStorage.setItem(PREFIX+key,JSON.stringify(value));return true}catch(e){return false}}
-function compactItem(item){if(!item||!item.seriesId||!item.title)return null;return{seriesId:String(item.seriesId),title:String(item.title),coverUrl:item.coverUrl||"",episodeCount:item.episodeCount||0,episodeLabel:item.episodeLabel||"",tags:Array.isArray(item.tags)?item.tags.slice(0,8):[],description:item.description||""}}
-function saveFavorite(items,item){var clean=compactItem(item);if(!clean)return items;return items.some(function(r){return r.seriesId===clean.seriesId})?items.filter(function(r){return r.seriesId!==clean.seriesId}):[clean].concat(items).slice(0,200)}
-function saveHistory(items,item,episode,position){var clean=compactItem(item);if(!clean||!episode||!episode.vid)return items;return[{seriesId:clean.seriesId,title:clean.title,coverUrl:clean.coverUrl,episodeCount:clean.episodeCount,episodeLabel:clean.episodeLabel,tags:clean.tags,description:clean.description,episodeId:String(episode.vid),episodeIndex:episode.index||1,position:Math.max(0,position||0),at:Date.now()}].concat(items.filter(function(r){return r.seriesId!==clean.seriesId})).slice(0,100)}
-function timeText(v){var s=Math.max(0,Math.floor(Number(v)||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function changeSort(val) {
+  state.sort = val;
+  state.page = 1;
+  fetchCatalog();
+}
 
-/* ===== API ===== */
-function apiRequest(path,options){options=options||{};var auth=path.indexOf("auth/")===0;var url=API_BASE+path;var controller=new AbortController();var timeout=setTimeout(function(){controller.abort()},options.timeout||15000);if(options.signal){options.signal.addEventListener("abort",function(){controller.abort()})}return fetch(url,Object.assign({},options,{headers:Object.assign({Accept:"application/json"},options.headers),signal:controller.signal})).then(function(res){clearTimeout(timeout);return res.json().catch(function(){throw new Error("服务返回了无法识别的数据，请稍后重试。")}).then(function(val){if(!val||typeof val!=="object"||Array.isArray(val))throw new Error("服务返回了无法识别的数据，请稍后重试。");if(!res.ok){if(res.status===401&&!auth)window.dispatchEvent(new CustomEvent("hongguo:unauthorized"));throw Object.assign(new Error(val.error||"请求未完成，请稍后重试。"),{status:res.status,code:val.code})}return val})}).catch(function(err){clearTimeout(timeout);if(err.name==="AbortError")throw err;if(err instanceof TypeError||err.message.indexOf("Network")!==-1||err.message.indexOf("fetch")!==-1){throw new Error(auth?"无法连接访问服务，请检查网络后重试。":"无法连接服务，请检查网络后重试。")}throw err})}
-function coverProxy(url){if(typeof url!=="string"||url.indexOf("https://")!==0)return url||"";try{var host=new URL(url).hostname.toLowerCase();if(["hongguoduanju.com","fqnovelpic.com","qznovelpic.com","byteimg.com","fqnovel.com"].some(function(d){return host===d||host.endsWith("."+d)})){return "./api/cover?url="+encodeURIComponent(url)}}catch(e){}return url}
-function mediaHref(plan,dl){if(!plan||typeof plan.proxyUrl!=="string"||plan.proxyUrl.indexOf("/api/media/")!==0)return "";var q="";if(typeof plan.mediaToken==="string"&&plan.mediaToken.length)q+="&token="+encodeURIComponent(plan.mediaToken);if(dl)q+="&download=1";return "."+plan.proxyUrl+(q?"?"+q.slice(1):"")}
-function seriesInput(inp){var v=String(inp||"").trim();if(/^[1-9]\d{0,29}$/.test(v))return v;var w=v.replace(/https?:\/\/[^\s<>"'\u3002\u3001\uff01\uff1f\u300b\u300a\u300b\uff08\uff09]+/gi," ");var m=w.match(/(?:^|[^A-Za-z0-9_])(?:video_)?series_id["']?\s*[:=]\s*["']?([1-9]\d{0,29})(?![A-Za-z0-9_])/i);if(m)return m[1];try{var m2=v.match(/https?:\/\/[^\s<>"'\u3002\u3001\uff01\uff1f\u300b\u300a\u300b\uff08\uff09]+/i);var link=(m2&&m2[0]?m2[0].replace(/[),.;!]+$/,""):"")||v;var u=new URL(link);var h=u.hostname.toLowerCase();if(!["hongguoduanju.com","novelquickapp.com","changdunovel.com","fqnovel.com","snssdk.com"].some(function(d){return h===d||h.endsWith("."+d)}))return "";var d=u.searchParams.get("video_series_id")||u.searchParams.get("series_id");if(/^[1-9]\d{0,29}$/.test(d||""))return d;var p=u.pathname.match(/^\/player\/([1-9]\d{0,29})(?:\/|$)/);if(p)return p[1];var s=u.searchParams.get("schemeParams");if(s){var m3=decodeURIComponent(s).match(/"video_id"\s*:\s*"([1-9]\d{0,29})"/);if(m3)return m3[1]}}catch(e){}return ""}
-function shareLink(v){var m=String(v||"").match(/https?:\/\/[^\s<>"'\u3002\u3001\uff01\uff1f\u300b\u300a\u300b\uff08\uff09]+/i);return m?m[0].replace(/[),.;!]+$/,""):""}
+function fetchCatalog() {
+  var grid = document.getElementById("posterGrid");
+  var empty = document.getElementById("emptyContainer");
+  var pager = document.getElementById("pagerContainer");
+  if (grid) grid.innerHTML = skeletonHTML().repeat(6);
+  if (empty) empty.style.display = "none";
+  if (pager) pager.innerHTML = "";
 
-/* ===== UI Helpers ===== */
-function showView(id){["viewDiscover","viewRank","viewSearch","viewLibrary","viewHistory","viewSettings"].forEach(function(v){var el=$(v);if(el)el.style.display=v===id?"":"none"});var shell=$("appShell");if(id==="viewDiscover"){shell.classList.remove("auth-gated");$("mainFooter").style.display="flex"}else{shell.classList.add("auth-gated");$("mainFooter").style.display="none"};window.scrollTo(0,0)}
-function setActiveNav(id){document.querySelectorAll(".nav-item,.mobile-nav button").forEach(function(b){b.classList.toggle("active",b.dataset.nav===id)})}
-function nav(id){if(id==="register")id="login";state.view=id;showView("view"+id.charAt(0).toUpperCase()+id.slice(1));setActiveNav(id);history.pushState(null,"","#"+id);if($("searchInput"))$("searchInput").focus()}
-function handlePop(){var h=location.hash.slice(1);if(h==="register")h="login";if(NAV.some(function(n){return n.id===h}))nav(h);else if(h.startsWith("series/")){var sid=h.split("/")[1];if(sid)openDetail({seriesId:sid,title:"剧集详情"})}else if(h.startsWith("search")){var q="";try{q=new URLSearchParams(h.split("?")[1]).get("q")||""}catch(e){}nav("search");if(q)setTimeout(function(){$("searchInput2").value=q;searchSubmit({preventDefault:function(){},target:{querySelector:function(){return{value:q}}}})},0)}}
-window.addEventListener("popstate",handlePop);window.addEventListener("hashchange",handlePop);
+  var params = new URLSearchParams({ category: state.category, page: state.page });
+  if (state.genre) params.set("genre", state.genre);
 
-/* ===== Toast ===== */
-function toast(msg){var t=$("toast"),tx=$("toastText");tx.textContent=msg;t.style.display="flex";clearTimeout(toast._timer);toast._timer=setTimeout(function(){t.style.display="none"},2700)}
+  apiRequest("catalog?" + params.toString()).then(function(data) {
+    renderCatalog(data);
+    fetchRankingPreview();
+  }).catch(function(err) {
+    if (grid) grid.style.display = "none";
+    if (empty) {
+      empty.style.display = "block";
+      empty.innerHTML = emptyHTML("cloud", "暂时连接不上红果官网", err.message || "当前网络或官网暂不可用。", "/??cat=" + state.category + "&page=1", "重试", true);
+    }
+  });
+}
 
-/* ===== Render Helpers ===== */
-function posterHTML(item,isHist){var lab=item.episodeLabel||(item.episodeCount?item.episodeCount+" 集":"");var img=item.coverUrl?'<img src="'+coverProxy(item.coverUrl)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'<span class="poster-placeholder"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16m10-16v16M3 8h4m10 0h4M3 16h4m10 0h4"/></svg><span>暂无封面</span></span>';var rank=item.rank?'<span class="poster-rank rank-'+(item.rank<=3?item.rank:"other")+'">'+item.rank+'</span>':'';var cap=isHist?("看到第 "+(item.episodeIndex||1)+" 集"+(item.position?" · "+timeText(item.position):"")):(item.heat||(item.tags&&item.tags.length?item.tags.slice(0,2).join(" / "):"红果短剧"));return'<button class="poster" onclick="openDetail('+JSON.stringify(item).replace(/"/g,'&quot;')+')" aria-label="打开'+item.title.replace(/"/g,'&quot;')+'"><span class="poster-art">'+img+rank+(lab?'<span class="poster-label">'+lab+'</span>':'')+'<span class="poster-overlay"><span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.8c0-1.1 1.2-1.8 2.2-1.2l10 6.2a1.4 1.4 0 0 1 0 2.4l-10 6.2A1.4 1.4 0 0 1 8 18.2z" fill="currentColor" stroke="none"/></svg></span></span></span><strong title="'+item.title.replace(/"/g,'&quot;')+'">'+item.title+'</strong><span class="poster-caption">'+cap+'</span></button>'}
-function emptyHTML(icon,title,text,action,external){var icons={search:'<svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.3 4.3"/></svg>',heart:'<svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 8.7c0 4.6-8.8 9.8-8.8 9.8S3.2 13.3 3.2 8.7A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.8 2.5Z"/></svg>',history:'<svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.7 7M3 5v6h6"/><path d="M12 7v5l3 2"/></svg>',cloud:'<svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 1 0-.6-8 5 5 0 0 0-9.5-1A4.5 4.5 0 0 0 7 18Z"/><path d="m9 13 6 6m0-6-6 6"/></svg>'};return'<div class="empty" role="'+(icon==="cloud"?"alert":"")+'"><div class="empty-icon">'+(icons[icon]||'')+'</div><div><h3>'+title+'</h3><p>'+text+'</p></div>'+(action||external?'<div class="empty-actions">'+(action?'<button class="button secondary small" onclick="'+action+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg>'+action+'</button>':'')+(external?'<a class="text-link" href="https://hongguoduanju.com/" target="_blank" rel="noreferrer">红果官网 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6m0-6-9 9"/><path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg></a>':'')+'</div>':'')+'</div>'}
+function renderCatalog(data) {
+  var grid = document.getElementById("posterGrid");
+  var empty = document.getElementById("emptyContainer");
+  var pager = document.getElementById("pagerContainer");
+  if (!grid) return;
 
-/* ===== Data Fetching ===== */
-var abortCtrl={};
-function abort(key){abortCtrl[key]&&abortCtrl[key].abort();abortCtrl[key]=new AbortController();return abortCtrl[key].signal}
-function fetchCatalog(){var sig=abort("catalog");var p=new URLSearchParams({category:state.category,page:state.page});if(state.genre)p.set("genre",state.genre);return apiRequest("catalog?"+p.toString(),{signal:sig}).then(function(d){state.catalogData=d;renderDiscover();return d}).catch(function(e){if(e.name!=="AbortError"){state.catalogData={error:e.message};renderDiscover()}throw e})}
-function fetchRanking(force){var b=state.view==="rank"?state.board:"hot-drama";var pg=state.view==="rank"?state.rankPage:1;var sig=abort("ranking");var p=new URLSearchParams({category:b,page:pg});return apiRequest("catalog?"+p.toString(),{signal:sig}).then(function(d){state.rankingData=d;renderRanking();return d}).catch(function(e){if(e.name!=="AbortError"){state.rankingData={error:e.message};renderRanking()}throw e})}
-function fetchSearch(){if(!state.query){state.searchData=null;renderSearch();return Promise.resolve(null)}var pg=state.searchPage;var cur=pg>1?state.searchCursors.pages[pg-1]:"";var sig=abort("search");var p=new URLSearchParams({q:state.query,page:pg});if(cur)p.set("cursor",cur);if(state.searchCursors.keyword!==state.query)state.searchCursors={keyword:state.query,pages:{}};return apiRequest("search?"+p.toString(),{signal:sig}).then(function(d){if(state.searchCursors.keyword===state.query&&d.cursor)state.searchCursors.pages[pg]=d.cursor;state.searchData=d;renderSearch();return d}).catch(function(e){if(e.name!=="AbortError"){state.searchData={error:e.message};renderSearch()}throw e})}
-function fetchDetail(sid){abort("detail");var sig=abort("detail");state.detailResource={loading:true,data:null,error:""};return apiRequest("detail/"+sid,{signal:sig}).then(function(d){state.detailResource={loading:false,data:d,error:""};renderDetail();return d}).catch(function(e){if(e.name!=="AbortError"){state.detailResource={loading:false,data:null,error:e.message};renderDetail()}throw e})}
-function fetchPlayback(sid,vid){abort("playback");var sig=abort("playback");return apiRequest("playback/"+sid+"/"+vid,{signal:sig}).catch(function(e){if(e.name!=="AbortError")throw e})}
-function fetchAuthLogin(pw){return apiRequest("auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw})})}
-function fetchAuthLogout(){return apiRequest("auth/logout",{method:"POST"})}
-function fetchResolve(url){return apiRequest("resolve?url="+encodeURIComponent(url))}
-function fetchPlaybackConfig(){return apiRequest("playback/config")}
-function fetchIdentityStatus(){return apiRequest("playback/identity")}
-function fetchResetIdentity(){return apiRequest("playback/identity",{method:"DELETE"})}
+  if (data.error && !data.items) {
+    grid.style.display = "none";
+    empty.style.display = "block";
+    empty.innerHTML = emptyHTML("cloud", "暂时连接不上红果官网", data.error || "当前网络或官网暂不可用。", "/??cat=" + state.category + "&page=1", "重试", true);
+    return;
+  }
 
-/* ===== Actions ===== */
-function handleAuthSubmit(e){e.preventDefault();/* no auth now */nav("discover")}
-function handleLogout(){fetchAuthLogout().then(function(){state.favorites=[];state.history=[];state.searchHistory=[];writeStore("favorites",[]);writeStore("history",[]);writeStore("search",[]);nav("discover");toast("已清空本地数据")}).catch(function(){toast("清空失败")})}
-function searchSubmit(e){e.preventDefault();var v=(e.target.querySelector("input")||{}).value||state.input;var t=String(v||"").trim();if(!t){nav("search");return}state.input=t;var id=seriesInput(t);if(id){openDetail({seriesId:id,title:"剧集详情"});return}var link=shareLink(t);if(link){fetchResolve(link).then(function(r){if(r.seriesId)openDetail({seriesId:r.seriesId,title:"剧集详情"});else toast("无法识别该分享链接")}).catch(function(){toast("无法识别该分享链接")});return}if(t.length>100){toast("搜索词不能超过 100 字");return}if(state.searchCursors.keyword!==t)state.searchCursors={keyword:t,pages:{}};state.query=t;state.searchPage=1;nav("search");if(state.preferences.rememberSearch)state.searchHistory=[t].concat(state.searchHistory.filter(function(w){return w!==t})).slice(0,12);writeStore("search",state.searchHistory);renderSearch()}
-function changeCategory(id){state.category=id;state.genre="";state.page=1;state.sort="default";fetchCatalog()}
-function openDetail(item){if(!item||!item.seriesId)return;state.selected=item;history.pushState(null,"","#series/"+item.seriesId);fetchDetail(item.seriesId);$("detailModal").style.display="flex";document.body.style.overflow="hidden"}
-function closeDetail(){$("detailModal").style.display="none";document.body.style.overflow="";state.selected=null;history.pushState(null,"","#"+state.view+(state.view==="search"&&state.query?"?q="+encodeURIComponent(state.query):""))}
-function toggleFav(item){var c=compactItem(item);if(!c)return;state.favorites=saveFavorite(state.favorites,c);writeStore("favorites",state.favorites);updateCounts();toast(state.favorites.some(function(f){return f.seriesId===c.seriesId})?"已加入我的荐剧":"已取消荐剧");renderFavorites();renderDetail()}
-function recordHist(item,ep,pos){if(!state.preferences.resume)return;state.history=saveHistory(state.history,item,ep,pos);writeStore("history",state.history);updateCounts();renderHistory()}
-function updateCounts(){$("favCount")&&($("favCount").textContent=state.favorites.length+" 条本地记录");$("histCount")&&($("histCount").textContent=state.history.length+" 条本地记录");$("searchCount")&&($("searchCount").textContent=state.searchHistory.length+" 条本地记录")}
-function clearData(key){var map={history:"观看历史",favorites:"荐剧收藏",search:"搜索历史"};if(confirm("确定清空当前浏览器的"+map[key]+"吗？此操作不可撤销。")){if(key==="history")state.history=[];else if(key==="favorites")state.favorites=[];else if(key==="search")state.searchHistory=[];writeStore(key,state[key]);updateCounts();toast(map[key]+"已清空");if(key==="history")renderHistory();else if(key==="favorites")renderFavorites();else renderSearchHistory()}}
-function clearHistory(){clearData("history")}
-function clearFavorites(){clearData("favorites")}
-function clearSearchHistory(){clearData("search")}
-function togglePref(key,btn){state.preferences[key]=!state.preferences[key];writeStore("preferences",state.preferences);btn.setAttribute("aria-checked",state.preferences[key])}
-function setSpeed(v){state.preferences.speed=Number(v);writeStore("preferences",state.preferences);if($("videoPlayer"))$("videoPlayer").playbackRate=state.preferences.speed}
-function resetIdentity(){fetchResetIdentity().then(function(){toast("播放身份已重置，请重新打开分集");closeDetail()}).catch(function(){toast("重置失败，请重试")})}
-function refreshConfig(){fetchPlaybackConfig().then(function(){toast("播放配置已刷新")}).catch(function(){toast("刷新失败")})}
+  var items = data.items || [];
+  if (state.sort === "episodes") items = items.slice().sort(function(a, b) { return (b.episodeCount || 0) - (a.episodeCount || 0); });
+  else if (state.sort === "episodes-asc") items = items.slice().sort(function(a, b) { return (a.episodeCount || 0) - (b.episodeCount || 0); });
 
-/* ===== Render ===== */
-function renderNav(){var html=NAV.map(function(n){return'<button class="nav-item'+(state.view===n.id?" active":"")+'" data-nav="'+n.id+'" onclick="nav(\''+n.id+'\')" aria-label="'+n.label+'" aria-current="'+(state.view===n.id?"page":"false")+'">'+n.icon+'<span>'+n.label+'</span>'+(n.id==="library"&&state.favorites.length?'<small>'+state.favorites.length+'</small>':'')+'</button>'}).join("");$("navList").innerHTML=html;$("mobileNav").innerHTML=NAV.map(function(n){return'<button class="'+(state.view===n.id?"active":"")+'" data-nav="'+n.id+'" onclick="nav(\''+n.id+'\')" aria-label="'+n.label+'" aria-current="'+(state.view===n.id?"page":"false")+'">'+n.icon+'<span>'+n.short+'</span></button>'}).join('')+'<button class="'+(state.view==="settings"?"active":"")+'" onclick="nav(\'settings\')" aria-label="设置"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><span>设置</span></button>'}
-function renderHero(){var s=HERO_DATA[state.heroSlide];var html='<div class="hero-kicker"><span><i></i>红果短剧 <b>·</b> 网页版</span></div><h1>'+s.first+'<br><em>'+s.second+'</em></h1><p>'+s.text+'<br class="hero-break">'+s.sub+'</p><div class="hero-actions"><button class="button primary" onclick="nav(\'discover\');setTimeout(function(){document.getElementById(\'browse\')&&document.getElementById(\'browse\').scrollIntoView({behavior:\'smooth\',block:\'start\'})},50)"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.8c0-1.1 1.2-1.8 2.2-1.2l10 6.2a1.4 1.4 0 0 1 0 2.4l-10 6.2A1.4 1.4 0 0 1 8 18.2z" fill="currentColor" stroke="none"/></svg>开始探索</button><button class="button hero-secondary" onclick="nav(\'rank\')"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.4 0 7-3 7-7 0-3-1.8-5.6-4.2-7.3.3 2.3-.6 3.3-1.3 4.1.1-3.3-2.2-6.8-4.8-8.8.3 3.3-1 5.4-2.7 7.4C4.4 12.3 4 14 4 15.5 4 19 7.2 22 12 22Z"/></svg>查看热播榜</button></div><div class="hero-foot"><span><i></i>无需安装</span><b></b><span>随时继续观看</span></div><div class="hero-index"><span>'+String(state.heroSlide+1).padStart(2,"0")+'</span><i></i><button aria-label="下一条推荐语" onclick="state.heroSlide=(state.heroSlide+1)%HERO_DATA.length;renderHero()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button></div><div class="hero-caption"><span>SHORT DRAMA</span><span>好故事，正在发生。</span></div>';$("heroContent").innerHTML=html}
-function renderCategory(){$("categoryStrip").innerHTML=CATEGORIES.map(function(c){return'<button class="category-card '+c.color+(state.category===c.id?" selected":"")+'" onclick="changeCategory(\''+c.id+'\')" aria-pressed="'+(state.category===c.id)+'"><span class="category-icon">'+c.icon+'</span><span><strong>'+c.label+'</strong><small>'+c.desc+'</small></span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>'}).join("")}
-function renderDiscover(){if(state.catalogData&&state.catalogData.loading)$("viewDiscover").querySelector(".poster-grid")&&($("viewDiscover").querySelector(".poster-grid").innerHTML='<div class="poster-grid skeleton-grid" aria-label="正在加载" role="status"><div class="skeleton"><div></div><span></span><span></span></div><div class="skeleton"><div></div><span></span><span></span></div><div class="skeleton"><div></div><span></span><span></span></div><div class="skeleton"><div></div><span></span><span></span></div><div class="skeleton"><div></div><span></span><span></span></div><div class="skeleton"><div></div><span></span><span></span></div>');else if(state.catalogData&&state.catalogData.error&&!state.catalogData.items)$("viewDiscover").querySelector(".poster-grid")&&($("viewDiscover").querySelector(".poster-grid").innerHTML=emptyHTML("cloud","暂时连接不上红果官网",state.catalogData.error||"当前网络或官网暂不可用。可以稍后重试，也可以直接前往红果官网。","fetchCatalog()",true));else if(state.catalogData&&state.catalogData.items){var items=state.sort==="default"?state.catalogData.items:state.catalogData.items.slice().sort(function(a,b){return state.sort==="episodes"?(b.episodeCount||0)-(a.episodeCount||0):(a.episodeCount||0)-(b.episodeCount||0)});var pg=$("viewDiscover").querySelector(".poster-grid");if(pg)pg.innerHTML=items.map(posterHTML).join("");renderPager(state.catalogData,state.page,function(p){state.page=p;fetchCatalog()},"页",false,$("viewDiscover").querySelector(".pager"))}if(state.catalogData&&state.catalogData.genres&&state.catalogData.genres.length){var chips=state.catalogData.genres.slice(0,8).map(function(g){return'<button class="'+(state.genre===g.slug?"active":"")+'" onclick="'+(state.genre===g.slug?"state.genre=\'\';":"state.genre=\'"+g.slug+"\'")+'state.page=1;fetchCatalog()" aria-pressed="'+(state.genre===g.slug)+'">'+g.label+'</button>'}).join("");$("viewDiscover").querySelector(".filter-chips").innerHTML='<button class="'+(!state.genre?"active":"")+'" onclick="state.genre=\'\';state.page=1;fetchCatalog()" aria-pressed="'+(!state.genre)+'">全部题材</button>'+chips+(state.catalogData.genres.length>8?'<button class="'+(state.genre==="more"?"active":"")+'" onclick="state.genre=\'more\'">更多</button>':'')}else{$("viewDiscover").querySelector(".filter-chips").innerHTML='<button class="active" onclick="state.genre=\'\';state.page=1;fetchCatalog()" aria-pressed="true">全部题材</button><span class="filter-note"><span></span>'+CATEGORIES.find(function(c){return c.id===state.category}).label+' · 来自红果官网</span>'}renderRanking()}
-function renderRanking(){if(!state.rankingData)return;if(state.rankingData.loading&&!state.rankingData.items)return;if(state.rankingData.error&&!state.rankingData.items){$("rankGrid").innerHTML=emptyHTML("cloud","暂时连接不上红果官网",state.rankingData.error||"当前网络或官网暂不可用。","fetchRanking(true)",true);return}var items=state.rankingData.items||[];$("rankGrid").className="poster-grid";$("rankGrid").innerHTML=items.map(posterHTML).join("");renderPager(state.rankingData,state.rankPage,function(p){state.rankPage=p;fetchRanking()},"页",true,$("rankPager"));if(state.view==="discover"&&items.length){$("rankingPreview").style.display="block";$("rankingPreview").querySelector(".poster-grid").innerHTML=items.slice(0,6).map(posterHTML).join("")}else{$("rankingPreview").style.display="none"}}
-function renderSearch(){if(state.searchData&&state.searchData.loading&&!state.searchData.items){$("searchGrid").style.display="grid";$("searchEmpty").style.display="none";return}if(state.searchData&&state.searchData.error&&!state.searchData.items){$("searchGrid").style.display="none";$("searchEmpty").style.display="block";$("searchEmpty").innerHTML=emptyHTML("cloud","暂时无法搜索红果官网",state.searchData.error||"当前网络或官网暂不可用。","fetchSearch()",true);return}if(!state.searchData||!state.searchData.items||!state.searchData.items.length){$("searchGrid").style.display="none";if(!state.query){$("searchEmpty").style.display="block";$("searchEmpty").innerHTML=emptyHTML("search","下一部好剧，从搜索开始","输入剧名、红果分享链接或数字剧集 ID，也可以点击上面的热门搜索词。");}else{$("searchEmpty").style.display="block";$("searchEmpty").innerHTML=emptyHTML("search","没有找到相关短剧","换个关键词试试，或前往红果官网搜索。");}return}$("searchGrid").style.display="grid";$("searchEmpty").style.display="none";$("searchGrid").innerHTML=state.searchData.items.map(posterHTML).join("");renderPager(state.searchData,state.searchPage,function(p){state.searchPage=p;fetchSearch()},"页",true,$("searchPager"));if(state.searchData.cursor&&state.searchPage>1)renderPager(state.searchData,state.searchPage,function(p){state.searchPage=p;fetchSearch()},"页",true,$("searchPager"))}
-function renderSearchHistory(){var chips=state.searchHistory.slice(0,6).map(function(w){return'<button onclick="searchSubmit({preventDefault:function(){},target:{querySelector:function(){return{value:"'+w.replace(/"/g,'\\"')+'"}}}})()">'+w+'</button>'}).join("");$("historyChips").innerHTML=chips;$("searchHistory").style.display=state.searchHistory.length?"flex":"none"}
-function renderFavorites(){if(state.favorites.length){$("favGrid").innerHTML=state.favorites.map(posterHTML).join("");$("favEmpty").style.display="none"}else{$("favGrid").innerHTML="";$("favEmpty").style.display="block";$("favEmpty").innerHTML=emptyHTML("heart","还没有荐剧","在剧集详情里点击“加入荐剧”，就能在这里找到它。","nav(\'discover\')")}updateCounts()}
-function renderHistory(){if(state.history.length){$("histGrid").innerHTML=state.history.map(function(h){return posterHTML(h,true)}).join("");$("histEmpty").style.display="none"}else{$("histGrid").innerHTML="";$("histEmpty").style.display="block";$("histEmpty").innerHTML=emptyHTML("history","还没有观看记录","播放一部短剧后，观看进度会自动保存在当前浏览器。","nav(\'discover\')")}updateCounts()}
-function renderDetail(){var item=state.selected;var res=state.detailResource;var play=state.playState;if(!item)return;var ep=(res.data&&res.data.episodes)||item.episodes||[];var fav=state.favorites.some(function(f){return f.seriesId===item.seriesId});var prior=state.preferences.resume?state.history.find(function(h){return h.seriesId===item.seriesId}):null;var active=state.activeEpisode||ep.find(function(e){return e.vid===(prior&&prior.episodeId)})||ep[0];var groups=Math.ceil(ep.length/30);var playable=play.status==="ready"&&play.data&&typeof play.data.proxyUrl==="string"&&play.data.proxyUrl.indexOf("/api/media/")===0;var html='<div class="detail-intro"><div class="detail-cover">'+(item.coverUrl?'<img src="'+coverProxy(item.coverUrl)+'" alt="" onerror="this.style.display=\'none\'">':'<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16m10-16v16M3 8h4m10 0h4M3 16h4m10 0h4"/></svg>')+'</div><div class="detail-copy"><div class="eyebrow"><span></span>红果短剧 · 剧集详情</div><h2>'+item.title+'</h2><div class="detail-meta">'+(item.tags||[]).map(function(t){return'<span>'+t+'</span>'}).join("")+(item.episodeCount?'<span>'+item.episodeCount+' 集</span>':'')+(item.episodeLabel?'<span>'+item.episodeLabel+'</span>':'')+'</div><p>'+(item.description||"暂无简介。可前往红果官网查看剧集的更多信息。")+'</p><div class="detail-actions"><button class="button primary '+(ep.length?"":"")+'" onclick="playEp('+JSON.stringify(active||ep[0]).replace(/"/g,'&quot;')+')"'+(!ep.length?' disabled':'')+'><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.8c0-1.1 1.2-1.8 2.2-1.2l10 6.2a1.4 1.4 0 0 1 0 2.4l-10 6.2A1.4 1.4 0 0 1 8 18.2z" fill="currentColor" stroke="none"/></svg>'+(prior?"继续观看":"立即播放")+'</button><button class="button secondary'+(fav?" favorited":"")+'" aria-pressed="'+fav+'" onclick="toggleFav('+JSON.stringify(item).replace(/"/g,'&quot;')+')"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 8.7c0 4.6-8.8 9.8-8.8 9.8S3.2 13.3 3.2 8.7A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.8 2.5Z"/></svg>'+(fav?"已荐剧":"加入荐剧")+'</button><a href="'+(item.sourceUrl||"https://hongguoduanju.com/detail?series_id="+item.seriesId)+'" target="_blank" rel="noreferrer" class="button secondary icon-only" aria-label="在红果官网打开"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6m0-6-9 9"/><path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg></a></div></div></div>';if(res.error)html+='<div class="detail-error"><p>'+res.error+'</p><button class="text-link" onclick="fetchDetail(\''+item.seriesId+'\')">重试 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg></button></div>';if(res.loading&&!ep.length)html+='<div class="episode-skeleton"><span></span><span></span><span></span><span></span></div>';if(play.status!=="idle"){if(play.status==="loading")html+='<div class="player-shell"><div class="player-stage"><div class="player-message"><div class="spinner"></div><p>正在获取可播放片源…</p></div></div></div>';else if(play.status==="error")html+='<div class="player-shell"><div class="player-stage"><div class="player-message"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 1 0-.6-8 5 5 0 0 0-9.5-1A4.5 4.5 0 0 0 7 18Z"/><path d="m9 13 6 6m0-6-6 6"/></svg><h3>暂时无法播放</h3><p>'+play.error+'</p><button class="button secondary small" onclick="playEp('+JSON.stringify(state.activeEpisode).replace(/"/g,'&quot;')+')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7"/></svg>重试</button></div></div></div>';else if(play.status==="ready"&&playable)html+='<div class="player-shell"><div class="player-stage"><video id="videoPlayer" src="'+mediaHref(play.data)+'" controls playsinline preload="metadata" referrerpolicy="no-referrer"></video></div><div class="player-caption"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.8c0-1.1 1.2-1.8 2.2-1.2l10 6.2a1.4 1.4 0 0 1 0 2.4l-10 6.2A1.4 1.4 0 0 1 8 18.2z" fill="currentColor" stroke="none"/></svg>'+(state.activeEpisode?"第 "+state.activeEpisode.index+" 集":"播放")+'</span>'+(play.data&&play.data.proxyUrl?'<a href="'+mediaHref(play.data,true)+'" class="text-link"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>下载本集</a>':'')+'<a href="'+(item.sourceUrl||"https://hongguoduanju.com/detail?series_id="+item.seriesId)+'" target="_blank" rel="noreferrer" class="text-link">在官网查看 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6m0-6-9 9"/><path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg></a></div></div>'}if(ep.length){var epage=state.episodePage||0;var start=epage*30,end=Math.min(start+30,ep.length);html+='<section class="episode-section"><header><div><h3>选集 <span>EPISODES</span></h3><p>'+(res.loading?"正在读取分集…":ep.length+' 集已展示'+(res.data&&res.data.previewOnly?" · 官网仅展示部分分集":""))+'</p></div>'+(groups>1?'<div class="episode-pages">'+Array.from({length:groups},function(_,i){return'<button '+(epage===i?'aria-pressed="true"':'')+' onclick="state.episodePage='+i+';renderDetail()">'+(i*30+1)+'–'+Math.min((i+1)*30,ep.length)+'</button>'}).join("")+'</div>':'')+'</header><div class="episode-grid">'+ep.slice(start,end).map(function(e){return'<button class="'+(state.activeEpisode&&state.activeEpisode.vid===e.vid?"active":"")+'" aria-pressed="'+(state.activeEpisode&&state.activeEpisode.vid===e.vid)+'" onclick="playEp('+JSON.stringify(e).replace(/"/g,'&quot;')+')"><span>'+String(e.index).padStart(2,"0")+'</span>'+(state.activeEpisode&&state.activeEpisode.vid===e.vid?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.8c0-1.1 1.2-1.8 2.2-1.2l10 6.2a1.4 1.4 0 0 1 0 2.4l-10 6.2A1.4 1.4 0 0 1 8 18.2z" fill="currentColor" stroke="none"/></svg>':'')+'</button>'}).join("")+'</div>'+(res.data&&res.data.previewOnly?'<p class="episode-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>'+(res.data.appError?"App 完整分集暂不可用："+res.data.appError+"。":"")+'官网仅公开部分分集。其余分集可重试或前往红果官方应用查看，网页不提供付费解锁。</p>':'')+'</section>'}$("detailContent").innerHTML=html;if(play.status==="ready"&&playable){setTimeout(function(){var v=$("videoPlayer");if(v){v.playbackRate=state.preferences.speed;v.addEventListener("timeupdate",function(){if(state.preferences.resume&&state.activeEpisode&&isFinite(v.currentTime)&&Date.now()-(window._lastSave||0)>5000){window._lastSave=Date.now();recordHist(state.selected,state.activeEpisode,v.currentTime)}});v.addEventListener("play",function(){if(state.activeEpisode)recordHist(state.selected,state.activeEpisode,v.currentTime||0)});v.addEventListener("loadedmetadata",function(){if(prior&&prior.episodeId===(state.activeEpisode&&state.activeEpisode.vid)&&prior.position)v.currentTime=prior.position});v.addEventListener("ended",playNext);v.addEventListener("error",onVideoError)}})}}
-function playEp(ep){if(!ep||!state.selected)return;abort("playback");state.activeEpisode=ep;state.playState={status:"loading",data:null,error:""};state.playGeneration++;renderDetail();fetchPlayback(state.selected.seriesId,ep.vid).then(function(d){if(state.playGeneration!==state.playGeneration)return;state.playState={status:"ready",data:d,error:""};renderDetail()}).catch(function(e){if(e.name!=="AbortError"&&state.playGeneration===state.playGeneration){state.playState={status:"error",data:null,error:e.message||"播放暂不可用。"};renderDetail()}})}
-function playNext(){if(!state.preferences.autoplay||!state.selected||!state.activeEpisode)return;var ep=(state.detailResource&&state.detailResource.data&&state.detailResource.data.episodes)||state.selected.episodes||[];var i=ep.findIndex(function(e){return e.vid===state.activeEpisode.vid});if(i>=0&&ep[i+1])playEp(ep[i+1])}
-function onVideoError(e){var v=e.target;var plan=state.playState.data;var c=v.error?v.error.code:0;if(!plan||!v.error)return;var msg=c===3?"视频解码失败，当前浏览器可能不支持此片源编码。可重试或前往官网。":c===2?"视频连接中断，请检查网络后重试。":"视频暂时无法播放。可重试或前往官网。";state.playState={status:"error",data:plan,error:msg};renderDetail()}
-function closeDetail(){$("detailModal").style.display="none";document.body.style.overflow="";state.selected=null;history.pushState(null,"","#"+state.view+(state.view==="search"&&state.query?"?q="+encodeURIComponent(state.query):""))}
-function openAbout(){$("aboutModal").style.display="flex";document.body.style.overflow="hidden"}
-function closeAbout(){$("aboutModal").style.display="none";document.body.style.overflow=""}
-function renderPager(d,pg,onChange,label,allowBack,el){if(!el)return;if(!d||(d.totalPages||0)<=1&&!d.hasMore&&(pg<=1||!allowBack)){el.style.display="none";return}var can=d.hasMore||d.totalPages>pg;el.style.display="flex";el.innerHTML='<button class="button secondary small" '+(pg<=1?'disabled':'')+' onclick="'+onChange.toString().replace(/.*?\{/, "").replace(/\}$/,"").replace(/"/g,'&quot;').replace(/\(\)\s*\{/, "(")+'('+(pg-1)+')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>上一页</button><span>第 '+pg+' '+label+(d.totalPages?' / 共 '+d.totalPages+' '+label:'')+'</span><button class="button secondary small" '+(can?'':'disabled')+' onclick="'+onChange.toString().replace(/.*?\{/, "").replace(/\}$/,"").replace(/"/g,'&quot;').replace(/\(\)\s*\{/, "(")+'('+(pg+1)+')">下一页<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>'}
-function init(){state.favorites=readStore("favorites");state.history=readStore("history");state.searchHistory=readStore("search");state.preferences=Object.assign({},DEFAULT_PREFS,readStore("preferences")||{});$("speedSelect").value=state.preferences.speed;renderNav();renderHero();renderCategory();updateCounts();var h=location.hash.slice(1);if(h.startsWith("series/")){var sid=h.split("/")[1];if(sid){openDetail({seriesId:sid,title:"剧集详情"});return}}else if(h==="register")h="login";if(NAV.some(function(n){return n.id===h}))nav(h);else if(h.startsWith("search")){var q="";try{q=new URLSearchParams(h.split("?")[1]).get("q")||""}catch(e){}nav("search");if(q)setTimeout(function(){$("searchInput2").value=q;searchSubmit({preventDefault:function(){},target:{querySelector:function(){return{value:q}}}})},0)}else nav("discover");if(state.view==="discover"){fetchCatalog();fetchRanking()}else if(state.view==="rank")fetchRanking();else if(state.view==="search"&&state.query)fetchSearch();setInterval(function(){state.heroSlide=(state.heroSlide+1)%HERO_DATA.length;renderHero()},8000)}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
-</script>
+  if (!items.length) {
+    grid.style.display = "none";
+    empty.style.display = "block";
+    empty.innerHTML = emptyHTML("search", "暂无剧集", "当前分类下没有找到剧集。", "/??cat=" + state.category, "换个分类");
+    return;
+  }
+
+  grid.style.display = "block";
+  empty.style.display = "none";
+  grid.className = "poster-grid";
+  grid.innerHTML = items.map(posterHTML).join("");
+  pager.innerHTML = pagerHTML(data, state.page, "/??cat=" + state.category + (state.genre ? "&genre=" + state.genre : "") + "&sort=" + state.sort + "&page={page}");
+
+  renderGenres(data.genres || []);
+}
+
+function renderGenres(genres) {
+  var el = document.getElementById("genreChips");
+  if (!el) return;
+  var topGenres = genres.slice(0, 8);
+  var chips = topGenres.map(function(g) {
+    return '<a class="filter-chip' + (state.genre === g.slug ? " active" : "") + '" href="/??cat=' + state.category + '&genre=' + g.slug + '" aria-pressed="' + (state.genre === g.slug) + '">' + g.label + '</a>';
+  }).join("");
+  var allChip = '<a class="filter-chip' + (!state.genre ? " active" : "") + '" href="/??cat=' + state.category + '" aria-pressed="' + (!state.genre) + '">全部题材</a>';
+  if (genres.length > 8) {
+    chips += '<a class="filter-chip" href="/??cat=' + state.category + '&genre=more">更多</a>';
+  }
+  el.innerHTML = allChip + chips;
+  var note = CATEGORIES.find(function(c) { return c.id === state.category; });
+  if (note) el.innerHTML += '<span style="display:inline-block;margin-left:8px;color:#717889;font-size:10px;vertical-align:middle;"><span style="display:inline-block;width:3px;height:3px;background:#737989;border-radius:50%;margin-right:4px;vertical-align:middle;"></span>' + note.label + ' · 来自红果官网</span>';
+}
+
+function fetchRankingPreview() {
+  apiRequest("catalog?category=hot-drama&page=1").then(function(data) {
+    var items = (data.items || []).slice(0, 6);
+    var grid = document.getElementById("rankPreviewGrid");
+    var section = document.getElementById("rankingPreview");
+    if (grid && items.length) {
+      grid.innerHTML = items.map(posterHTML).join("");
+      section.style.display = "block";
+    } else {
+      section.style.display = "none";
+    }
+  }).catch(function() {});
+}
+
+function searchSubmit(e) {
+  e.preventDefault();
+  var v = document.getElementById("searchInput").value;
+  var t = String(v || "").trim();
+  if (!t) { window.location.href = "search"; return; }
+  var id = seriesInput(t);
+  if (id) { window.location.href = "detail??sid=" + id; return; }
+  var link = shareLink(t);
+  if (link) {
+    apiRequest("resolve?url=" + encodeURIComponent(link)).then(function(r) {
+      if (r.seriesId) window.location.href = "detail??sid=" + r.seriesId;
+      else toast("无法识别该分享链接");
+    }).catch(function() { toast("无法识别该分享链接"); });
+    return;
+  }
+  if (t.length > 100) { toast("搜索词不能超过 100 字"); return; }
+  window.location.href = "/search??q=" + encodeURIComponent(t);
+}
+
+function init() {
+  var cat = getQueryParam("cat");
+  if (cat && CATEGORIES.some(function(c) { return c.id === cat; })) state.category = cat;
+  var genre = getQueryParam("genre");
+  if (genre) state.genre = genre;
+  var sort = getQueryParam("sort");
+  if (["default", "episodes", "episodes-asc"].indexOf(sort) !== -1) state.sort = sort;
+  var pg = parseInt(getQueryParam("page"), 10);
+  if (!isNaN(pg) && pg > 0) state.page = pg;
+
+  document.getElementById("sortSelect").value = state.sort;
+  renderNav("index");
+  renderCategory();
+  fetchCatalog();
+}
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+else init();
+  </script>
 </body>
 </html>
