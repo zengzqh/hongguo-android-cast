@@ -4,11 +4,15 @@ compatibility_flags = ["nodejs_compat"]
 
 pages_build_output_dir = "./public"
 
+[[kv_namespaces]]
+binding = "IDENTITY_KV"
+id = "your-kv-namespace-id"
+
 [env.production]
 name = "hongguo-pages"
 [vars]
 ACCESS_PASSWORD = "your-access-password-here"
 SITE = "https://hongguoduanju.com"
 UA = "Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
-APP_FALLBACK_UA = "com.hongguo.android/1.0"
-APP_MEDIA_UA = "ExoPlayerDemo/1.0 (Linux; Android 10)"
+APP_FALLBACK_UA = "com.phoenix.read/71332 (Linux; U; Android 16; zh_CN; 25053RT47C; Build/BP2A.250605.031.A3; Cronet/TTNetVersion:04657795 2026-01-23 QuicVersion:c67e9834 2025-09-08)"
+APP_MEDIA_UA = "com.phoenix.read/74332 (Linux; U; Android 16; zh_CN; 25053RT47C; Build/BP2A.250605.031.A3)"

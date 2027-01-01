@@ -1,5 +1,8 @@
-import { handleApi } from '../../lib/handler.mjs';
+// SPDX-License-Identifier: GPL-3.0-only
+// Search endpoint for Cloudflare Functions
 
-export async function onRequestGet(context) {
-  return handleApi(context.request, { ...context, waitUntil: context.waitUntil });
+import { handler } from '../../lib/handler.mjs';
+
+export async function onRequest(context) {
+  return handler(context.request, context.env, context.env.FETCH ? (url, opts) => context.env.FETCH(url, opts) : fetch);
 }
