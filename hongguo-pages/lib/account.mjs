@@ -1,7 +1,14 @@
-export const ACCESS_PASSWORD = globalThis.ACCESS_PASSWORD || '';
+function getAccessPassword(options) {
+  if (typeof options?.accessPassword === 'string') return options.accessPassword;
+  if (options?.env?.ACCESS_PASSWORD) return options.env.ACCESS_PASSWORD;
+  if (typeof globalThis.ACCESS_PASSWORD === 'string') return globalThis.ACCESS_PASSWORD;
+  return '';
+}
+
+export const ACCESS_PASSWORD = getAccessPassword({});
 
 export function accessPassword(options) {
-  return typeof options?.accessPassword === 'string' ? options.accessPassword : ACCESS_PASSWORD;
+  return getAccessPassword(options);
 }
 
 export function sameOrigin(request) {
