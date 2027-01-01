@@ -81,7 +81,7 @@ function renderBoards() {
   var el = document.getElementById("boardChips");
   if (!el) return;
   el.innerHTML = BOARDS.map(function(b) {
-    return '<a class="filter-chip' + (state.board === b.id ? " active" : "") + '" href="/rank??board=' + b.id + '" aria-pressed="' + (state.board === b.id) + '">' + b.label + '</a>';
+    return '<a class="filter-chip' + (state.board === b.id ? " active" : "") + '" href="/rank?board=' + b.id + '" aria-pressed="' + (state.board === b.id) + '">' + b.label + '</a>';
   }).join("");
 }
 
@@ -106,7 +106,7 @@ function fetchRanking(force) {
     if (grid) grid.style.display = "none";
     if (empty) {
       empty.style.display = "block";
-      empty.innerHTML = emptyHTML("cloud", "暂时连接不上红果官网", err.message || "当前网络或官网暂不可用。", "/rank??board=" + state.board + "&page=1", "重试", true);
+      empty.innerHTML = emptyHTML("cloud", "暂时连接不上红果官网", err.message || "当前网络或官网暂不可用。", "/rank?board=" + state.board + "&page=1", "重试", true);
     }
   });
 }
@@ -120,7 +120,7 @@ function renderRanking(data) {
   if (data.error && !data.items) {
     grid.style.display = "none";
     empty.style.display = "block";
-    empty.innerHTML = emptyHTML("cloud", "暂时连接不上红果官网", data.error || "当前网络或官网暂不可用。", "/rank??board=" + state.board + "&page=1", "重试", true);
+    empty.innerHTML = emptyHTML("cloud", "暂时连接不上红果官网", data.error || "当前网络或官网暂不可用。", "/rank?board=" + state.board + "&page=1", "重试", true);
     return;
   }
 
@@ -128,7 +128,7 @@ function renderRanking(data) {
   if (!items.length) {
     grid.style.display = "none";
     empty.style.display = "block";
-    empty.innerHTML = emptyHTML("search", "暂无榜单数据", "当前榜单没有剧集。", "/rank??board=" + state.board, "换个榜单");
+    empty.innerHTML = emptyHTML("search", "暂无榜单数据", "当前榜单没有剧集。", "/rank?board=" + state.board, "换个榜单");
     return;
   }
 
@@ -139,7 +139,7 @@ function renderRanking(data) {
     var withRank = Object.assign({}, item, { rank: (state.page - 1) * items.length + idx + 1 });
     return posterHTML(withRank);
   }).join("");
-  pager.innerHTML = pagerHTML(data, state.page, "/rank??board=" + state.board + "&page={page}");
+  pager.innerHTML = pagerHTML(data, state.page, "/rank?board=" + state.board + "&page={page}");
 }
 
 function init() {

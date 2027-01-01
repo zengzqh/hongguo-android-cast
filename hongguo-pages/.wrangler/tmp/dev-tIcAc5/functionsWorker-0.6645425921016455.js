@@ -1,7 +1,7 @@
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
-// ../../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/_internal/utils.mjs
+// ../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/_internal/utils.mjs
 // @__NO_SIDE_EFFECTS__
 function createNotImplementedError(name) {
   return new Error(`[unenv] ${name} is not implemented yet!`);
@@ -15,18 +15,8 @@ function notImplemented(name) {
   return Object.assign(fn, { __unenv__: true });
 }
 __name(notImplemented, "notImplemented");
-// @__NO_SIDE_EFFECTS__
-function notImplementedClass(name) {
-  return class {
-    __unenv__ = true;
-    constructor() {
-      throw new Error(`[unenv] ${name} is not implemented yet!`);
-    }
-  };
-}
-__name(notImplementedClass, "notImplementedClass");
 
-// ../../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/perf_hooks/performance.mjs
+// ../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/perf_hooks/performance.mjs
 var _timeOrigin = globalThis.performance?.timeOrigin ?? Date.now();
 var _performanceNow = globalThis.performance?.now ? globalThis.performance.now.bind(globalThis.performance) : () => Date.now() - _timeOrigin;
 var nodeTiming = {
@@ -264,7 +254,7 @@ var PerformanceObserver = class {
 };
 var performance = globalThis.performance && "addEventListener" in globalThis.performance ? globalThis.performance : new Performance();
 
-// ../../../.npm/_npx/32026684e21afda6/node_modules/@cloudflare/unenv-preset/dist/runtime/polyfill/performance.mjs
+// ../../.npm/_npx/32026684e21afda6/node_modules/@cloudflare/unenv-preset/dist/runtime/polyfill/performance.mjs
 if (!("__unenv__" in performance)) {
   const proto = Performance.prototype;
   for (const key of Object.getOwnPropertyNames(proto)) {
@@ -285,90 +275,7 @@ globalThis.PerformanceObserver = PerformanceObserver;
 globalThis.PerformanceObserverEntryList = PerformanceObserverEntryList;
 globalThis.PerformanceResourceTiming = PerformanceResourceTiming;
 
-// ../../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/console.mjs
-import { Writable } from "node:stream";
-
-// ../../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/mock/noop.mjs
-var noop_default = Object.assign(() => {
-}, { __unenv__: true });
-
-// ../../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/console.mjs
-var _console = globalThis.console;
-var _ignoreErrors = true;
-var _stderr = new Writable();
-var _stdout = new Writable();
-var log = _console?.log ?? noop_default;
-var info = _console?.info ?? log;
-var trace = _console?.trace ?? info;
-var debug = _console?.debug ?? log;
-var table = _console?.table ?? log;
-var error = _console?.error ?? log;
-var warn = _console?.warn ?? error;
-var createTask = _console?.createTask ?? /* @__PURE__ */ notImplemented("console.createTask");
-var clear = _console?.clear ?? noop_default;
-var count = _console?.count ?? noop_default;
-var countReset = _console?.countReset ?? noop_default;
-var dir = _console?.dir ?? noop_default;
-var dirxml = _console?.dirxml ?? noop_default;
-var group = _console?.group ?? noop_default;
-var groupEnd = _console?.groupEnd ?? noop_default;
-var groupCollapsed = _console?.groupCollapsed ?? noop_default;
-var profile = _console?.profile ?? noop_default;
-var profileEnd = _console?.profileEnd ?? noop_default;
-var time = _console?.time ?? noop_default;
-var timeEnd = _console?.timeEnd ?? noop_default;
-var timeLog = _console?.timeLog ?? noop_default;
-var timeStamp = _console?.timeStamp ?? noop_default;
-var Console = _console?.Console ?? /* @__PURE__ */ notImplementedClass("console.Console");
-var _times = /* @__PURE__ */ new Map();
-var _stdoutErrorHandler = noop_default;
-var _stderrErrorHandler = noop_default;
-
-// ../../../.npm/_npx/32026684e21afda6/node_modules/@cloudflare/unenv-preset/dist/runtime/node/console.mjs
-var workerdConsole = globalThis["console"];
-var {
-  assert,
-  clear: clear2,
-  // @ts-expect-error undocumented public API
-  context,
-  count: count2,
-  countReset: countReset2,
-  // @ts-expect-error undocumented public API
-  createTask: createTask2,
-  debug: debug2,
-  dir: dir2,
-  dirxml: dirxml2,
-  error: error2,
-  group: group2,
-  groupCollapsed: groupCollapsed2,
-  groupEnd: groupEnd2,
-  info: info2,
-  log: log2,
-  profile: profile2,
-  profileEnd: profileEnd2,
-  table: table2,
-  time: time2,
-  timeEnd: timeEnd2,
-  timeLog: timeLog2,
-  timeStamp: timeStamp2,
-  trace: trace2,
-  warn: warn2
-} = workerdConsole;
-Object.assign(workerdConsole, {
-  Console,
-  _ignoreErrors,
-  _stderr,
-  _stderrErrorHandler,
-  _stdout,
-  _stdoutErrorHandler,
-  _times
-});
-var console_default = workerdConsole;
-
-// ../../../.npm/_npx/32026684e21afda6/node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-console
-globalThis.console = console_default;
-
-// ../../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/process/hrtime.mjs
+// ../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/process/hrtime.mjs
 var hrtime = /* @__PURE__ */ Object.assign(/* @__PURE__ */ __name(function hrtime2(startTime) {
   const now = Date.now();
   const seconds = Math.trunc(now / 1e3);
@@ -387,10 +294,10 @@ var hrtime = /* @__PURE__ */ Object.assign(/* @__PURE__ */ __name(function hrtim
   return BigInt(Date.now() * 1e6);
 }, "bigint") });
 
-// ../../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/process/process.mjs
+// ../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/process/process.mjs
 import { EventEmitter } from "node:events";
 
-// ../../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/tty/read-stream.mjs
+// ../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/tty/read-stream.mjs
 var ReadStream = class {
   static {
     __name(this, "ReadStream");
@@ -407,7 +314,7 @@ var ReadStream = class {
   }
 };
 
-// ../../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/tty/write-stream.mjs
+// ../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/tty/write-stream.mjs
 var WriteStream = class {
   static {
     __name(this, "WriteStream");
@@ -435,10 +342,10 @@ var WriteStream = class {
     callback && callback();
     return false;
   }
-  getColorDepth(env2) {
+  getColorDepth(env3) {
     return 1;
   }
-  hasColors(count3, env2) {
+  hasColors(count3, env3) {
     return false;
   }
   getWindowSize() {
@@ -457,11 +364,11 @@ var WriteStream = class {
   }
 };
 
-// ../../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/process/node-version.mjs
+// ../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/process/node-version.mjs
 var NODE_VERSION = "22.14.0";
 
-// ../../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/process/process.mjs
-var Process = class _Process extends EventEmitter {
+// ../../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/process/process.mjs
+var Process = class _Process2 extends EventEmitter {
   static {
     __name(this, "Process");
   }
@@ -473,7 +380,7 @@ var Process = class _Process extends EventEmitter {
     this.env = impl.env;
     this.hrtime = impl.hrtime;
     this.nextTick = impl.nextTick;
-    for (const prop of [...Object.getOwnPropertyNames(_Process.prototype), ...Object.getOwnPropertyNames(EventEmitter.prototype)]) {
+    for (const prop of [...Object.getOwnPropertyNames(_Process2.prototype), ...Object.getOwnPropertyNames(EventEmitter.prototype)]) {
       const value = this[prop];
       if (typeof value === "function") {
         this[prop] = value.bind(this);
@@ -505,8 +412,8 @@ var Process = class _Process extends EventEmitter {
   }
   // --- cwd ---
   #cwd = "/";
-  chdir(cwd2) {
-    this.#cwd = cwd2;
+  chdir(cwd3) {
+    this.#cwd = cwd3;
   }
   cwd() {
     return this.#cwd;
@@ -695,7 +602,7 @@ var Process = class _Process extends EventEmitter {
   _linkedBinding = void 0;
 };
 
-// ../../../.npm/_npx/32026684e21afda6/node_modules/@cloudflare/unenv-preset/dist/runtime/node/process.mjs
+// ../../.npm/_npx/32026684e21afda6/node_modules/@cloudflare/unenv-preset/dist/runtime/node/process.mjs
 var globalProcess = globalThis["process"];
 var getBuiltinModule = globalProcess.getBuiltinModule;
 var workerdProcess = getBuiltinModule("node:process");
@@ -734,7 +641,7 @@ var {
   arch,
   argv,
   argv0,
-  assert: assert2,
+  assert,
   availableMemory,
   binding,
   channel,
@@ -884,7 +791,7 @@ var _process = {
   moduleLoadList,
   reallyExit,
   openStdin,
-  assert: assert2,
+  assert,
   binding,
   send,
   exitCode,
@@ -925,10 +832,940 @@ var _process = {
 };
 var process_default = _process;
 
-// ../../../.npm/_npx/32026684e21afda6/node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-process
+// ../../.npm/_npx/32026684e21afda6/node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-process
 globalThis.process = process_default;
 
-// lib/official.mjs
+// .wrangler/tmp/pages-VyYt5n/functionsWorker-0.6645425921016455.mjs
+import { Writable } from "node:stream";
+import { EventEmitter as EventEmitter2 } from "node:events";
+var __defProp2 = Object.defineProperty;
+var __name2 = /* @__PURE__ */ __name((target, value) => __defProp2(target, "name", { value, configurable: true }), "__name");
+// @__NO_SIDE_EFFECTS__
+function createNotImplementedError2(name) {
+  return new Error(`[unenv] ${name} is not implemented yet!`);
+}
+__name(createNotImplementedError2, "createNotImplementedError");
+__name2(createNotImplementedError2, "createNotImplementedError");
+// @__NO_SIDE_EFFECTS__
+function notImplemented2(name) {
+  const fn = /* @__PURE__ */ __name2(() => {
+    throw /* @__PURE__ */ createNotImplementedError2(name);
+  }, "fn");
+  return Object.assign(fn, { __unenv__: true });
+}
+__name(notImplemented2, "notImplemented");
+__name2(notImplemented2, "notImplemented");
+// @__NO_SIDE_EFFECTS__
+function notImplementedClass(name) {
+  return class {
+    __unenv__ = true;
+    constructor() {
+      throw new Error(`[unenv] ${name} is not implemented yet!`);
+    }
+  };
+}
+__name(notImplementedClass, "notImplementedClass");
+__name2(notImplementedClass, "notImplementedClass");
+var _timeOrigin2 = globalThis.performance?.timeOrigin ?? Date.now();
+var _performanceNow2 = globalThis.performance?.now ? globalThis.performance.now.bind(globalThis.performance) : () => Date.now() - _timeOrigin2;
+var nodeTiming2 = {
+  name: "node",
+  entryType: "node",
+  startTime: 0,
+  duration: 0,
+  nodeStart: 0,
+  v8Start: 0,
+  bootstrapComplete: 0,
+  environment: 0,
+  loopStart: 0,
+  loopExit: 0,
+  idleTime: 0,
+  uvMetricsInfo: {
+    loopCount: 0,
+    events: 0,
+    eventsWaiting: 0
+  },
+  detail: void 0,
+  toJSON() {
+    return this;
+  }
+};
+var PerformanceEntry2 = class {
+  static {
+    __name(this, "PerformanceEntry");
+  }
+  static {
+    __name2(this, "PerformanceEntry");
+  }
+  __unenv__ = true;
+  detail;
+  entryType = "event";
+  name;
+  startTime;
+  constructor(name, options) {
+    this.name = name;
+    this.startTime = options?.startTime || _performanceNow2();
+    this.detail = options?.detail;
+  }
+  get duration() {
+    return _performanceNow2() - this.startTime;
+  }
+  toJSON() {
+    return {
+      name: this.name,
+      entryType: this.entryType,
+      startTime: this.startTime,
+      duration: this.duration,
+      detail: this.detail
+    };
+  }
+};
+var PerformanceMark3 = class PerformanceMark22 extends PerformanceEntry2 {
+  static {
+    __name(this, "PerformanceMark2");
+  }
+  static {
+    __name2(this, "PerformanceMark");
+  }
+  entryType = "mark";
+  constructor() {
+    super(...arguments);
+  }
+  get duration() {
+    return 0;
+  }
+};
+var PerformanceMeasure2 = class extends PerformanceEntry2 {
+  static {
+    __name(this, "PerformanceMeasure");
+  }
+  static {
+    __name2(this, "PerformanceMeasure");
+  }
+  entryType = "measure";
+};
+var PerformanceResourceTiming2 = class extends PerformanceEntry2 {
+  static {
+    __name(this, "PerformanceResourceTiming");
+  }
+  static {
+    __name2(this, "PerformanceResourceTiming");
+  }
+  entryType = "resource";
+  serverTiming = [];
+  connectEnd = 0;
+  connectStart = 0;
+  decodedBodySize = 0;
+  domainLookupEnd = 0;
+  domainLookupStart = 0;
+  encodedBodySize = 0;
+  fetchStart = 0;
+  initiatorType = "";
+  name = "";
+  nextHopProtocol = "";
+  redirectEnd = 0;
+  redirectStart = 0;
+  requestStart = 0;
+  responseEnd = 0;
+  responseStart = 0;
+  secureConnectionStart = 0;
+  startTime = 0;
+  transferSize = 0;
+  workerStart = 0;
+  responseStatus = 0;
+};
+var PerformanceObserverEntryList2 = class {
+  static {
+    __name(this, "PerformanceObserverEntryList");
+  }
+  static {
+    __name2(this, "PerformanceObserverEntryList");
+  }
+  __unenv__ = true;
+  getEntries() {
+    return [];
+  }
+  getEntriesByName(_name, _type) {
+    return [];
+  }
+  getEntriesByType(type) {
+    return [];
+  }
+};
+var Performance2 = class {
+  static {
+    __name(this, "Performance");
+  }
+  static {
+    __name2(this, "Performance");
+  }
+  __unenv__ = true;
+  timeOrigin = _timeOrigin2;
+  eventCounts = /* @__PURE__ */ new Map();
+  _entries = [];
+  _resourceTimingBufferSize = 0;
+  navigation = void 0;
+  timing = void 0;
+  timerify(_fn, _options) {
+    throw /* @__PURE__ */ createNotImplementedError2("Performance.timerify");
+  }
+  get nodeTiming() {
+    return nodeTiming2;
+  }
+  eventLoopUtilization() {
+    return {};
+  }
+  markResourceTiming() {
+    return new PerformanceResourceTiming2("");
+  }
+  onresourcetimingbufferfull = null;
+  now() {
+    if (this.timeOrigin === _timeOrigin2) {
+      return _performanceNow2();
+    }
+    return Date.now() - this.timeOrigin;
+  }
+  clearMarks(markName) {
+    this._entries = markName ? this._entries.filter((e) => e.name !== markName) : this._entries.filter((e) => e.entryType !== "mark");
+  }
+  clearMeasures(measureName) {
+    this._entries = measureName ? this._entries.filter((e) => e.name !== measureName) : this._entries.filter((e) => e.entryType !== "measure");
+  }
+  clearResourceTimings() {
+    this._entries = this._entries.filter((e) => e.entryType !== "resource" || e.entryType !== "navigation");
+  }
+  getEntries() {
+    return this._entries;
+  }
+  getEntriesByName(name, type) {
+    return this._entries.filter((e) => e.name === name && (!type || e.entryType === type));
+  }
+  getEntriesByType(type) {
+    return this._entries.filter((e) => e.entryType === type);
+  }
+  mark(name, options) {
+    const entry = new PerformanceMark3(name, options);
+    this._entries.push(entry);
+    return entry;
+  }
+  measure(measureName, startOrMeasureOptions, endMark) {
+    let start;
+    let end;
+    if (typeof startOrMeasureOptions === "string") {
+      start = this.getEntriesByName(startOrMeasureOptions, "mark")[0]?.startTime;
+      end = this.getEntriesByName(endMark, "mark")[0]?.startTime;
+    } else {
+      start = Number.parseFloat(startOrMeasureOptions?.start) || this.now();
+      end = Number.parseFloat(startOrMeasureOptions?.end) || this.now();
+    }
+    const entry = new PerformanceMeasure2(measureName, {
+      startTime: start,
+      detail: {
+        start,
+        end
+      }
+    });
+    this._entries.push(entry);
+    return entry;
+  }
+  setResourceTimingBufferSize(maxSize) {
+    this._resourceTimingBufferSize = maxSize;
+  }
+  addEventListener(type, listener, options) {
+    throw /* @__PURE__ */ createNotImplementedError2("Performance.addEventListener");
+  }
+  removeEventListener(type, listener, options) {
+    throw /* @__PURE__ */ createNotImplementedError2("Performance.removeEventListener");
+  }
+  dispatchEvent(event) {
+    throw /* @__PURE__ */ createNotImplementedError2("Performance.dispatchEvent");
+  }
+  toJSON() {
+    return this;
+  }
+};
+var PerformanceObserver2 = class {
+  static {
+    __name(this, "PerformanceObserver");
+  }
+  static {
+    __name2(this, "PerformanceObserver");
+  }
+  __unenv__ = true;
+  static supportedEntryTypes = [];
+  _callback = null;
+  constructor(callback) {
+    this._callback = callback;
+  }
+  takeRecords() {
+    return [];
+  }
+  disconnect() {
+    throw /* @__PURE__ */ createNotImplementedError2("PerformanceObserver.disconnect");
+  }
+  observe(options) {
+    throw /* @__PURE__ */ createNotImplementedError2("PerformanceObserver.observe");
+  }
+  bind(fn) {
+    return fn;
+  }
+  runInAsyncScope(fn, thisArg, ...args) {
+    return fn.call(thisArg, ...args);
+  }
+  asyncId() {
+    return 0;
+  }
+  triggerAsyncId() {
+    return 0;
+  }
+  emitDestroy() {
+    return this;
+  }
+};
+var performance2 = globalThis.performance && "addEventListener" in globalThis.performance ? globalThis.performance : new Performance2();
+if (!("__unenv__" in performance2)) {
+  const proto = Performance2.prototype;
+  for (const key of Object.getOwnPropertyNames(proto)) {
+    if (key !== "constructor" && !(key in performance2)) {
+      const desc = Object.getOwnPropertyDescriptor(proto, key);
+      if (desc) {
+        Object.defineProperty(performance2, key, desc);
+      }
+    }
+  }
+}
+globalThis.performance = performance2;
+globalThis.Performance = Performance2;
+globalThis.PerformanceEntry = PerformanceEntry2;
+globalThis.PerformanceMark = PerformanceMark3;
+globalThis.PerformanceMeasure = PerformanceMeasure2;
+globalThis.PerformanceObserver = PerformanceObserver2;
+globalThis.PerformanceObserverEntryList = PerformanceObserverEntryList2;
+globalThis.PerformanceResourceTiming = PerformanceResourceTiming2;
+var noop_default = Object.assign(() => {
+}, { __unenv__: true });
+var _console = globalThis.console;
+var _ignoreErrors = true;
+var _stderr = new Writable();
+var _stdout = new Writable();
+var log = _console?.log ?? noop_default;
+var info = _console?.info ?? log;
+var trace = _console?.trace ?? info;
+var debug = _console?.debug ?? log;
+var table = _console?.table ?? log;
+var error = _console?.error ?? log;
+var warn = _console?.warn ?? error;
+var createTask = _console?.createTask ?? /* @__PURE__ */ notImplemented2("console.createTask");
+var clear = _console?.clear ?? noop_default;
+var count = _console?.count ?? noop_default;
+var countReset = _console?.countReset ?? noop_default;
+var dir = _console?.dir ?? noop_default;
+var dirxml = _console?.dirxml ?? noop_default;
+var group = _console?.group ?? noop_default;
+var groupEnd = _console?.groupEnd ?? noop_default;
+var groupCollapsed = _console?.groupCollapsed ?? noop_default;
+var profile = _console?.profile ?? noop_default;
+var profileEnd = _console?.profileEnd ?? noop_default;
+var time = _console?.time ?? noop_default;
+var timeEnd = _console?.timeEnd ?? noop_default;
+var timeLog = _console?.timeLog ?? noop_default;
+var timeStamp = _console?.timeStamp ?? noop_default;
+var Console = _console?.Console ?? /* @__PURE__ */ notImplementedClass("console.Console");
+var _times = /* @__PURE__ */ new Map();
+var _stdoutErrorHandler = noop_default;
+var _stderrErrorHandler = noop_default;
+var workerdConsole = globalThis["console"];
+var {
+  assert: assert2,
+  clear: clear2,
+  // @ts-expect-error undocumented public API
+  context,
+  count: count2,
+  countReset: countReset2,
+  // @ts-expect-error undocumented public API
+  createTask: createTask2,
+  debug: debug2,
+  dir: dir2,
+  dirxml: dirxml2,
+  error: error2,
+  group: group2,
+  groupCollapsed: groupCollapsed2,
+  groupEnd: groupEnd2,
+  info: info2,
+  log: log2,
+  profile: profile2,
+  profileEnd: profileEnd2,
+  table: table2,
+  time: time2,
+  timeEnd: timeEnd2,
+  timeLog: timeLog2,
+  timeStamp: timeStamp2,
+  trace: trace2,
+  warn: warn2
+} = workerdConsole;
+Object.assign(workerdConsole, {
+  Console,
+  _ignoreErrors,
+  _stderr,
+  _stderrErrorHandler,
+  _stdout,
+  _stdoutErrorHandler,
+  _times
+});
+var console_default = workerdConsole;
+globalThis.console = console_default;
+var hrtime4 = /* @__PURE__ */ Object.assign(/* @__PURE__ */ __name2(/* @__PURE__ */ __name(function hrtime22(startTime) {
+  const now = Date.now();
+  const seconds = Math.trunc(now / 1e3);
+  const nanos = now % 1e3 * 1e6;
+  if (startTime) {
+    let diffSeconds = seconds - startTime[0];
+    let diffNanos = nanos - startTime[0];
+    if (diffNanos < 0) {
+      diffSeconds = diffSeconds - 1;
+      diffNanos = 1e9 + diffNanos;
+    }
+    return [diffSeconds, diffNanos];
+  }
+  return [seconds, nanos];
+}, "hrtime2"), "hrtime"), { bigint: /* @__PURE__ */ __name2(/* @__PURE__ */ __name(function bigint2() {
+  return BigInt(Date.now() * 1e6);
+}, "bigint"), "bigint") });
+var ReadStream2 = class {
+  static {
+    __name(this, "ReadStream");
+  }
+  static {
+    __name2(this, "ReadStream");
+  }
+  fd;
+  isRaw = false;
+  isTTY = false;
+  constructor(fd) {
+    this.fd = fd;
+  }
+  setRawMode(mode) {
+    this.isRaw = mode;
+    return this;
+  }
+};
+var WriteStream2 = class {
+  static {
+    __name(this, "WriteStream");
+  }
+  static {
+    __name2(this, "WriteStream");
+  }
+  fd;
+  columns = 80;
+  rows = 24;
+  isTTY = false;
+  constructor(fd) {
+    this.fd = fd;
+  }
+  clearLine(dir3, callback) {
+    callback && callback();
+    return false;
+  }
+  clearScreenDown(callback) {
+    callback && callback();
+    return false;
+  }
+  cursorTo(x, y, callback) {
+    callback && typeof callback === "function" && callback();
+    return false;
+  }
+  moveCursor(dx, dy, callback) {
+    callback && callback();
+    return false;
+  }
+  getColorDepth(env22) {
+    return 1;
+  }
+  hasColors(count3, env22) {
+    return false;
+  }
+  getWindowSize() {
+    return [this.columns, this.rows];
+  }
+  write(str, encoding, cb) {
+    if (str instanceof Uint8Array) {
+      str = new TextDecoder().decode(str);
+    }
+    try {
+      console.log(str);
+    } catch {
+    }
+    cb && typeof cb === "function" && cb();
+    return false;
+  }
+};
+var NODE_VERSION2 = "22.14.0";
+var Process2 = class _Process extends EventEmitter2 {
+  static {
+    __name(this, "_Process");
+  }
+  static {
+    __name2(this, "Process");
+  }
+  env;
+  hrtime;
+  nextTick;
+  constructor(impl) {
+    super();
+    this.env = impl.env;
+    this.hrtime = impl.hrtime;
+    this.nextTick = impl.nextTick;
+    for (const prop of [...Object.getOwnPropertyNames(_Process.prototype), ...Object.getOwnPropertyNames(EventEmitter2.prototype)]) {
+      const value = this[prop];
+      if (typeof value === "function") {
+        this[prop] = value.bind(this);
+      }
+    }
+  }
+  // --- event emitter ---
+  emitWarning(warning, type, code) {
+    console.warn(`${code ? `[${code}] ` : ""}${type ? `${type}: ` : ""}${warning}`);
+  }
+  emit(...args) {
+    return super.emit(...args);
+  }
+  listeners(eventName) {
+    return super.listeners(eventName);
+  }
+  // --- stdio (lazy initializers) ---
+  #stdin;
+  #stdout;
+  #stderr;
+  get stdin() {
+    return this.#stdin ??= new ReadStream2(0);
+  }
+  get stdout() {
+    return this.#stdout ??= new WriteStream2(1);
+  }
+  get stderr() {
+    return this.#stderr ??= new WriteStream2(2);
+  }
+  // --- cwd ---
+  #cwd = "/";
+  chdir(cwd22) {
+    this.#cwd = cwd22;
+  }
+  cwd() {
+    return this.#cwd;
+  }
+  // --- dummy props and getters ---
+  arch = "";
+  platform = "";
+  argv = [];
+  argv0 = "";
+  execArgv = [];
+  execPath = "";
+  title = "";
+  pid = 200;
+  ppid = 100;
+  get version() {
+    return `v${NODE_VERSION2}`;
+  }
+  get versions() {
+    return { node: NODE_VERSION2 };
+  }
+  get allowedNodeEnvironmentFlags() {
+    return /* @__PURE__ */ new Set();
+  }
+  get sourceMapsEnabled() {
+    return false;
+  }
+  get debugPort() {
+    return 0;
+  }
+  get throwDeprecation() {
+    return false;
+  }
+  get traceDeprecation() {
+    return false;
+  }
+  get features() {
+    return {};
+  }
+  get release() {
+    return {};
+  }
+  get connected() {
+    return false;
+  }
+  get config() {
+    return {};
+  }
+  get moduleLoadList() {
+    return [];
+  }
+  constrainedMemory() {
+    return 0;
+  }
+  availableMemory() {
+    return 0;
+  }
+  uptime() {
+    return 0;
+  }
+  resourceUsage() {
+    return {};
+  }
+  // --- noop methods ---
+  ref() {
+  }
+  unref() {
+  }
+  // --- unimplemented methods ---
+  umask() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.umask");
+  }
+  getBuiltinModule() {
+    return void 0;
+  }
+  getActiveResourcesInfo() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.getActiveResourcesInfo");
+  }
+  exit() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.exit");
+  }
+  reallyExit() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.reallyExit");
+  }
+  kill() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.kill");
+  }
+  abort() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.abort");
+  }
+  dlopen() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.dlopen");
+  }
+  setSourceMapsEnabled() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.setSourceMapsEnabled");
+  }
+  loadEnvFile() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.loadEnvFile");
+  }
+  disconnect() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.disconnect");
+  }
+  cpuUsage() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.cpuUsage");
+  }
+  setUncaughtExceptionCaptureCallback() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.setUncaughtExceptionCaptureCallback");
+  }
+  hasUncaughtExceptionCaptureCallback() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.hasUncaughtExceptionCaptureCallback");
+  }
+  initgroups() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.initgroups");
+  }
+  openStdin() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.openStdin");
+  }
+  assert() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.assert");
+  }
+  binding() {
+    throw /* @__PURE__ */ createNotImplementedError2("process.binding");
+  }
+  // --- attached interfaces ---
+  permission = { has: /* @__PURE__ */ notImplemented2("process.permission.has") };
+  report = {
+    directory: "",
+    filename: "",
+    signal: "SIGUSR2",
+    compact: false,
+    reportOnFatalError: false,
+    reportOnSignal: false,
+    reportOnUncaughtException: false,
+    getReport: /* @__PURE__ */ notImplemented2("process.report.getReport"),
+    writeReport: /* @__PURE__ */ notImplemented2("process.report.writeReport")
+  };
+  finalization = {
+    register: /* @__PURE__ */ notImplemented2("process.finalization.register"),
+    unregister: /* @__PURE__ */ notImplemented2("process.finalization.unregister"),
+    registerBeforeExit: /* @__PURE__ */ notImplemented2("process.finalization.registerBeforeExit")
+  };
+  memoryUsage = Object.assign(() => ({
+    arrayBuffers: 0,
+    rss: 0,
+    external: 0,
+    heapTotal: 0,
+    heapUsed: 0
+  }), { rss: /* @__PURE__ */ __name2(() => 0, "rss") });
+  // --- undefined props ---
+  mainModule = void 0;
+  domain = void 0;
+  // optional
+  send = void 0;
+  exitCode = void 0;
+  channel = void 0;
+  getegid = void 0;
+  geteuid = void 0;
+  getgid = void 0;
+  getgroups = void 0;
+  getuid = void 0;
+  setegid = void 0;
+  seteuid = void 0;
+  setgid = void 0;
+  setgroups = void 0;
+  setuid = void 0;
+  // internals
+  _events = void 0;
+  _eventsCount = void 0;
+  _exiting = void 0;
+  _maxListeners = void 0;
+  _debugEnd = void 0;
+  _debugProcess = void 0;
+  _fatalException = void 0;
+  _getActiveHandles = void 0;
+  _getActiveRequests = void 0;
+  _kill = void 0;
+  _preload_modules = void 0;
+  _rawDebug = void 0;
+  _startProfilerIdleNotifier = void 0;
+  _stopProfilerIdleNotifier = void 0;
+  _tickCallback = void 0;
+  _disconnect = void 0;
+  _handleQueue = void 0;
+  _pendingMessage = void 0;
+  _channel = void 0;
+  _send = void 0;
+  _linkedBinding = void 0;
+};
+var globalProcess2 = globalThis["process"];
+var getBuiltinModule2 = globalProcess2.getBuiltinModule;
+var workerdProcess2 = getBuiltinModule2("node:process");
+var unenvProcess2 = new Process2({
+  env: globalProcess2.env,
+  hrtime: hrtime4,
+  // `nextTick` is available from workerd process v1
+  nextTick: workerdProcess2.nextTick
+});
+var { exit: exit2, features: features2, platform: platform2 } = workerdProcess2;
+var {
+  _channel: _channel2,
+  _debugEnd: _debugEnd2,
+  _debugProcess: _debugProcess2,
+  _disconnect: _disconnect2,
+  _events: _events2,
+  _eventsCount: _eventsCount2,
+  _exiting: _exiting2,
+  _fatalException: _fatalException2,
+  _getActiveHandles: _getActiveHandles2,
+  _getActiveRequests: _getActiveRequests2,
+  _handleQueue: _handleQueue2,
+  _kill: _kill2,
+  _linkedBinding: _linkedBinding2,
+  _maxListeners: _maxListeners2,
+  _pendingMessage: _pendingMessage2,
+  _preload_modules: _preload_modules2,
+  _rawDebug: _rawDebug2,
+  _send: _send2,
+  _startProfilerIdleNotifier: _startProfilerIdleNotifier2,
+  _stopProfilerIdleNotifier: _stopProfilerIdleNotifier2,
+  _tickCallback: _tickCallback2,
+  abort: abort2,
+  addListener: addListener2,
+  allowedNodeEnvironmentFlags: allowedNodeEnvironmentFlags2,
+  arch: arch2,
+  argv: argv2,
+  argv0: argv02,
+  assert: assert22,
+  availableMemory: availableMemory2,
+  binding: binding2,
+  channel: channel2,
+  chdir: chdir2,
+  config: config2,
+  connected: connected2,
+  constrainedMemory: constrainedMemory2,
+  cpuUsage: cpuUsage2,
+  cwd: cwd2,
+  debugPort: debugPort2,
+  disconnect: disconnect2,
+  dlopen: dlopen2,
+  domain: domain2,
+  emit: emit2,
+  emitWarning: emitWarning2,
+  env: env2,
+  eventNames: eventNames2,
+  execArgv: execArgv2,
+  execPath: execPath2,
+  exitCode: exitCode2,
+  finalization: finalization2,
+  getActiveResourcesInfo: getActiveResourcesInfo2,
+  getegid: getegid2,
+  geteuid: geteuid2,
+  getgid: getgid2,
+  getgroups: getgroups2,
+  getMaxListeners: getMaxListeners2,
+  getuid: getuid2,
+  hasUncaughtExceptionCaptureCallback: hasUncaughtExceptionCaptureCallback2,
+  hrtime: hrtime32,
+  initgroups: initgroups2,
+  kill: kill2,
+  listenerCount: listenerCount2,
+  listeners: listeners2,
+  loadEnvFile: loadEnvFile2,
+  mainModule: mainModule2,
+  memoryUsage: memoryUsage2,
+  moduleLoadList: moduleLoadList2,
+  nextTick: nextTick2,
+  off: off2,
+  on: on2,
+  once: once2,
+  openStdin: openStdin2,
+  permission: permission2,
+  pid: pid2,
+  ppid: ppid2,
+  prependListener: prependListener2,
+  prependOnceListener: prependOnceListener2,
+  rawListeners: rawListeners2,
+  reallyExit: reallyExit2,
+  ref: ref2,
+  release: release2,
+  removeAllListeners: removeAllListeners2,
+  removeListener: removeListener2,
+  report: report2,
+  resourceUsage: resourceUsage2,
+  send: send2,
+  setegid: setegid2,
+  seteuid: seteuid2,
+  setgid: setgid2,
+  setgroups: setgroups2,
+  setMaxListeners: setMaxListeners2,
+  setSourceMapsEnabled: setSourceMapsEnabled2,
+  setuid: setuid2,
+  setUncaughtExceptionCaptureCallback: setUncaughtExceptionCaptureCallback2,
+  sourceMapsEnabled: sourceMapsEnabled2,
+  stderr: stderr2,
+  stdin: stdin2,
+  stdout: stdout2,
+  throwDeprecation: throwDeprecation2,
+  title: title2,
+  traceDeprecation: traceDeprecation2,
+  umask: umask2,
+  unref: unref2,
+  uptime: uptime2,
+  version: version2,
+  versions: versions2
+} = unenvProcess2;
+var _process2 = {
+  abort: abort2,
+  addListener: addListener2,
+  allowedNodeEnvironmentFlags: allowedNodeEnvironmentFlags2,
+  hasUncaughtExceptionCaptureCallback: hasUncaughtExceptionCaptureCallback2,
+  setUncaughtExceptionCaptureCallback: setUncaughtExceptionCaptureCallback2,
+  loadEnvFile: loadEnvFile2,
+  sourceMapsEnabled: sourceMapsEnabled2,
+  arch: arch2,
+  argv: argv2,
+  argv0: argv02,
+  chdir: chdir2,
+  config: config2,
+  connected: connected2,
+  constrainedMemory: constrainedMemory2,
+  availableMemory: availableMemory2,
+  cpuUsage: cpuUsage2,
+  cwd: cwd2,
+  debugPort: debugPort2,
+  dlopen: dlopen2,
+  disconnect: disconnect2,
+  emit: emit2,
+  emitWarning: emitWarning2,
+  env: env2,
+  eventNames: eventNames2,
+  execArgv: execArgv2,
+  execPath: execPath2,
+  exit: exit2,
+  finalization: finalization2,
+  features: features2,
+  getBuiltinModule: getBuiltinModule2,
+  getActiveResourcesInfo: getActiveResourcesInfo2,
+  getMaxListeners: getMaxListeners2,
+  hrtime: hrtime32,
+  kill: kill2,
+  listeners: listeners2,
+  listenerCount: listenerCount2,
+  memoryUsage: memoryUsage2,
+  nextTick: nextTick2,
+  on: on2,
+  off: off2,
+  once: once2,
+  pid: pid2,
+  platform: platform2,
+  ppid: ppid2,
+  prependListener: prependListener2,
+  prependOnceListener: prependOnceListener2,
+  rawListeners: rawListeners2,
+  release: release2,
+  removeAllListeners: removeAllListeners2,
+  removeListener: removeListener2,
+  report: report2,
+  resourceUsage: resourceUsage2,
+  setMaxListeners: setMaxListeners2,
+  setSourceMapsEnabled: setSourceMapsEnabled2,
+  stderr: stderr2,
+  stdin: stdin2,
+  stdout: stdout2,
+  title: title2,
+  throwDeprecation: throwDeprecation2,
+  traceDeprecation: traceDeprecation2,
+  umask: umask2,
+  uptime: uptime2,
+  version: version2,
+  versions: versions2,
+  // @ts-expect-error old API
+  domain: domain2,
+  initgroups: initgroups2,
+  moduleLoadList: moduleLoadList2,
+  reallyExit: reallyExit2,
+  openStdin: openStdin2,
+  assert: assert22,
+  binding: binding2,
+  send: send2,
+  exitCode: exitCode2,
+  channel: channel2,
+  getegid: getegid2,
+  geteuid: geteuid2,
+  getgid: getgid2,
+  getgroups: getgroups2,
+  getuid: getuid2,
+  setegid: setegid2,
+  seteuid: seteuid2,
+  setgid: setgid2,
+  setgroups: setgroups2,
+  setuid: setuid2,
+  permission: permission2,
+  mainModule: mainModule2,
+  _events: _events2,
+  _eventsCount: _eventsCount2,
+  _exiting: _exiting2,
+  _maxListeners: _maxListeners2,
+  _debugEnd: _debugEnd2,
+  _debugProcess: _debugProcess2,
+  _fatalException: _fatalException2,
+  _getActiveHandles: _getActiveHandles2,
+  _getActiveRequests: _getActiveRequests2,
+  _kill: _kill2,
+  _preload_modules: _preload_modules2,
+  _rawDebug: _rawDebug2,
+  _startProfilerIdleNotifier: _startProfilerIdleNotifier2,
+  _stopProfilerIdleNotifier: _stopProfilerIdleNotifier2,
+  _tickCallback: _tickCallback2,
+  _disconnect: _disconnect2,
+  _handleQueue: _handleQueue2,
+  _pendingMessage: _pendingMessage2,
+  _channel: _channel2,
+  _send: _send2,
+  _linkedBinding: _linkedBinding2
+};
+var process_default2 = _process2;
+globalThis.process = process_default2;
 var SITE = "https://hongguoduanju.com";
 var UA = "Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 var CATEGORIES = ["real-drama", "comic-drama", "ai-drama"];
@@ -942,6 +1779,7 @@ function fail(message, code, status = 502) {
   return err;
 }
 __name(fail, "fail");
+__name2(fail, "fail");
 function publicHttpsUrl(url, maxLen = 4096) {
   if (typeof url !== "string" || url.length > maxLen) return "";
   try {
@@ -952,6 +1790,7 @@ function publicHttpsUrl(url, maxLen = 4096) {
   }
 }
 __name(publicHttpsUrl, "publicHttpsUrl");
+__name2(publicHttpsUrl, "publicHttpsUrl");
 function mediaAllowed(url) {
   if (!publicHttpsUrl(url)) return false;
   try {
@@ -962,10 +1801,12 @@ function mediaAllowed(url) {
   }
 }
 __name(mediaAllowed, "mediaAllowed");
+__name2(mediaAllowed, "mediaAllowed");
 function imageAllowed(url) {
   return mediaAllowed(url);
 }
 __name(imageAllowed, "imageAllowed");
+__name2(imageAllowed, "imageAllowed");
 function shareAllowed(url) {
   if (!publicHttpsUrl(url)) return false;
   try {
@@ -976,6 +1817,7 @@ function shareAllowed(url) {
   }
 }
 __name(shareAllowed, "shareAllowed");
+__name2(shareAllowed, "shareAllowed");
 function parseCatalog(html, { category, page: page3, genre }) {
   const items = [];
   const genreMatch = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
@@ -998,6 +1840,7 @@ function parseCatalog(html, { category, page: page3, genre }) {
   return { items, genres: [], total: 0, page: page3, totalPages: 1 };
 }
 __name(parseCatalog, "parseCatalog");
+__name2(parseCatalog, "parseCatalog");
 function parseRanking(html, { category, page: page3 }) {
   const items = [];
   const listMatch = html.match(/class="poster-grid"[\s\S]*?<\/div>\s*<\/div>/);
@@ -1012,6 +1855,7 @@ function parseRanking(html, { category, page: page3 }) {
   return { items, total: items.length, page: page3, totalPages: 1 };
 }
 __name(parseRanking, "parseRanking");
+__name2(parseRanking, "parseRanking");
 function parseSearchPayload(payload, { page: page3, requireExplicitEmpty }) {
   const items = [];
   if (payload?.data?.list) {
@@ -1029,6 +1873,7 @@ function parseSearchPayload(payload, { page: page3, requireExplicitEmpty }) {
   return { items, cursor: payload.data?.cursor || "", hasMore: !!payload.data?.has_more, total: payload.data?.total || 0, page: page3 };
 }
 __name(parseSearchPayload, "parseSearchPayload");
+__name2(parseSearchPayload, "parseSearchPayload");
 function parseSearchHtml(html, { keyword, page: page3 }) {
   const items = [];
   const listMatch = html.match(/class="poster-grid"[\s\S]*?<\/div>\s*<\/div>/);
@@ -1042,6 +1887,7 @@ function parseSearchHtml(html, { keyword, page: page3 }) {
   return { items, cursor: "", hasMore: items.length > 0, total: items.length, page: page3 };
 }
 __name(parseSearchHtml, "parseSearchHtml");
+__name2(parseSearchHtml, "parseSearchHtml");
 function parseDetail(html, seriesId) {
   const episodes = [];
   const epMatch = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
@@ -1083,16 +1929,19 @@ function parseDetail(html, seriesId) {
   };
 }
 __name(parseDetail, "parseDetail");
+__name2(parseDetail, "parseDetail");
 function parsePlayback(html, seriesId, vid) {
   const urlMatch = html.match(/<video[^>]+src="([^"]+)"/) || html.match(/src:\s*["']([^"']+)["']/);
   const url = urlMatch ? urlMatch[1] : "";
   return { seriesId, vid, url, guestPlayback: !url, quality: "1080p", codec: "h264", width: 1920, height: 1080, expectedDurationSeconds: 0, urlExpiresAt: Date.now() + 36e5 };
 }
 __name(parsePlayback, "parsePlayback");
+__name2(parsePlayback, "parsePlayback");
 function parseGuest(payload, seriesId, vid, fallback) {
   return { ...fallback, url: payload.url || fallback.url, guestPlayback: true };
 }
 __name(parseGuest, "parseGuest");
+__name2(parseGuest, "parseGuest");
 function seriesIdFromInput(input) {
   const value = String(input || "").trim();
   if (ID.test(value)) return value;
@@ -1107,8 +1956,7 @@ function seriesIdFromInput(input) {
   return "";
 }
 __name(seriesIdFromInput, "seriesIdFromInput");
-
-// lib/account.mjs
+__name2(seriesIdFromInput, "seriesIdFromInput");
 function getAccessPassword(options) {
   if (typeof options?.accessPassword === "string") return options.accessPassword;
   if (options?.env?.ACCESS_PASSWORD) return options.env.ACCESS_PASSWORD;
@@ -1116,11 +1964,13 @@ function getAccessPassword(options) {
   return "";
 }
 __name(getAccessPassword, "getAccessPassword");
+__name2(getAccessPassword, "getAccessPassword");
 var ACCESS_PASSWORD = getAccessPassword({});
 function accessPassword(options) {
   return getAccessPassword(options);
 }
 __name(accessPassword, "accessPassword");
+__name2(accessPassword, "accessPassword");
 function sameOrigin(request) {
   const origin = request.headers.get("origin");
   if (!origin) return false;
@@ -1132,12 +1982,14 @@ function sameOrigin(request) {
   }
 }
 __name(sameOrigin, "sameOrigin");
+__name2(sameOrigin, "sameOrigin");
 async function contentAccount(request, options) {
   const password = accessPassword(options);
   if (!password) throw new Error("\u8BBF\u95EE\u5BC6\u7801\u672A\u914D\u7F6E");
   return { user: { id: "web-user", password }, background: options.waitUntil };
 }
 __name(contentAccount, "contentAccount");
+__name2(contentAccount, "contentAccount");
 async function handleAccountApi(request, options) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, "");
@@ -1164,8 +2016,7 @@ async function handleAccountApi(request, options) {
   return new Response(JSON.stringify({ error: "\u63A5\u53E3\u4E0D\u5B58\u5728" }), { status: 404, headers: { "Content-Type": "application/json" } });
 }
 __name(handleAccountApi, "handleAccountApi");
-
-// lib/playback-config.mjs
+__name2(handleAccountApi, "handleAccountApi");
 var DEFAULT_POLICY = {
   cenc: false,
   hls: true,
@@ -1198,8 +2049,7 @@ async function playbackConfig(fetcher, options = {}) {
   return configCache;
 }
 __name(playbackConfig, "playbackConfig");
-
-// lib/app-playback.mjs
+__name2(playbackConfig, "playbackConfig");
 var APP_FALLBACK_UA = "com.hongguo.android/1.0";
 var APP_MEDIA_UA = "ExoPlayerDemo/1.0 (Linux; Android 10)";
 var identityCache = /* @__PURE__ */ new Map();
@@ -1224,6 +2074,7 @@ async function getAppIdentity(fetcher, userId, signal, background) {
   return { userId, token: "anonymous", generation: 1 };
 }
 __name(getAppIdentity, "getAppIdentity");
+__name2(getAppIdentity, "getAppIdentity");
 async function appDetail(fetcher, identity, seriesId, policy, signal) {
   const response = await fetcher(`${globalThis.SITE || "https://hongguoduanju.com"}/api/app/detail`, {
     method: "POST",
@@ -1239,6 +2090,7 @@ async function appDetail(fetcher, identity, seriesId, policy, signal) {
   return response.json();
 }
 __name(appDetail, "appDetail");
+__name2(appDetail, "appDetail");
 async function appPlayback(fetcher, userId, vid, policy, signal, background) {
   const identity = await getAppIdentity(fetcher, userId, signal, background);
   const response = await fetcher(`${globalThis.SITE || "https://hongguoduanju.com"}/api/app/playback`, {
@@ -1256,21 +2108,23 @@ async function appPlayback(fetcher, userId, vid, policy, signal, background) {
   return { ...data, identityGeneration: identity.generation };
 }
 __name(appPlayback, "appPlayback");
+__name2(appPlayback, "appPlayback");
 function clearPlaybackRotation(userId) {
   identityCache.delete(userId);
 }
 __name(clearPlaybackRotation, "clearPlaybackRotation");
-
-// lib/app-search.mjs
+__name2(clearPlaybackRotation, "clearPlaybackRotation");
 function searchCursor(token, keyword, page3) {
   return `${token}:${keyword}:${page3}`;
 }
 __name(searchCursor, "searchCursor");
+__name2(searchCursor, "searchCursor");
 function packSearchCursor(cursor, keyword, page3, identity, generation, password, userId) {
   if (!cursor) return { cursor: "", identity, generation };
   return { cursor: `${cursor}:${identity.userId}:${generation}`, identity, generation };
 }
 __name(packSearchCursor, "packSearchCursor");
+__name2(packSearchCursor, "packSearchCursor");
 async function unpackSearchCursor(packed, keyword, page3, password, userId) {
   if (!packed) return null;
   try {
@@ -1286,6 +2140,7 @@ async function unpackSearchCursor(packed, keyword, page3, password, userId) {
   }
 }
 __name(unpackSearchCursor, "unpackSearchCursor");
+__name2(unpackSearchCursor, "unpackSearchCursor");
 async function appSearch(fetcher, identity, keyword, page3, cursor, signal) {
   const response = await fetcher(`${globalThis.SITE || "https://hongguoduanju.com"}/api/app/search`, {
     method: "POST",
@@ -1301,60 +2156,63 @@ async function appSearch(fetcher, identity, keyword, page3, cursor, signal) {
   return response.json();
 }
 __name(appSearch, "appSearch");
-
-// lib/playback-store.mjs
+__name2(appSearch, "appSearch");
 var memoryStore = /* @__PURE__ */ new Map();
-async function getMedia(env2, userId, seriesId, vid) {
+async function getMedia(env22, userId, seriesId, vid) {
   const key = `media:${userId}:${seriesId}:${vid}`;
-  if (env2?.PLAYBACK_STORE) {
-    const val = await env2.PLAYBACK_STORE.get(key, "json");
+  if (env22?.PLAYBACK_STORE) {
+    const val = await env22.PLAYBACK_STORE.get(key, "json");
     if (val) return val;
   }
   return memoryStore.get(key) || null;
 }
 __name(getMedia, "getMedia");
-async function saveMedia(env2, userId, seriesId, vid, data) {
+__name2(getMedia, "getMedia");
+async function saveMedia(env22, userId, seriesId, vid, data) {
   const key = `media:${userId}:${seriesId}:${vid}`;
   const value = { ...data, seriesId, vid, savedAt: Date.now() };
-  if (env2?.PLAYBACK_STORE) {
-    await env2.PLAYBACK_STORE.put(key, JSON.stringify(value), { expirationTtl: 86400 });
+  if (env22?.PLAYBACK_STORE) {
+    await env22.PLAYBACK_STORE.put(key, JSON.stringify(value), { expirationTtl: 86400 });
   } else {
     memoryStore.set(key, value);
   }
   return value;
 }
 __name(saveMedia, "saveMedia");
-async function identityRow(env2, userId) {
+__name2(saveMedia, "saveMedia");
+async function identityRow(env22, userId) {
   const key = `identity:${userId}`;
-  if (env2?.PLAYBACK_STORE) {
-    const val = await env2.PLAYBACK_STORE.get(key, "json");
+  if (env22?.PLAYBACK_STORE) {
+    const val = await env22.PLAYBACK_STORE.get(key, "json");
     if (val) return val;
   }
   return memoryStore.get(key) || null;
 }
 __name(identityRow, "identityRow");
-async function identityStatus(env2, userId) {
-  const row = await identityRow(env2, userId);
+__name2(identityRow, "identityRow");
+async function identityStatus(env22, userId) {
+  const row = await identityRow(env22, userId);
   return row ? { generation: row.generation || 1, updatedAt: row.updatedAt || Date.now() } : { generation: 1 };
 }
 __name(identityStatus, "identityStatus");
-async function resetIdentity(env2, userId) {
+__name2(identityStatus, "identityStatus");
+async function resetIdentity(env22, userId) {
   const key = `identity:${userId}`;
-  if (env2?.PLAYBACK_STORE) {
-    await env2.PLAYBACK_STORE.delete(key);
+  if (env22?.PLAYBACK_STORE) {
+    await env22.PLAYBACK_STORE.delete(key);
   }
   memoryStore.delete(key);
   return { ok: true };
 }
 __name(resetIdentity, "resetIdentity");
-
-// lib/playback-token.mjs
+__name2(resetIdentity, "resetIdentity");
 var encoder = new TextEncoder();
 async function getKey(password, salt) {
   const keyMaterial = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 1e5, hash: "SHA-256" }, keyMaterial, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 __name(getKey, "getKey");
+__name2(getKey, "getKey");
 async function packMediaToken(data, password, userId, seriesId, vid) {
   if (!password) return "";
   const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -1369,6 +2227,7 @@ async function packMediaToken(data, password, userId, seriesId, vid) {
   return btoa(String.fromCharCode(...combined));
 }
 __name(packMediaToken, "packMediaToken");
+__name2(packMediaToken, "packMediaToken");
 async function unpackMediaToken(token, password, userId, seriesId, vid) {
   if (!token || !password) return null;
   try {
@@ -1387,8 +2246,7 @@ async function unpackMediaToken(token, password, userId, seriesId, vid) {
   }
 }
 __name(unpackMediaToken, "unpackMediaToken");
-
-// lib/cenc.mjs
+__name2(unpackMediaToken, "unpackMediaToken");
 var MAX_CENC_FILE = 48 * 1024 * 1024;
 async function decryptCenc(data, contentKey) {
   if (!contentKey || data.byteLength < 32) return data;
@@ -1405,8 +2263,7 @@ async function decryptCenc(data, contentKey) {
   }
 }
 __name(decryptCenc, "decryptCenc");
-
-// lib/handler.mjs
+__name2(decryptCenc, "decryptCenc");
 var cache = /* @__PURE__ */ new Map();
 var pending = /* @__PURE__ */ new Map();
 var CACHE_TTL = 6e4;
@@ -1417,12 +2274,13 @@ var MAX_IMAGE = 8 * 1024 * 1024;
 var headers = { "User-Agent": UA, "Accept-Language": "zh-CN,zh;q=0.9", Referer: `${SITE}/` };
 var decrypted = /* @__PURE__ */ new Map();
 var decryptPending = /* @__PURE__ */ new Map();
-var decryptCacheKey = /* @__PURE__ */ __name((userId, seriesId, vid, url, contentKey) => `${userId}:${seriesId}:${vid}:${url}:${contentKey || ""}`, "decryptCacheKey");
+var decryptCacheKey = /* @__PURE__ */ __name2((userId, seriesId, vid, url, contentKey) => `${userId}:${seriesId}:${vid}:${url}:${contentKey || ""}`, "decryptCacheKey");
 function clearDecrypted(userId) {
   for (const key of decrypted.keys()) if (key.startsWith(`${userId}:`)) decrypted.delete(key);
   for (const key of decryptPending.keys()) if (key.startsWith(`${userId}:`)) decryptPending.delete(key);
 }
 __name(clearDecrypted, "clearDecrypted");
+__name2(clearDecrypted, "clearDecrypted");
 function json(value, status = 200, cacheControl = "no-store") {
   return new Response(JSON.stringify(value), {
     status,
@@ -1430,12 +2288,14 @@ function json(value, status = 200, cacheControl = "no-store") {
   });
 }
 __name(json, "json");
+__name2(json, "json");
 function errorReply(error3) {
   const timeout = error3?.name === "AbortError" || /timeout|aborted/i.test(error3?.message || "");
   const transport = error3 instanceof TypeError || ["ECONNRESET", "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "ETIMEDOUT", "ERR_NETWORK"].includes(error3?.code || error3?.cause?.code) || /fetch failed|network error|socket hang up/i.test(error3?.message || "");
   return json({ error: timeout ? "\u7EA2\u679C\u5B98\u7F51\u8FDE\u63A5\u8D85\u65F6\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002" : transport ? "\u7EA2\u679C\u4E0A\u6E38\u8FDE\u63A5\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002" : error3?.message || "\u7EA2\u679C\u5B98\u7F51\u6682\u65F6\u65E0\u6CD5\u8BBF\u95EE\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002", code: timeout ? "UPSTREAM_TIMEOUT" : transport ? "UPSTREAM_NETWORK" : error3?.code || "UPSTREAM_ERROR", ...error3?.reason ? { reason: error3.reason } : {} }, timeout ? 504 : error3?.status || 502);
 }
 __name(errorReply, "errorReply");
+__name2(errorReply, "errorReply");
 async function bounded(response, max, label, code = "SOURCE_INVALID") {
   const advertised = Number(response.headers.get("content-length"));
   if (Number.isFinite(advertised) && advertised > max) {
@@ -1471,7 +2331,8 @@ async function bounded(response, max, label, code = "SOURCE_INVALID") {
   return result;
 }
 __name(bounded, "bounded");
-var officialPage = /* @__PURE__ */ __name((value) => {
+__name2(bounded, "bounded");
+var officialPage = /* @__PURE__ */ __name2((value) => {
   try {
     const url = new URL(value);
     return publicHttpsUrl(value) && ["hongguoduanju.com", "www.hongguoduanju.com"].includes(url.hostname);
@@ -1506,6 +2367,7 @@ async function requestUpstream(fetcher, input, options = {}, validator = officia
   throw fail("\u4E0A\u6E38\u8DF3\u8F6C\u6B21\u6570\u8FC7\u591A", "UPSTREAM_REDIRECT");
 }
 __name(requestUpstream, "requestUpstream");
+__name2(requestUpstream, "requestUpstream");
 async function page(fetcher, url, signal, accept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8") {
   const response = await requestUpstream(fetcher, url, { method: "GET", headers: { ...headers, Accept: accept }, signal });
   if (!response.ok) {
@@ -1516,6 +2378,7 @@ async function page(fetcher, url, signal, accept = "text/html,application/xhtml+
   return new TextDecoder().decode(await bounded(response, MAX_PAGE, "\u5B98\u7F51\u9875\u9762"));
 }
 __name(page, "page");
+__name2(page, "page");
 async function cached(key, action) {
   const entry = cache.get(key);
   if (entry && entry.expires > Date.now()) return entry.value;
@@ -1531,23 +2394,25 @@ async function cached(key, action) {
   return task;
 }
 __name(cached, "cached");
+__name2(cached, "cached");
 function abortOptions(request, ms = PAGE_TIMEOUT) {
   const controller = new AbortController();
-  const abort2 = /* @__PURE__ */ __name(() => controller.abort(), "abort");
-  request.signal.addEventListener("abort", abort2, { once: true });
-  if (request.signal.aborted) abort2();
-  const timer = setTimeout(abort2, ms);
-  return { signal: controller.signal, cancel: abort2, done: /* @__PURE__ */ __name(() => {
+  const abort22 = /* @__PURE__ */ __name2(() => controller.abort(), "abort");
+  request.signal.addEventListener("abort", abort22, { once: true });
+  if (request.signal.aborted) abort22();
+  const timer = setTimeout(abort22, ms);
+  return { signal: controller.signal, cancel: abort22, done: /* @__PURE__ */ __name2(() => {
     clearTimeout(timer);
-    request.signal.removeEventListener("abort", abort2);
+    request.signal.removeEventListener("abort", abort22);
   }, "done") };
 }
 __name(abortOptions, "abortOptions");
+__name2(abortOptions, "abortOptions");
 async function racePages(fetcher, urls, parse2, signal) {
   const controllers = urls.map(() => new AbortController());
-  const abort2 = /* @__PURE__ */ __name(() => controllers.forEach((controller) => controller.abort()), "abort");
-  signal?.addEventListener("abort", abort2, { once: true });
-  if (signal?.aborted) abort2();
+  const abort22 = /* @__PURE__ */ __name2(() => controllers.forEach((controller) => controller.abort()), "abort");
+  signal?.addEventListener("abort", abort22, { once: true });
+  if (signal?.aborted) abort22();
   const tasks = urls.map((url, index) => page(fetcher, url, controllers[index].signal).then(parse2));
   tasks.forEach((task) => task.catch(() => {
   }));
@@ -1557,16 +2422,18 @@ async function racePages(fetcher, urls, parse2, signal) {
     const errors = error3.errors || [];
     throw errors.find((item) => item?.status === 403) || errors.find((item) => item?.status === 400) || errors.find((item) => item?.status !== 404) || errors[0] || fail("\u5B98\u7F51\u6682\u672A\u8FD4\u56DE\u6709\u6548\u6570\u636E");
   } finally {
-    signal?.removeEventListener("abort", abort2);
+    signal?.removeEventListener("abort", abort22);
     controllers.forEach((controller) => controller.abort());
   }
 }
 __name(racePages, "racePages");
+__name2(racePages, "racePages");
 function parameter(url, key, max = 100) {
   const value = url.searchParams.get(key) || "";
   return value.length <= max ? value : "";
 }
 __name(parameter, "parameter");
+__name2(parameter, "parameter");
 function getPage(url) {
   const raw = url.searchParams.get("page");
   if (raw === null) return 1;
@@ -1574,11 +2441,13 @@ function getPage(url) {
   return Number(raw);
 }
 __name(getPage, "getPage");
+__name2(getPage, "getPage");
 function categoryUrl(category, page3, genre) {
   if (BOARDS.includes(category)) return `${SITE}/rank/${category}${page3 > 1 ? `?page=${page3}` : ""}`;
   return `${SITE}/category/${category}${genre ? `/${genre}` : ""}${page3 > 1 ? `?page=${page3}` : ""}`;
 }
 __name(categoryUrl, "categoryUrl");
+__name2(categoryUrl, "categoryUrl");
 async function catalog(fetcher, request, url) {
   const category = parameter(url, "category", 40) || "real-drama";
   const genre = parameter(url, "genre", 60);
@@ -1597,13 +2466,14 @@ async function catalog(fetcher, request, url) {
   }
 }
 __name(catalog, "catalog");
+__name2(catalog, "catalog");
 async function officialSearch(fetcher, keyword, pageNumber, signal) {
   const endpoint = new URL("/api/search/result", SITE);
   endpoint.search = new URLSearchParams({ aid: "8662", query: keyword, page: String(pageNumber) }).toString();
   const apiScope = abortOptions({ signal });
   const htmlScope = abortOptions({ signal });
   let htmlTask, timer;
-  const html = /* @__PURE__ */ __name(() => {
+  const html = /* @__PURE__ */ __name2(() => {
     if (!htmlTask) {
       htmlTask = page(fetcher, `${SITE}/search/${encodeURIComponent(keyword)}`, htmlScope.signal).then((value) => parseSearchHtml(value, { keyword, page: pageNumber }));
       htmlTask.catch(() => {
@@ -1656,6 +2526,7 @@ async function officialSearch(fetcher, keyword, pageNumber, signal) {
   }
 }
 __name(officialSearch, "officialSearch");
+__name2(officialSearch, "officialSearch");
 async function search(fetcher, request, url, account, password) {
   const keyword = (url.searchParams.get("q") || "").normalize("NFKC").trim();
   if (!keyword || keyword.length > 100) throw fail("\u8BF7\u8F93\u5165 1 \u81F3 100 \u5B57\u7684\u641C\u7D22\u8BCD", "INVALID_INPUT", 400);
@@ -1666,7 +2537,7 @@ async function search(fetcher, request, url, account, password) {
     const result = await cached(key, async () => {
       const websiteScope = abortOptions({ signal: scope.signal });
       let website, timer;
-      const official = /* @__PURE__ */ __name(() => {
+      const official = /* @__PURE__ */ __name2(() => {
         if (!website) {
           website = officialSearch(fetcher, keyword, pageNumber, websiteScope.signal);
           website.catch(() => {
@@ -1716,10 +2587,12 @@ async function search(fetcher, request, url, account, password) {
   }
 }
 __name(search, "search");
+__name2(search, "search");
 function websiteDetail(fetcher, seriesId, signal) {
   return cached(`detail:${seriesId}`, () => racePages(fetcher, [`${SITE}/player/${seriesId}`, `${SITE}/detail?series_id=${seriesId}`], (html) => parseDetail(html, seriesId), signal));
 }
 __name(websiteDetail, "websiteDetail");
+__name2(websiteDetail, "websiteDetail");
 function signedDetail(fetcher, seriesId, account, signal) {
   return cached(`appdetail:${account.user.id}:${seriesId}`, async () => {
     const policy = (await playbackConfig(fetcher, { signal })).policy;
@@ -1735,6 +2608,7 @@ function signedDetail(fetcher, seriesId, account, signal) {
   });
 }
 __name(signedDetail, "signedDetail");
+__name2(signedDetail, "signedDetail");
 async function detail(fetcher, request, seriesId, account) {
   if (!ID.test(seriesId)) throw fail("\u5267\u96C6\u7F16\u53F7\u65E0\u6548", "INVALID_INPUT", 400);
   const scope = abortOptions(request, 22e3);
@@ -1751,6 +2625,7 @@ async function detail(fetcher, request, seriesId, account) {
   }
 }
 __name(detail, "detail");
+__name2(detail, "detail");
 async function webPlayback(fetcher, seriesId, vid, scope) {
   if (!ID.test(seriesId) || !EPISODE.test(vid)) throw fail("\u5267\u96C6\u6216\u5206\u96C6\u7F16\u53F7\u65E0\u6548", "INVALID_INPUT", 400);
   const urls = [`${SITE}/player/${seriesId}/${vid}`];
@@ -1776,6 +2651,7 @@ async function webPlayback(fetcher, seriesId, vid, scope) {
   return parseGuest(payload, seriesId, vid, value);
 }
 __name(webPlayback, "webPlayback");
+__name2(webPlayback, "webPlayback");
 async function websiteEpisode(fetcher, seriesId, vid, scope, account) {
   try {
     return await webPlayback(fetcher, seriesId, vid, scope);
@@ -1793,12 +2669,14 @@ async function websiteEpisode(fetcher, seriesId, vid, scope, account) {
   }
 }
 __name(websiteEpisode, "websiteEpisode");
+__name2(websiteEpisode, "websiteEpisode");
 function publicPlayback(plan, seriesId, vid) {
   const fields = ["seriesId", "vid", "source", "quality", "codec", "width", "height", "guestPlayback", "expectedDurationSeconds", "urlExpiresAt"];
   const result = Object.fromEntries(fields.filter((key) => key in plan).map((key) => [key, plan[key]]));
   return { ...result, seriesId, vid, proxyUrl: `/api/media/${seriesId}/${vid}` };
 }
 __name(publicPlayback, "publicPlayback");
+__name2(publicPlayback, "publicPlayback");
 async function getPlayback(fetcher, request, seriesId, vid, account, token = "", password = "") {
   if (!ID.test(seriesId) || !EPISODE.test(vid)) throw fail("\u5267\u96C6\u6216\u5206\u96C6\u7F16\u53F7\u65E0\u6548", "INVALID_INPUT", 400);
   const scope = abortOptions(request, 25e3);
@@ -1823,7 +2701,7 @@ async function getPlayback(fetcher, request, seriesId, vid, account, token = "",
     }
     const websiteScope = abortOptions({ signal: scope.signal }, 18e3);
     let website, timer;
-    const official = /* @__PURE__ */ __name(() => {
+    const official = /* @__PURE__ */ __name2(() => {
       if (!website) {
         website = websiteEpisode(fetcher, seriesId, vid, websiteScope, account);
         website.catch(() => {
@@ -1870,6 +2748,7 @@ async function getPlayback(fetcher, request, seriesId, vid, account, token = "",
   }
 }
 __name(getPlayback, "getPlayback");
+__name2(getPlayback, "getPlayback");
 async function playback(fetcher, request, seriesId, vid, account, password) {
   const value = await getPlayback(fetcher, request, seriesId, vid, account, "", password);
   const generation = Math.max(Number((await identityRow(account.user.id))?.generation || 0), Number(value.identityGeneration || 0));
@@ -1877,6 +2756,7 @@ async function playback(fetcher, request, seriesId, vid, account, password) {
   return json({ ...publicPlayback(value, seriesId, vid), ...mediaToken ? { mediaToken } : {} });
 }
 __name(playback, "playback");
+__name2(playback, "playback");
 async function resolve(fetcher, request, url) {
   const raw = (url.searchParams.get("url") || "").trim();
   const direct = seriesIdFromInput(raw);
@@ -1919,6 +2799,7 @@ async function resolve(fetcher, request, url) {
   }
 }
 __name(resolve, "resolve");
+__name2(resolve, "resolve");
 async function cover(fetcher, request, url) {
   const value = publicHttpsUrl(url.searchParams.get("url"), 4096);
   if (!value || !imageAllowed(value)) throw fail("\u4E0D\u652F\u6301\u8BE5\u5C01\u9762\u5730\u5740", "INVALID_INPUT", 400);
@@ -1943,6 +2824,7 @@ async function cover(fetcher, request, url) {
   }
 }
 __name(cover, "cover");
+__name2(cover, "cover");
 function mediaType(response) {
   const type = response.headers.get("content-type") || "";
   if (type && !/^(?:video\/|application\/(?:octet-stream|mp4|vnd\.apple\.mpegurl)|binary\/octet-stream)/i.test(type) && response.status !== 304) {
@@ -1953,6 +2835,7 @@ function mediaType(response) {
   return type || "video/mp4";
 }
 __name(mediaType, "mediaType");
+__name2(mediaType, "mediaType");
 function rangeReply(request, data, type, seriesId, vid) {
   const headers3 = { "Content-Type": type, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Accept-Ranges": "bytes", "Content-Length": String(data.length) };
   if (new URL(request.url).searchParams.get("download") === "1") headers3["Content-Disposition"] = `attachment; filename="hongguo-${seriesId}-${vid}.mp4"`;
@@ -1981,6 +2864,7 @@ function rangeReply(request, data, type, seriesId, vid) {
   return new Response(request.method === "HEAD" ? null : data.subarray(start, end + 1), { status, headers: headers3 });
 }
 __name(rangeReply, "rangeReply");
+__name2(rangeReply, "rangeReply");
 async function mediaPlan(fetcher, request, seriesId, vid, account, play, scope) {
   if (!mediaAllowed(play.url)) throw fail("\u8BE5\u7247\u6E90\u6682\u4E0D\u652F\u6301\u540C\u6E90\u64AD\u653E", "INVALID_MEDIA_URL", 400);
   const upstreamHeaders = play.source === "app" ? { "User-Agent": [APP_MEDIA_UA, APP_FALLBACK_UA].includes(play.userAgent) ? play.userAgent : APP_MEDIA_UA } : { "User-Agent": UA, Referer: `${SITE}/` };
@@ -2056,6 +2940,7 @@ async function mediaPlan(fetcher, request, seriesId, vid, account, play, scope) 
   }
 }
 __name(mediaPlan, "mediaPlan");
+__name2(mediaPlan, "mediaPlan");
 async function media(fetcher, request, seriesId, vid, account, password) {
   const token = new URL(request.url).searchParams.get("token") || "";
   const plan = await getPlayback(fetcher, request, seriesId, vid, account, token, password);
@@ -2084,6 +2969,7 @@ async function media(fetcher, request, seriesId, vid, account, password) {
   }
 }
 __name(media, "media");
+__name2(media, "media");
 async function handleApi(request, options = {}) {
   const fetcher = options.fetch || globalThis.fetch;
   try {
@@ -2123,42 +3009,37 @@ async function handleApi(request, options = {}) {
   }
 }
 __name(handleApi, "handleApi");
-
-// api/playback/[seriesId]/[vid].mjs
+__name2(handleApi, "handleApi");
 async function onRequestGet(context2) {
   return handleApi(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
 __name(onRequestGet, "onRequestGet");
-
-// api/auth/login.mjs
+__name2(onRequestGet, "onRequestGet");
 async function onRequestPost(context2) {
   return handleAccountApi(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
 __name(onRequestPost, "onRequestPost");
+__name2(onRequestPost, "onRequestPost");
 async function onRequestOptions(context2) {
   return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" } });
 }
 __name(onRequestOptions, "onRequestOptions");
-
-// api/auth/logout.mjs
+__name2(onRequestOptions, "onRequestOptions");
 async function onRequestPost2(context2) {
   return handleAccountApi(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
-__name(onRequestPost2, "onRequestPost");
-
-// api/auth/session.mjs
+__name(onRequestPost2, "onRequestPost2");
+__name2(onRequestPost2, "onRequestPost");
 async function onRequestGet2(context2) {
   return handleAccountApi(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
-__name(onRequestGet2, "onRequestGet");
-
-// api/auth/status.mjs
+__name(onRequestGet2, "onRequestGet2");
+__name2(onRequestGet2, "onRequestGet");
 async function onRequestGet3(context2) {
   return handleAccountApi(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
-__name(onRequestGet3, "onRequestGet");
-
-// ../lib/official.mjs
+__name(onRequestGet3, "onRequestGet3");
+__name2(onRequestGet3, "onRequestGet");
 var SITE2 = "https://hongguoduanju.com";
 var UA2 = "Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 var CATEGORIES2 = ["real-drama", "comic-drama", "ai-drama"];
@@ -2171,7 +3052,8 @@ function fail2(message, code, status = 502) {
   err.status = status;
   return err;
 }
-__name(fail2, "fail");
+__name(fail2, "fail2");
+__name2(fail2, "fail");
 function publicHttpsUrl2(url, maxLen = 4096) {
   if (typeof url !== "string" || url.length > maxLen) return "";
   try {
@@ -2181,7 +3063,8 @@ function publicHttpsUrl2(url, maxLen = 4096) {
     return "";
   }
 }
-__name(publicHttpsUrl2, "publicHttpsUrl");
+__name(publicHttpsUrl2, "publicHttpsUrl2");
+__name2(publicHttpsUrl2, "publicHttpsUrl");
 function mediaAllowed2(url) {
   if (!publicHttpsUrl2(url)) return false;
   try {
@@ -2191,11 +3074,13 @@ function mediaAllowed2(url) {
     return false;
   }
 }
-__name(mediaAllowed2, "mediaAllowed");
+__name(mediaAllowed2, "mediaAllowed2");
+__name2(mediaAllowed2, "mediaAllowed");
 function imageAllowed2(url) {
   return mediaAllowed2(url);
 }
-__name(imageAllowed2, "imageAllowed");
+__name(imageAllowed2, "imageAllowed2");
+__name2(imageAllowed2, "imageAllowed");
 function shareAllowed2(url) {
   if (!publicHttpsUrl2(url)) return false;
   try {
@@ -2205,7 +3090,8 @@ function shareAllowed2(url) {
     return false;
   }
 }
-__name(shareAllowed2, "shareAllowed");
+__name(shareAllowed2, "shareAllowed2");
+__name2(shareAllowed2, "shareAllowed");
 function parseCatalog2(html, { category, page: page3, genre }) {
   const items = [];
   const genreMatch = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
@@ -2227,7 +3113,8 @@ function parseCatalog2(html, { category, page: page3, genre }) {
   }
   return { items, genres: [], total: 0, page: page3, totalPages: 1 };
 }
-__name(parseCatalog2, "parseCatalog");
+__name(parseCatalog2, "parseCatalog2");
+__name2(parseCatalog2, "parseCatalog");
 function parseRanking2(html, { category, page: page3 }) {
   const items = [];
   const listMatch = html.match(/class="poster-grid"[\s\S]*?<\/div>\s*<\/div>/);
@@ -2241,7 +3128,8 @@ function parseRanking2(html, { category, page: page3 }) {
   }
   return { items, total: items.length, page: page3, totalPages: 1 };
 }
-__name(parseRanking2, "parseRanking");
+__name(parseRanking2, "parseRanking2");
+__name2(parseRanking2, "parseRanking");
 function parseSearchPayload2(payload, { page: page3, requireExplicitEmpty }) {
   const items = [];
   if (payload?.data?.list) {
@@ -2258,7 +3146,8 @@ function parseSearchPayload2(payload, { page: page3, requireExplicitEmpty }) {
   }
   return { items, cursor: payload.data?.cursor || "", hasMore: !!payload.data?.has_more, total: payload.data?.total || 0, page: page3 };
 }
-__name(parseSearchPayload2, "parseSearchPayload");
+__name(parseSearchPayload2, "parseSearchPayload2");
+__name2(parseSearchPayload2, "parseSearchPayload");
 function parseSearchHtml2(html, { keyword, page: page3 }) {
   const items = [];
   const listMatch = html.match(/class="poster-grid"[\s\S]*?<\/div>\s*<\/div>/);
@@ -2271,7 +3160,8 @@ function parseSearchHtml2(html, { keyword, page: page3 }) {
   }
   return { items, cursor: "", hasMore: items.length > 0, total: items.length, page: page3 };
 }
-__name(parseSearchHtml2, "parseSearchHtml");
+__name(parseSearchHtml2, "parseSearchHtml2");
+__name2(parseSearchHtml2, "parseSearchHtml");
 function parseDetail2(html, seriesId) {
   const episodes = [];
   const epMatch = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
@@ -2312,17 +3202,20 @@ function parseDetail2(html, seriesId) {
     previewOnly: true
   };
 }
-__name(parseDetail2, "parseDetail");
+__name(parseDetail2, "parseDetail2");
+__name2(parseDetail2, "parseDetail");
 function parsePlayback2(html, seriesId, vid) {
   const urlMatch = html.match(/<video[^>]+src="([^"]+)"/) || html.match(/src:\s*["']([^"']+)["']/);
   const url = urlMatch ? urlMatch[1] : "";
   return { seriesId, vid, url, guestPlayback: !url, quality: "1080p", codec: "h264", width: 1920, height: 1080, expectedDurationSeconds: 0, urlExpiresAt: Date.now() + 36e5 };
 }
-__name(parsePlayback2, "parsePlayback");
+__name(parsePlayback2, "parsePlayback2");
+__name2(parsePlayback2, "parsePlayback");
 function parseGuest2(payload, seriesId, vid, fallback) {
   return { ...fallback, url: payload.url || fallback.url, guestPlayback: true };
 }
-__name(parseGuest2, "parseGuest");
+__name(parseGuest2, "parseGuest2");
+__name2(parseGuest2, "parseGuest");
 function seriesIdFromInput2(input) {
   const value = String(input || "").trim();
   if (ID2.test(value)) return value;
@@ -2336,21 +3229,22 @@ function seriesIdFromInput2(input) {
   }
   return "";
 }
-__name(seriesIdFromInput2, "seriesIdFromInput");
-
-// ../lib/account.mjs
+__name(seriesIdFromInput2, "seriesIdFromInput2");
+__name2(seriesIdFromInput2, "seriesIdFromInput");
 function getAccessPassword2(options) {
   if (typeof options?.accessPassword === "string") return options.accessPassword;
   if (options?.env?.ACCESS_PASSWORD) return options.env.ACCESS_PASSWORD;
   if (typeof globalThis.ACCESS_PASSWORD === "string") return globalThis.ACCESS_PASSWORD;
   return "";
 }
-__name(getAccessPassword2, "getAccessPassword");
+__name(getAccessPassword2, "getAccessPassword2");
+__name2(getAccessPassword2, "getAccessPassword");
 var ACCESS_PASSWORD2 = getAccessPassword2({});
 function accessPassword2(options) {
   return getAccessPassword2(options);
 }
-__name(accessPassword2, "accessPassword");
+__name(accessPassword2, "accessPassword2");
+__name2(accessPassword2, "accessPassword");
 function sameOrigin2(request) {
   const origin = request.headers.get("origin");
   if (!origin) return false;
@@ -2361,13 +3255,15 @@ function sameOrigin2(request) {
     return false;
   }
 }
-__name(sameOrigin2, "sameOrigin");
+__name(sameOrigin2, "sameOrigin2");
+__name2(sameOrigin2, "sameOrigin");
 async function contentAccount2(request, options) {
   const password = accessPassword2(options);
   if (!password) throw new Error("\u8BBF\u95EE\u5BC6\u7801\u672A\u914D\u7F6E");
   return { user: { id: "web-user", password }, background: options.waitUntil };
 }
-__name(contentAccount2, "contentAccount");
+__name(contentAccount2, "contentAccount2");
+__name2(contentAccount2, "contentAccount");
 async function handleAccountApi2(request, options) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, "");
@@ -2393,9 +3289,8 @@ async function handleAccountApi2(request, options) {
   }
   return new Response(JSON.stringify({ error: "\u63A5\u53E3\u4E0D\u5B58\u5728" }), { status: 404, headers: { "Content-Type": "application/json" } });
 }
-__name(handleAccountApi2, "handleAccountApi");
-
-// ../lib/playback-config.mjs
+__name(handleAccountApi2, "handleAccountApi2");
+__name2(handleAccountApi2, "handleAccountApi");
 var DEFAULT_POLICY2 = {
   cenc: false,
   hls: true,
@@ -2427,9 +3322,8 @@ async function playbackConfig2(fetcher, options = {}) {
   }
   return configCache2;
 }
-__name(playbackConfig2, "playbackConfig");
-
-// ../lib/app-playback.mjs
+__name(playbackConfig2, "playbackConfig2");
+__name2(playbackConfig2, "playbackConfig");
 var APP_FALLBACK_UA2 = "com.hongguo.android/1.0";
 var APP_MEDIA_UA2 = "ExoPlayerDemo/1.0 (Linux; Android 10)";
 var identityCache2 = /* @__PURE__ */ new Map();
@@ -2453,7 +3347,8 @@ async function getAppIdentity2(fetcher, userId, signal, background) {
   }
   return { userId, token: "anonymous", generation: 1 };
 }
-__name(getAppIdentity2, "getAppIdentity");
+__name(getAppIdentity2, "getAppIdentity2");
+__name2(getAppIdentity2, "getAppIdentity");
 async function appDetail2(fetcher, identity, seriesId, policy, signal) {
   const response = await fetcher(`${globalThis.SITE || "https://hongguoduanju.com"}/api/app/detail`, {
     method: "POST",
@@ -2468,7 +3363,8 @@ async function appDetail2(fetcher, identity, seriesId, policy, signal) {
   }
   return response.json();
 }
-__name(appDetail2, "appDetail");
+__name(appDetail2, "appDetail2");
+__name2(appDetail2, "appDetail");
 async function appPlayback2(fetcher, userId, vid, policy, signal, background) {
   const identity = await getAppIdentity2(fetcher, userId, signal, background);
   const response = await fetcher(`${globalThis.SITE || "https://hongguoduanju.com"}/api/app/playback`, {
@@ -2485,22 +3381,24 @@ async function appPlayback2(fetcher, userId, vid, policy, signal, background) {
   const data = await response.json();
   return { ...data, identityGeneration: identity.generation };
 }
-__name(appPlayback2, "appPlayback");
+__name(appPlayback2, "appPlayback2");
+__name2(appPlayback2, "appPlayback");
 function clearPlaybackRotation2(userId) {
   identityCache2.delete(userId);
 }
-__name(clearPlaybackRotation2, "clearPlaybackRotation");
-
-// ../lib/app-search.mjs
+__name(clearPlaybackRotation2, "clearPlaybackRotation2");
+__name2(clearPlaybackRotation2, "clearPlaybackRotation");
 function searchCursor2(token, keyword, page3) {
   return `${token}:${keyword}:${page3}`;
 }
-__name(searchCursor2, "searchCursor");
+__name(searchCursor2, "searchCursor2");
+__name2(searchCursor2, "searchCursor");
 function packSearchCursor2(cursor, keyword, page3, identity, generation, password, userId) {
   if (!cursor) return { cursor: "", identity, generation };
   return { cursor: `${cursor}:${identity.userId}:${generation}`, identity, generation };
 }
-__name(packSearchCursor2, "packSearchCursor");
+__name(packSearchCursor2, "packSearchCursor2");
+__name2(packSearchCursor2, "packSearchCursor");
 async function unpackSearchCursor2(packed, keyword, page3, password, userId) {
   if (!packed) return null;
   try {
@@ -2515,7 +3413,8 @@ async function unpackSearchCursor2(packed, keyword, page3, password, userId) {
     return null;
   }
 }
-__name(unpackSearchCursor2, "unpackSearchCursor");
+__name(unpackSearchCursor2, "unpackSearchCursor2");
+__name2(unpackSearchCursor2, "unpackSearchCursor");
 async function appSearch2(fetcher, identity, keyword, page3, cursor, signal) {
   const response = await fetcher(`${globalThis.SITE || "https://hongguoduanju.com"}/api/app/search`, {
     method: "POST",
@@ -2530,61 +3429,64 @@ async function appSearch2(fetcher, identity, keyword, page3, cursor, signal) {
   }
   return response.json();
 }
-__name(appSearch2, "appSearch");
-
-// ../lib/playback-store.mjs
+__name(appSearch2, "appSearch2");
+__name2(appSearch2, "appSearch");
 var memoryStore2 = /* @__PURE__ */ new Map();
-async function getMedia2(env2, userId, seriesId, vid) {
+async function getMedia2(env22, userId, seriesId, vid) {
   const key = `media:${userId}:${seriesId}:${vid}`;
-  if (env2?.PLAYBACK_STORE) {
-    const val = await env2.PLAYBACK_STORE.get(key, "json");
+  if (env22?.PLAYBACK_STORE) {
+    const val = await env22.PLAYBACK_STORE.get(key, "json");
     if (val) return val;
   }
   return memoryStore2.get(key) || null;
 }
-__name(getMedia2, "getMedia");
-async function saveMedia2(env2, userId, seriesId, vid, data) {
+__name(getMedia2, "getMedia2");
+__name2(getMedia2, "getMedia");
+async function saveMedia2(env22, userId, seriesId, vid, data) {
   const key = `media:${userId}:${seriesId}:${vid}`;
   const value = { ...data, seriesId, vid, savedAt: Date.now() };
-  if (env2?.PLAYBACK_STORE) {
-    await env2.PLAYBACK_STORE.put(key, JSON.stringify(value), { expirationTtl: 86400 });
+  if (env22?.PLAYBACK_STORE) {
+    await env22.PLAYBACK_STORE.put(key, JSON.stringify(value), { expirationTtl: 86400 });
   } else {
     memoryStore2.set(key, value);
   }
   return value;
 }
-__name(saveMedia2, "saveMedia");
-async function identityRow2(env2, userId) {
+__name(saveMedia2, "saveMedia2");
+__name2(saveMedia2, "saveMedia");
+async function identityRow2(env22, userId) {
   const key = `identity:${userId}`;
-  if (env2?.PLAYBACK_STORE) {
-    const val = await env2.PLAYBACK_STORE.get(key, "json");
+  if (env22?.PLAYBACK_STORE) {
+    const val = await env22.PLAYBACK_STORE.get(key, "json");
     if (val) return val;
   }
   return memoryStore2.get(key) || null;
 }
-__name(identityRow2, "identityRow");
-async function identityStatus2(env2, userId) {
-  const row = await identityRow2(env2, userId);
+__name(identityRow2, "identityRow2");
+__name2(identityRow2, "identityRow");
+async function identityStatus2(env22, userId) {
+  const row = await identityRow2(env22, userId);
   return row ? { generation: row.generation || 1, updatedAt: row.updatedAt || Date.now() } : { generation: 1 };
 }
-__name(identityStatus2, "identityStatus");
-async function resetIdentity2(env2, userId) {
+__name(identityStatus2, "identityStatus2");
+__name2(identityStatus2, "identityStatus");
+async function resetIdentity2(env22, userId) {
   const key = `identity:${userId}`;
-  if (env2?.PLAYBACK_STORE) {
-    await env2.PLAYBACK_STORE.delete(key);
+  if (env22?.PLAYBACK_STORE) {
+    await env22.PLAYBACK_STORE.delete(key);
   }
   memoryStore2.delete(key);
   return { ok: true };
 }
-__name(resetIdentity2, "resetIdentity");
-
-// ../lib/playback-token.mjs
+__name(resetIdentity2, "resetIdentity2");
+__name2(resetIdentity2, "resetIdentity");
 var encoder2 = new TextEncoder();
 async function getKey2(password, salt) {
   const keyMaterial = await crypto.subtle.importKey("raw", encoder2.encode(password), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 1e5, hash: "SHA-256" }, keyMaterial, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
-__name(getKey2, "getKey");
+__name(getKey2, "getKey2");
+__name2(getKey2, "getKey");
 async function packMediaToken2(data, password, userId, seriesId, vid) {
   if (!password) return "";
   const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -2598,7 +3500,8 @@ async function packMediaToken2(data, password, userId, seriesId, vid) {
   combined.set(new Uint8Array(ciphertext), salt.length + iv.length);
   return btoa(String.fromCharCode(...combined));
 }
-__name(packMediaToken2, "packMediaToken");
+__name(packMediaToken2, "packMediaToken2");
+__name2(packMediaToken2, "packMediaToken");
 async function unpackMediaToken2(token, password, userId, seriesId, vid) {
   if (!token || !password) return null;
   try {
@@ -2616,9 +3519,8 @@ async function unpackMediaToken2(token, password, userId, seriesId, vid) {
     return null;
   }
 }
-__name(unpackMediaToken2, "unpackMediaToken");
-
-// ../lib/cenc.mjs
+__name(unpackMediaToken2, "unpackMediaToken2");
+__name2(unpackMediaToken2, "unpackMediaToken");
 var MAX_CENC_FILE2 = 48 * 1024 * 1024;
 async function decryptCenc2(data, contentKey) {
   if (!contentKey || data.byteLength < 32) return data;
@@ -2634,9 +3536,8 @@ async function decryptCenc2(data, contentKey) {
     return data;
   }
 }
-__name(decryptCenc2, "decryptCenc");
-
-// ../lib/handler.mjs
+__name(decryptCenc2, "decryptCenc2");
+__name2(decryptCenc2, "decryptCenc");
 var cache2 = /* @__PURE__ */ new Map();
 var pending2 = /* @__PURE__ */ new Map();
 var CACHE_TTL2 = 6e4;
@@ -2647,25 +3548,28 @@ var MAX_IMAGE2 = 8 * 1024 * 1024;
 var headers2 = { "User-Agent": UA2, "Accept-Language": "zh-CN,zh;q=0.9", Referer: `${SITE2}/` };
 var decrypted2 = /* @__PURE__ */ new Map();
 var decryptPending2 = /* @__PURE__ */ new Map();
-var decryptCacheKey2 = /* @__PURE__ */ __name((userId, seriesId, vid, url, contentKey) => `${userId}:${seriesId}:${vid}:${url}:${contentKey || ""}`, "decryptCacheKey");
+var decryptCacheKey2 = /* @__PURE__ */ __name2((userId, seriesId, vid, url, contentKey) => `${userId}:${seriesId}:${vid}:${url}:${contentKey || ""}`, "decryptCacheKey");
 function clearDecrypted2(userId) {
   for (const key of decrypted2.keys()) if (key.startsWith(`${userId}:`)) decrypted2.delete(key);
   for (const key of decryptPending2.keys()) if (key.startsWith(`${userId}:`)) decryptPending2.delete(key);
 }
-__name(clearDecrypted2, "clearDecrypted");
+__name(clearDecrypted2, "clearDecrypted2");
+__name2(clearDecrypted2, "clearDecrypted");
 function json2(value, status = 200, cacheControl = "no-store") {
   return new Response(JSON.stringify(value), {
     status,
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": cacheControl, "X-Content-Type-Options": "nosniff" }
   });
 }
-__name(json2, "json");
+__name(json2, "json2");
+__name2(json2, "json");
 function errorReply2(error3) {
   const timeout = error3?.name === "AbortError" || /timeout|aborted/i.test(error3?.message || "");
   const transport = error3 instanceof TypeError || ["ECONNRESET", "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "ETIMEDOUT", "ERR_NETWORK"].includes(error3?.code || error3?.cause?.code) || /fetch failed|network error|socket hang up/i.test(error3?.message || "");
   return json2({ error: timeout ? "\u7EA2\u679C\u5B98\u7F51\u8FDE\u63A5\u8D85\u65F6\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002" : transport ? "\u7EA2\u679C\u4E0A\u6E38\u8FDE\u63A5\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002" : error3?.message || "\u7EA2\u679C\u5B98\u7F51\u6682\u65F6\u65E0\u6CD5\u8BBF\u95EE\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002", code: timeout ? "UPSTREAM_TIMEOUT" : transport ? "UPSTREAM_NETWORK" : error3?.code || "UPSTREAM_ERROR", ...error3?.reason ? { reason: error3.reason } : {} }, timeout ? 504 : error3?.status || 502);
 }
-__name(errorReply2, "errorReply");
+__name(errorReply2, "errorReply2");
+__name2(errorReply2, "errorReply");
 async function bounded2(response, max, label, code = "SOURCE_INVALID") {
   const advertised = Number(response.headers.get("content-length"));
   if (Number.isFinite(advertised) && advertised > max) {
@@ -2700,8 +3604,9 @@ async function bounded2(response, max, label, code = "SOURCE_INVALID") {
   }
   return result;
 }
-__name(bounded2, "bounded");
-var officialPage2 = /* @__PURE__ */ __name((value) => {
+__name(bounded2, "bounded2");
+__name2(bounded2, "bounded");
+var officialPage2 = /* @__PURE__ */ __name2((value) => {
   try {
     const url = new URL(value);
     return publicHttpsUrl2(value) && ["hongguoduanju.com", "www.hongguoduanju.com"].includes(url.hostname);
@@ -2735,7 +3640,8 @@ async function requestUpstream2(fetcher, input, options = {}, validator = offici
   }
   throw fail2("\u4E0A\u6E38\u8DF3\u8F6C\u6B21\u6570\u8FC7\u591A", "UPSTREAM_REDIRECT");
 }
-__name(requestUpstream2, "requestUpstream");
+__name(requestUpstream2, "requestUpstream2");
+__name2(requestUpstream2, "requestUpstream");
 async function page2(fetcher, url, signal, accept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8") {
   const response = await requestUpstream2(fetcher, url, { method: "GET", headers: { ...headers2, Accept: accept }, signal });
   if (!response.ok) {
@@ -2745,7 +3651,8 @@ async function page2(fetcher, url, signal, accept = "text/html,application/xhtml
   }
   return new TextDecoder().decode(await bounded2(response, MAX_PAGE2, "\u5B98\u7F51\u9875\u9762"));
 }
-__name(page2, "page");
+__name(page2, "page2");
+__name2(page2, "page");
 async function cached2(key, action) {
   const entry = cache2.get(key);
   if (entry && entry.expires > Date.now()) return entry.value;
@@ -2760,24 +3667,26 @@ async function cached2(key, action) {
   pending2.set(key, task);
   return task;
 }
-__name(cached2, "cached");
+__name(cached2, "cached2");
+__name2(cached2, "cached");
 function abortOptions2(request, ms = PAGE_TIMEOUT2) {
   const controller = new AbortController();
-  const abort2 = /* @__PURE__ */ __name(() => controller.abort(), "abort");
-  request.signal.addEventListener("abort", abort2, { once: true });
-  if (request.signal.aborted) abort2();
-  const timer = setTimeout(abort2, ms);
-  return { signal: controller.signal, cancel: abort2, done: /* @__PURE__ */ __name(() => {
+  const abort22 = /* @__PURE__ */ __name2(() => controller.abort(), "abort");
+  request.signal.addEventListener("abort", abort22, { once: true });
+  if (request.signal.aborted) abort22();
+  const timer = setTimeout(abort22, ms);
+  return { signal: controller.signal, cancel: abort22, done: /* @__PURE__ */ __name2(() => {
     clearTimeout(timer);
-    request.signal.removeEventListener("abort", abort2);
+    request.signal.removeEventListener("abort", abort22);
   }, "done") };
 }
-__name(abortOptions2, "abortOptions");
+__name(abortOptions2, "abortOptions2");
+__name2(abortOptions2, "abortOptions");
 async function racePages2(fetcher, urls, parse2, signal) {
   const controllers = urls.map(() => new AbortController());
-  const abort2 = /* @__PURE__ */ __name(() => controllers.forEach((controller) => controller.abort()), "abort");
-  signal?.addEventListener("abort", abort2, { once: true });
-  if (signal?.aborted) abort2();
+  const abort22 = /* @__PURE__ */ __name2(() => controllers.forEach((controller) => controller.abort()), "abort");
+  signal?.addEventListener("abort", abort22, { once: true });
+  if (signal?.aborted) abort22();
   const tasks = urls.map((url, index) => page2(fetcher, url, controllers[index].signal).then(parse2));
   tasks.forEach((task) => task.catch(() => {
   }));
@@ -2787,28 +3696,32 @@ async function racePages2(fetcher, urls, parse2, signal) {
     const errors = error3.errors || [];
     throw errors.find((item) => item?.status === 403) || errors.find((item) => item?.status === 400) || errors.find((item) => item?.status !== 404) || errors[0] || fail2("\u5B98\u7F51\u6682\u672A\u8FD4\u56DE\u6709\u6548\u6570\u636E");
   } finally {
-    signal?.removeEventListener("abort", abort2);
+    signal?.removeEventListener("abort", abort22);
     controllers.forEach((controller) => controller.abort());
   }
 }
-__name(racePages2, "racePages");
+__name(racePages2, "racePages2");
+__name2(racePages2, "racePages");
 function parameter2(url, key, max = 100) {
   const value = url.searchParams.get(key) || "";
   return value.length <= max ? value : "";
 }
-__name(parameter2, "parameter");
+__name(parameter2, "parameter2");
+__name2(parameter2, "parameter");
 function getPage2(url) {
   const raw = url.searchParams.get("page");
   if (raw === null) return 1;
   if (!/^[1-9]\d{0,3}$/.test(raw) || Number(raw) > 1e3) throw fail2("\u9875\u7801\u65E0\u6548", "INVALID_INPUT", 400);
   return Number(raw);
 }
-__name(getPage2, "getPage");
+__name(getPage2, "getPage2");
+__name2(getPage2, "getPage");
 function categoryUrl2(category, page3, genre) {
   if (BOARDS2.includes(category)) return `${SITE2}/rank/${category}${page3 > 1 ? `?page=${page3}` : ""}`;
   return `${SITE2}/category/${category}${genre ? `/${genre}` : ""}${page3 > 1 ? `?page=${page3}` : ""}`;
 }
-__name(categoryUrl2, "categoryUrl");
+__name(categoryUrl2, "categoryUrl2");
+__name2(categoryUrl2, "categoryUrl");
 async function catalog2(fetcher, request, url) {
   const category = parameter2(url, "category", 40) || "real-drama";
   const genre = parameter2(url, "genre", 60);
@@ -2826,14 +3739,15 @@ async function catalog2(fetcher, request, url) {
     scope.done();
   }
 }
-__name(catalog2, "catalog");
+__name(catalog2, "catalog2");
+__name2(catalog2, "catalog");
 async function officialSearch2(fetcher, keyword, pageNumber, signal) {
   const endpoint = new URL("/api/search/result", SITE2);
   endpoint.search = new URLSearchParams({ aid: "8662", query: keyword, page: String(pageNumber) }).toString();
   const apiScope = abortOptions2({ signal });
   const htmlScope = abortOptions2({ signal });
   let htmlTask, timer;
-  const html = /* @__PURE__ */ __name(() => {
+  const html = /* @__PURE__ */ __name2(() => {
     if (!htmlTask) {
       htmlTask = page2(fetcher, `${SITE2}/search/${encodeURIComponent(keyword)}`, htmlScope.signal).then((value) => parseSearchHtml2(value, { keyword, page: pageNumber }));
       htmlTask.catch(() => {
@@ -2885,7 +3799,8 @@ async function officialSearch2(fetcher, keyword, pageNumber, signal) {
     htmlScope.done();
   }
 }
-__name(officialSearch2, "officialSearch");
+__name(officialSearch2, "officialSearch2");
+__name2(officialSearch2, "officialSearch");
 async function search2(fetcher, request, url, account, password) {
   const keyword = (url.searchParams.get("q") || "").normalize("NFKC").trim();
   if (!keyword || keyword.length > 100) throw fail2("\u8BF7\u8F93\u5165 1 \u81F3 100 \u5B57\u7684\u641C\u7D22\u8BCD", "INVALID_INPUT", 400);
@@ -2896,7 +3811,7 @@ async function search2(fetcher, request, url, account, password) {
     const result = await cached2(key, async () => {
       const websiteScope = abortOptions2({ signal: scope.signal });
       let website, timer;
-      const official = /* @__PURE__ */ __name(() => {
+      const official = /* @__PURE__ */ __name2(() => {
         if (!website) {
           website = officialSearch2(fetcher, keyword, pageNumber, websiteScope.signal);
           website.catch(() => {
@@ -2945,11 +3860,13 @@ async function search2(fetcher, request, url, account, password) {
     scope.done();
   }
 }
-__name(search2, "search");
+__name(search2, "search2");
+__name2(search2, "search");
 function websiteDetail2(fetcher, seriesId, signal) {
   return cached2(`detail:${seriesId}`, () => racePages2(fetcher, [`${SITE2}/player/${seriesId}`, `${SITE2}/detail?series_id=${seriesId}`], (html) => parseDetail2(html, seriesId), signal));
 }
-__name(websiteDetail2, "websiteDetail");
+__name(websiteDetail2, "websiteDetail2");
+__name2(websiteDetail2, "websiteDetail");
 function signedDetail2(fetcher, seriesId, account, signal) {
   return cached2(`appdetail:${account.user.id}:${seriesId}`, async () => {
     const policy = (await playbackConfig2(fetcher, { signal })).policy;
@@ -2964,7 +3881,8 @@ function signedDetail2(fetcher, seriesId, account, signal) {
     }
   });
 }
-__name(signedDetail2, "signedDetail");
+__name(signedDetail2, "signedDetail2");
+__name2(signedDetail2, "signedDetail");
 async function detail2(fetcher, request, seriesId, account) {
   if (!ID2.test(seriesId)) throw fail2("\u5267\u96C6\u7F16\u53F7\u65E0\u6548", "INVALID_INPUT", 400);
   const scope = abortOptions2(request, 22e3);
@@ -2980,7 +3898,8 @@ async function detail2(fetcher, request, seriesId, account) {
     scope.done();
   }
 }
-__name(detail2, "detail");
+__name(detail2, "detail2");
+__name2(detail2, "detail");
 async function webPlayback2(fetcher, seriesId, vid, scope) {
   if (!ID2.test(seriesId) || !EPISODE2.test(vid)) throw fail2("\u5267\u96C6\u6216\u5206\u96C6\u7F16\u53F7\u65E0\u6548", "INVALID_INPUT", 400);
   const urls = [`${SITE2}/player/${seriesId}/${vid}`];
@@ -3005,7 +3924,8 @@ async function webPlayback2(fetcher, seriesId, vid, scope) {
   }
   return parseGuest2(payload, seriesId, vid, value);
 }
-__name(webPlayback2, "webPlayback");
+__name(webPlayback2, "webPlayback2");
+__name2(webPlayback2, "webPlayback");
 async function websiteEpisode2(fetcher, seriesId, vid, scope, account) {
   try {
     return await webPlayback2(fetcher, seriesId, vid, scope);
@@ -3022,13 +3942,15 @@ async function websiteEpisode2(fetcher, seriesId, vid, scope, account) {
     throw error3;
   }
 }
-__name(websiteEpisode2, "websiteEpisode");
+__name(websiteEpisode2, "websiteEpisode2");
+__name2(websiteEpisode2, "websiteEpisode");
 function publicPlayback2(plan, seriesId, vid) {
   const fields = ["seriesId", "vid", "source", "quality", "codec", "width", "height", "guestPlayback", "expectedDurationSeconds", "urlExpiresAt"];
   const result = Object.fromEntries(fields.filter((key) => key in plan).map((key) => [key, plan[key]]));
   return { ...result, seriesId, vid, proxyUrl: `/api/media/${seriesId}/${vid}` };
 }
-__name(publicPlayback2, "publicPlayback");
+__name(publicPlayback2, "publicPlayback2");
+__name2(publicPlayback2, "publicPlayback");
 async function getPlayback2(fetcher, request, seriesId, vid, account, token = "", password = "") {
   if (!ID2.test(seriesId) || !EPISODE2.test(vid)) throw fail2("\u5267\u96C6\u6216\u5206\u96C6\u7F16\u53F7\u65E0\u6548", "INVALID_INPUT", 400);
   const scope = abortOptions2(request, 25e3);
@@ -3053,7 +3975,7 @@ async function getPlayback2(fetcher, request, seriesId, vid, account, token = ""
     }
     const websiteScope = abortOptions2({ signal: scope.signal }, 18e3);
     let website, timer;
-    const official = /* @__PURE__ */ __name(() => {
+    const official = /* @__PURE__ */ __name2(() => {
       if (!website) {
         website = websiteEpisode2(fetcher, seriesId, vid, websiteScope, account);
         website.catch(() => {
@@ -3099,14 +4021,16 @@ async function getPlayback2(fetcher, request, seriesId, vid, account, token = ""
     scope.done();
   }
 }
-__name(getPlayback2, "getPlayback");
+__name(getPlayback2, "getPlayback2");
+__name2(getPlayback2, "getPlayback");
 async function playback2(fetcher, request, seriesId, vid, account, password) {
   const value = await getPlayback2(fetcher, request, seriesId, vid, account, "", password);
   const generation = Math.max(Number((await identityRow2(account.user.id))?.generation || 0), Number(value.identityGeneration || 0));
   const mediaToken = await packMediaToken2({ ...value, identityGeneration: generation }, password, account.user.id, seriesId, vid);
   return json2({ ...publicPlayback2(value, seriesId, vid), ...mediaToken ? { mediaToken } : {} });
 }
-__name(playback2, "playback");
+__name(playback2, "playback2");
+__name2(playback2, "playback");
 async function resolve2(fetcher, request, url) {
   const raw = (url.searchParams.get("url") || "").trim();
   const direct = seriesIdFromInput2(raw);
@@ -3148,7 +4072,8 @@ async function resolve2(fetcher, request, url) {
     scope.done();
   }
 }
-__name(resolve2, "resolve");
+__name(resolve2, "resolve2");
+__name2(resolve2, "resolve");
 async function cover2(fetcher, request, url) {
   const value = publicHttpsUrl2(url.searchParams.get("url"), 4096);
   if (!value || !imageAllowed2(value)) throw fail2("\u4E0D\u652F\u6301\u8BE5\u5C01\u9762\u5730\u5740", "INVALID_INPUT", 400);
@@ -3172,7 +4097,8 @@ async function cover2(fetcher, request, url) {
     scope.done();
   }
 }
-__name(cover2, "cover");
+__name(cover2, "cover2");
+__name2(cover2, "cover");
 function mediaType2(response) {
   const type = response.headers.get("content-type") || "";
   if (type && !/^(?:video\/|application\/(?:octet-stream|mp4|vnd\.apple\.mpegurl)|binary\/octet-stream)/i.test(type) && response.status !== 304) {
@@ -3182,7 +4108,8 @@ function mediaType2(response) {
   }
   return type || "video/mp4";
 }
-__name(mediaType2, "mediaType");
+__name(mediaType2, "mediaType2");
+__name2(mediaType2, "mediaType");
 function rangeReply2(request, data, type, seriesId, vid) {
   const headers3 = { "Content-Type": type, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Accept-Ranges": "bytes", "Content-Length": String(data.length) };
   if (new URL(request.url).searchParams.get("download") === "1") headers3["Content-Disposition"] = `attachment; filename="hongguo-${seriesId}-${vid}.mp4"`;
@@ -3210,7 +4137,8 @@ function rangeReply2(request, data, type, seriesId, vid) {
   }
   return new Response(request.method === "HEAD" ? null : data.subarray(start, end + 1), { status, headers: headers3 });
 }
-__name(rangeReply2, "rangeReply");
+__name(rangeReply2, "rangeReply2");
+__name2(rangeReply2, "rangeReply");
 async function mediaPlan2(fetcher, request, seriesId, vid, account, play, scope) {
   if (!mediaAllowed2(play.url)) throw fail2("\u8BE5\u7247\u6E90\u6682\u4E0D\u652F\u6301\u540C\u6E90\u64AD\u653E", "INVALID_MEDIA_URL", 400);
   const upstreamHeaders = play.source === "app" ? { "User-Agent": [APP_MEDIA_UA2, APP_FALLBACK_UA2].includes(play.userAgent) ? play.userAgent : APP_MEDIA_UA2 } : { "User-Agent": UA2, Referer: `${SITE2}/` };
@@ -3285,7 +4213,8 @@ async function mediaPlan2(fetcher, request, seriesId, vid, account, play, scope)
   } finally {
   }
 }
-__name(mediaPlan2, "mediaPlan");
+__name(mediaPlan2, "mediaPlan2");
+__name2(mediaPlan2, "mediaPlan");
 async function media2(fetcher, request, seriesId, vid, account, password) {
   const token = new URL(request.url).searchParams.get("token") || "";
   const plan = await getPlayback2(fetcher, request, seriesId, vid, account, token, password);
@@ -3313,7 +4242,8 @@ async function media2(fetcher, request, seriesId, vid, account, password) {
     scope.done();
   }
 }
-__name(media2, "media");
+__name(media2, "media2");
+__name2(media2, "media");
 async function handleApi2(request, options = {}) {
   const fetcher = options.fetch || globalThis.fetch;
   try {
@@ -3352,59 +4282,53 @@ async function handleApi2(request, options = {}) {
     return errorReply2(error3);
   }
 }
-__name(handleApi2, "handleApi");
-
-// api/playback/config.mjs
+__name(handleApi2, "handleApi2");
+__name2(handleApi2, "handleApi");
 async function onRequestGet4(context2) {
   return handleApi2(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
-__name(onRequestGet4, "onRequestGet");
+__name(onRequestGet4, "onRequestGet4");
+__name2(onRequestGet4, "onRequestGet");
 async function onRequestPost3(context2) {
   return handleApi2(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
-__name(onRequestPost3, "onRequestPost");
-
-// api/playback/identity.mjs
+__name(onRequestPost3, "onRequestPost3");
+__name2(onRequestPost3, "onRequestPost");
 async function onRequestGet5(context2) {
   return handleApi2(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
-__name(onRequestGet5, "onRequestGet");
+__name(onRequestGet5, "onRequestGet5");
+__name2(onRequestGet5, "onRequestGet");
 async function onRequestDelete(context2) {
   return handleApi2(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
 __name(onRequestDelete, "onRequestDelete");
-
-// api/detail/[seriesId].mjs
+__name2(onRequestDelete, "onRequestDelete");
 async function onRequestGet6(context2) {
   return handleApi2(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
-__name(onRequestGet6, "onRequestGet");
-
-// api/catalog.mjs
+__name(onRequestGet6, "onRequestGet6");
+__name2(onRequestGet6, "onRequestGet");
 async function onRequestGet7(context2) {
   return handleApi2(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
-__name(onRequestGet7, "onRequestGet");
-
-// api/cover.mjs
+__name(onRequestGet7, "onRequestGet7");
+__name2(onRequestGet7, "onRequestGet");
 async function onRequestGet8(context2) {
   return handleApi2(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
-__name(onRequestGet8, "onRequestGet");
-
-// api/resolve.mjs
+__name(onRequestGet8, "onRequestGet8");
+__name2(onRequestGet8, "onRequestGet");
 async function onRequestGet9(context2) {
   return handleApi2(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
-__name(onRequestGet9, "onRequestGet");
-
-// api/search.mjs
+__name(onRequestGet9, "onRequestGet9");
+__name2(onRequestGet9, "onRequestGet");
 async function onRequestGet10(context2) {
   return handleApi2(context2.request, { ...context2, waitUntil: context2.waitUntil });
 }
-__name(onRequestGet10, "onRequestGet");
-
-// ../.wrangler/tmp/pages-xsFQuC/functionsRoutes-0.7337329574519287.mjs
+__name(onRequestGet10, "onRequestGet10");
+__name2(onRequestGet10, "onRequestGet");
 var routes = [
   {
     routePath: "/api/playback/:seriesId/:vid",
@@ -3512,8 +4436,6 @@ var routes = [
     modules: [onRequestGet10]
   }
 ];
-
-// ../../../.npm/_npx/32026684e21afda6/node_modules/path-to-regexp/dist.es2015/index.js
 function lexer(str) {
   var tokens = [];
   var i = 0;
@@ -3598,6 +4520,7 @@ function lexer(str) {
   return tokens;
 }
 __name(lexer, "lexer");
+__name2(lexer, "lexer");
 function parse(str, options) {
   if (options === void 0) {
     options = {};
@@ -3608,18 +4531,18 @@ function parse(str, options) {
   var key = 0;
   var i = 0;
   var path = "";
-  var tryConsume = /* @__PURE__ */ __name(function(type) {
+  var tryConsume = /* @__PURE__ */ __name2(function(type) {
     if (i < tokens.length && tokens[i].type === type)
       return tokens[i++].value;
   }, "tryConsume");
-  var mustConsume = /* @__PURE__ */ __name(function(type) {
+  var mustConsume = /* @__PURE__ */ __name2(function(type) {
     var value2 = tryConsume(type);
     if (value2 !== void 0)
       return value2;
     var _a2 = tokens[i], nextType = _a2.type, index = _a2.index;
     throw new TypeError("Unexpected ".concat(nextType, " at ").concat(index, ", expected ").concat(type));
   }, "mustConsume");
-  var consumeText = /* @__PURE__ */ __name(function() {
+  var consumeText = /* @__PURE__ */ __name2(function() {
     var result2 = "";
     var value2;
     while (value2 = tryConsume("CHAR") || tryConsume("ESCAPED_CHAR")) {
@@ -3627,7 +4550,7 @@ function parse(str, options) {
     }
     return result2;
   }, "consumeText");
-  var isSafe = /* @__PURE__ */ __name(function(value2) {
+  var isSafe = /* @__PURE__ */ __name2(function(value2) {
     for (var _i = 0, delimiter_1 = delimiter; _i < delimiter_1.length; _i++) {
       var char2 = delimiter_1[_i];
       if (value2.indexOf(char2) > -1)
@@ -3635,7 +4558,7 @@ function parse(str, options) {
     }
     return false;
   }, "isSafe");
-  var safePattern = /* @__PURE__ */ __name(function(prefix2) {
+  var safePattern = /* @__PURE__ */ __name2(function(prefix2) {
     var prev = result[result.length - 1];
     var prevText = prefix2 || (prev && typeof prev === "string" ? prev : "");
     if (prev && !prevText) {
@@ -3698,12 +4621,14 @@ function parse(str, options) {
   return result;
 }
 __name(parse, "parse");
+__name2(parse, "parse");
 function match(str, options) {
   var keys = [];
   var re = pathToRegexp(str, keys, options);
   return regexpToFunction(re, keys, options);
 }
 __name(match, "match");
+__name2(match, "match");
 function regexpToFunction(re, keys, options) {
   if (options === void 0) {
     options = {};
@@ -3717,7 +4642,7 @@ function regexpToFunction(re, keys, options) {
       return false;
     var path = m[0], index = m.index;
     var params = /* @__PURE__ */ Object.create(null);
-    var _loop_1 = /* @__PURE__ */ __name(function(i2) {
+    var _loop_1 = /* @__PURE__ */ __name2(function(i2) {
       if (m[i2] === void 0)
         return "continue";
       var key = keys[i2 - 1];
@@ -3736,14 +4661,17 @@ function regexpToFunction(re, keys, options) {
   };
 }
 __name(regexpToFunction, "regexpToFunction");
+__name2(regexpToFunction, "regexpToFunction");
 function escapeString(str) {
   return str.replace(/([.+*?=^!:${}()[\]|/\\])/g, "\\$1");
 }
 __name(escapeString, "escapeString");
+__name2(escapeString, "escapeString");
 function flags(options) {
   return options && options.sensitive ? "" : "i";
 }
 __name(flags, "flags");
+__name2(flags, "flags");
 function regexpToRegexp(path, keys) {
   if (!keys)
     return path;
@@ -3764,6 +4692,7 @@ function regexpToRegexp(path, keys) {
   return path;
 }
 __name(regexpToRegexp, "regexpToRegexp");
+__name2(regexpToRegexp, "regexpToRegexp");
 function arrayToRegexp(paths, keys, options) {
   var parts = paths.map(function(path) {
     return pathToRegexp(path, keys, options).source;
@@ -3771,10 +4700,12 @@ function arrayToRegexp(paths, keys, options) {
   return new RegExp("(?:".concat(parts.join("|"), ")"), flags(options));
 }
 __name(arrayToRegexp, "arrayToRegexp");
+__name2(arrayToRegexp, "arrayToRegexp");
 function stringToRegexp(path, keys, options) {
   return tokensToRegexp(parse(path, options), keys, options);
 }
 __name(stringToRegexp, "stringToRegexp");
+__name2(stringToRegexp, "stringToRegexp");
 function tokensToRegexp(tokens, keys, options) {
   if (options === void 0) {
     options = {};
@@ -3830,6 +4761,7 @@ function tokensToRegexp(tokens, keys, options) {
   return new RegExp(route, flags(options));
 }
 __name(tokensToRegexp, "tokensToRegexp");
+__name2(tokensToRegexp, "tokensToRegexp");
 function pathToRegexp(path, keys, options) {
   if (path instanceof RegExp)
     return regexpToRegexp(path, keys);
@@ -3838,8 +4770,7 @@ function pathToRegexp(path, keys, options) {
   return stringToRegexp(path, keys, options);
 }
 __name(pathToRegexp, "pathToRegexp");
-
-// ../../../.npm/_npx/32026684e21afda6/node_modules/wrangler/templates/pages-template-worker.ts
+__name2(pathToRegexp, "pathToRegexp");
 var escapeRegex = /[.+?^${}()|[\]\\]/g;
 function getOriginalPathPrefix(requestPath, normalizedPrefix) {
   let end = 0;
@@ -3854,6 +4785,7 @@ function getOriginalPathPrefix(requestPath, normalizedPrefix) {
   return requestPath.slice(0, end);
 }
 __name(getOriginalPathPrefix, "getOriginalPathPrefix");
+__name2(getOriginalPathPrefix, "getOriginalPathPrefix");
 function* executeRequest(request) {
   const requestPath = new URL(request.url).pathname;
   const normalizedRequestPath = requestPath.replace(/\/+/g, "/");
@@ -3906,13 +4838,14 @@ function* executeRequest(request) {
   }
 }
 __name(executeRequest, "executeRequest");
+__name2(executeRequest, "executeRequest");
 var pages_template_worker_default = {
-  async fetch(originalRequest, env2, workerContext) {
+  async fetch(originalRequest, env22, workerContext) {
     let request = originalRequest;
     const handlerIterator = executeRequest(request);
     let data = {};
     let isFailOpen = false;
-    const next = /* @__PURE__ */ __name(async (input, init) => {
+    const next = /* @__PURE__ */ __name2(async (input, init) => {
       if (input !== void 0) {
         let url = input;
         if (typeof input === "string") {
@@ -3937,9 +4870,9 @@ var pages_template_worker_default = {
             }
             data = value;
           },
-          env: env2,
+          env: env22,
           waitUntil: workerContext.waitUntil.bind(workerContext),
-          passThroughOnException: /* @__PURE__ */ __name(() => {
+          passThroughOnException: /* @__PURE__ */ __name2(() => {
             isFailOpen = true;
           }, "passThroughOnException")
         };
@@ -3949,7 +4882,7 @@ var pages_template_worker_default = {
         }
         return cloneResponse(response);
       } else if ("ASSETS") {
-        const response = await env2["ASSETS"].fetch(request);
+        const response = await env22["ASSETS"].fetch(request);
         return cloneResponse(response);
       } else {
         const response = await fetch(request);
@@ -3960,25 +4893,23 @@ var pages_template_worker_default = {
       return await next();
     } catch (error3) {
       if (isFailOpen) {
-        const response = await env2["ASSETS"].fetch(request);
+        const response = await env22["ASSETS"].fetch(request);
         return cloneResponse(response);
       }
       throw error3;
     }
   }
 };
-var cloneResponse = /* @__PURE__ */ __name((response) => (
+var cloneResponse = /* @__PURE__ */ __name2((response) => (
   // https://fetch.spec.whatwg.org/#null-body-status
   new Response(
     [101, 204, 205, 304].includes(response.status) ? null : response.body,
     response
   )
 ), "cloneResponse");
-
-// ../../../.npm/_npx/32026684e21afda6/node_modules/wrangler/templates/middleware/middleware-ensure-req-body-drained.ts
-var drainBody = /* @__PURE__ */ __name(async (request, env2, _ctx, middlewareCtx) => {
+var drainBody = /* @__PURE__ */ __name2(async (request, env22, _ctx, middlewareCtx) => {
   try {
-    return await middlewareCtx.next(request, env2);
+    return await middlewareCtx.next(request, env22);
   } finally {
     try {
       if (request.body !== null && !request.bodyUsed) {
@@ -3992,8 +4923,6 @@ var drainBody = /* @__PURE__ */ __name(async (request, env2, _ctx, middlewareCtx
   }
 }, "drainBody");
 var middleware_ensure_req_body_drained_default = drainBody;
-
-// ../../../.npm/_npx/32026684e21afda6/node_modules/wrangler/templates/middleware/middleware-miniflare3-json-error.ts
 function reduceError(e) {
   return {
     name: e?.name,
@@ -4003,9 +4932,10 @@ function reduceError(e) {
   };
 }
 __name(reduceError, "reduceError");
-var jsonError = /* @__PURE__ */ __name(async (request, env2, _ctx, middlewareCtx) => {
+__name2(reduceError, "reduceError");
+var jsonError = /* @__PURE__ */ __name2(async (request, env22, _ctx, middlewareCtx) => {
   try {
-    return await middlewareCtx.next(request, env2);
+    return await middlewareCtx.next(request, env22);
   } catch (e) {
     const error3 = reduceError(e);
     const body = JSON.stringify(error3);
@@ -4021,21 +4951,18 @@ var jsonError = /* @__PURE__ */ __name(async (request, env2, _ctx, middlewareCtx
   }
 }, "jsonError");
 var middleware_miniflare3_json_error_default = jsonError;
-
-// ../.wrangler/tmp/bundle-KIVGoP/middleware-insertion-facade.js
 var __INTERNAL_WRANGLER_MIDDLEWARE__ = [
   middleware_ensure_req_body_drained_default,
   middleware_miniflare3_json_error_default
 ];
 var middleware_insertion_facade_default = pages_template_worker_default;
-
-// ../../../.npm/_npx/32026684e21afda6/node_modules/wrangler/templates/middleware/common.ts
 var __facade_middleware__ = [];
 function __facade_register__(...args) {
   __facade_middleware__.push(...args.flat());
 }
 __name(__facade_register__, "__facade_register__");
-function __facade_invokeChain__(request, env2, ctx, dispatch, middlewareChain) {
+__name2(__facade_register__, "__facade_register__");
+function __facade_invokeChain__(request, env22, ctx, dispatch, middlewareChain) {
   const [head, ...tail] = middlewareChain;
   const middlewareCtx = {
     dispatch,
@@ -4043,19 +4970,22 @@ function __facade_invokeChain__(request, env2, ctx, dispatch, middlewareChain) {
       return __facade_invokeChain__(newRequest, newEnv, ctx, dispatch, tail);
     }
   };
-  return head(request, env2, ctx, middlewareCtx);
+  return head(request, env22, ctx, middlewareCtx);
 }
 __name(__facade_invokeChain__, "__facade_invokeChain__");
-function __facade_invoke__(request, env2, ctx, dispatch, finalMiddleware) {
-  return __facade_invokeChain__(request, env2, ctx, dispatch, [
+__name2(__facade_invokeChain__, "__facade_invokeChain__");
+function __facade_invoke__(request, env22, ctx, dispatch, finalMiddleware) {
+  return __facade_invokeChain__(request, env22, ctx, dispatch, [
     ...__facade_middleware__,
     finalMiddleware
   ]);
 }
 __name(__facade_invoke__, "__facade_invoke__");
-
-// ../.wrangler/tmp/bundle-KIVGoP/middleware-loader.entry.ts
+__name2(__facade_invoke__, "__facade_invoke__");
 var __Facade_ScheduledController__ = class ___Facade_ScheduledController__ {
+  static {
+    __name(this, "___Facade_ScheduledController__");
+  }
   constructor(scheduledTime, cron, noRetry) {
     this.scheduledTime = scheduledTime;
     this.cron = cron;
@@ -4064,7 +4994,7 @@ var __Facade_ScheduledController__ = class ___Facade_ScheduledController__ {
   scheduledTime;
   cron;
   static {
-    __name(this, "__Facade_ScheduledController__");
+    __name2(this, "__Facade_ScheduledController__");
   }
   #noRetry;
   noRetry() {
@@ -4081,16 +5011,16 @@ function wrapExportedHandler(worker) {
   for (const middleware of __INTERNAL_WRANGLER_MIDDLEWARE__) {
     __facade_register__(middleware);
   }
-  const fetchDispatcher = /* @__PURE__ */ __name(function(request, env2, ctx) {
+  const fetchDispatcher = /* @__PURE__ */ __name2(function(request, env22, ctx) {
     if (worker.fetch === void 0) {
       throw new Error("Handler does not export a fetch() function.");
     }
-    return worker.fetch(request, env2, ctx);
+    return worker.fetch(request, env22, ctx);
   }, "fetchDispatcher");
   return {
     ...worker,
-    fetch(request, env2, ctx) {
-      const dispatcher = /* @__PURE__ */ __name(function(type, init) {
+    fetch(request, env22, ctx) {
+      const dispatcher = /* @__PURE__ */ __name2(function(type, init) {
         if (type === "scheduled" && worker.scheduled !== void 0) {
           const controller = new __Facade_ScheduledController__(
             Date.now(),
@@ -4098,14 +5028,15 @@ function wrapExportedHandler(worker) {
             () => {
             }
           );
-          return worker.scheduled(controller, env2, ctx);
+          return worker.scheduled(controller, env22, ctx);
         }
       }, "dispatcher");
-      return __facade_invoke__(request, env2, ctx, dispatcher, fetchDispatcher);
+      return __facade_invoke__(request, env22, ctx, dispatcher, fetchDispatcher);
     }
   };
 }
 __name(wrapExportedHandler, "wrapExportedHandler");
+__name2(wrapExportedHandler, "wrapExportedHandler");
 function wrapWorkerEntrypoint(klass) {
   if (__INTERNAL_WRANGLER_MIDDLEWARE__ === void 0 || __INTERNAL_WRANGLER_MIDDLEWARE__.length === 0) {
     return klass;
@@ -4114,15 +5045,15 @@ function wrapWorkerEntrypoint(klass) {
     __facade_register__(middleware);
   }
   return class extends klass {
-    #fetchDispatcher = /* @__PURE__ */ __name((request, env2, ctx) => {
-      this.env = env2;
+    #fetchDispatcher = /* @__PURE__ */ __name2((request, env22, ctx) => {
+      this.env = env22;
       this.ctx = ctx;
       if (super.fetch === void 0) {
         throw new Error("Entrypoint class does not define a fetch() function.");
       }
       return super.fetch(request);
     }, "#fetchDispatcher");
-    #dispatcher = /* @__PURE__ */ __name((type, init) => {
+    #dispatcher = /* @__PURE__ */ __name2((type, init) => {
       if (type === "scheduled" && super.scheduled !== void 0) {
         const controller = new __Facade_ScheduledController__(
           Date.now(),
@@ -4145,6 +5076,7 @@ function wrapWorkerEntrypoint(klass) {
   };
 }
 __name(wrapWorkerEntrypoint, "wrapWorkerEntrypoint");
+__name2(wrapWorkerEntrypoint, "wrapWorkerEntrypoint");
 var WRAPPED_ENTRY;
 if (typeof middleware_insertion_facade_default === "object") {
   WRAPPED_ENTRY = wrapExportedHandler(middleware_insertion_facade_default);
@@ -4152,8 +5084,186 @@ if (typeof middleware_insertion_facade_default === "object") {
   WRAPPED_ENTRY = wrapWorkerEntrypoint(middleware_insertion_facade_default);
 }
 var middleware_loader_entry_default = WRAPPED_ENTRY;
-export {
-  __INTERNAL_WRANGLER_MIDDLEWARE__,
-  middleware_loader_entry_default as default
+
+// ../../.npm/_npx/32026684e21afda6/node_modules/wrangler/templates/middleware/middleware-ensure-req-body-drained.ts
+var drainBody2 = /* @__PURE__ */ __name(async (request, env3, _ctx, middlewareCtx) => {
+  try {
+    return await middlewareCtx.next(request, env3);
+  } finally {
+    try {
+      if (request.body !== null && !request.bodyUsed) {
+        const reader = request.body.getReader();
+        while (!(await reader.read()).done) {
+        }
+      }
+    } catch (e) {
+      console.error("Failed to drain the unused request body.", e);
+    }
+  }
+}, "drainBody");
+var middleware_ensure_req_body_drained_default2 = drainBody2;
+
+// ../../.npm/_npx/32026684e21afda6/node_modules/wrangler/templates/middleware/middleware-miniflare3-json-error.ts
+function reduceError2(e) {
+  return {
+    name: e?.name,
+    message: e?.message ?? String(e),
+    stack: e?.stack,
+    cause: e?.cause === void 0 ? void 0 : reduceError2(e.cause)
+  };
+}
+__name(reduceError2, "reduceError");
+var jsonError2 = /* @__PURE__ */ __name(async (request, env3, _ctx, middlewareCtx) => {
+  try {
+    return await middlewareCtx.next(request, env3);
+  } catch (e) {
+    const error3 = reduceError2(e);
+    const body = JSON.stringify(error3);
+    const headers3 = {
+      "Content-Type": "application/json",
+      "MF-Experimental-Error-Stack": "true"
+    };
+    const encoded = encodeURIComponent(body);
+    if (encoded.length <= 8192) {
+      headers3["MF-Experimental-Error-Stack-Payload"] = encoded;
+    }
+    return new Response(body, { status: 500, headers: headers3 });
+  }
+}, "jsonError");
+var middleware_miniflare3_json_error_default2 = jsonError2;
+
+// .wrangler/tmp/bundle-RrSMkj/middleware-insertion-facade.js
+var __INTERNAL_WRANGLER_MIDDLEWARE__2 = [
+  middleware_ensure_req_body_drained_default2,
+  middleware_miniflare3_json_error_default2
+];
+var middleware_insertion_facade_default2 = middleware_loader_entry_default;
+
+// ../../.npm/_npx/32026684e21afda6/node_modules/wrangler/templates/middleware/common.ts
+var __facade_middleware__2 = [];
+function __facade_register__2(...args) {
+  __facade_middleware__2.push(...args.flat());
+}
+__name(__facade_register__2, "__facade_register__");
+function __facade_invokeChain__2(request, env3, ctx, dispatch, middlewareChain) {
+  const [head, ...tail] = middlewareChain;
+  const middlewareCtx = {
+    dispatch,
+    next(newRequest, newEnv) {
+      return __facade_invokeChain__2(newRequest, newEnv, ctx, dispatch, tail);
+    }
+  };
+  return head(request, env3, ctx, middlewareCtx);
+}
+__name(__facade_invokeChain__2, "__facade_invokeChain__");
+function __facade_invoke__2(request, env3, ctx, dispatch, finalMiddleware) {
+  return __facade_invokeChain__2(request, env3, ctx, dispatch, [
+    ...__facade_middleware__2,
+    finalMiddleware
+  ]);
+}
+__name(__facade_invoke__2, "__facade_invoke__");
+
+// .wrangler/tmp/bundle-RrSMkj/middleware-loader.entry.ts
+var __Facade_ScheduledController__2 = class ___Facade_ScheduledController__2 {
+  constructor(scheduledTime, cron, noRetry) {
+    this.scheduledTime = scheduledTime;
+    this.cron = cron;
+    this.#noRetry = noRetry;
+  }
+  scheduledTime;
+  cron;
+  static {
+    __name(this, "__Facade_ScheduledController__");
+  }
+  #noRetry;
+  noRetry() {
+    if (!(this instanceof ___Facade_ScheduledController__2)) {
+      throw new TypeError("Illegal invocation");
+    }
+    this.#noRetry();
+  }
 };
-//# sourceMappingURL=functionsWorker-0.9609365356405641.mjs.map
+function wrapExportedHandler2(worker) {
+  if (__INTERNAL_WRANGLER_MIDDLEWARE__2 === void 0 || __INTERNAL_WRANGLER_MIDDLEWARE__2.length === 0) {
+    return worker;
+  }
+  for (const middleware of __INTERNAL_WRANGLER_MIDDLEWARE__2) {
+    __facade_register__2(middleware);
+  }
+  const fetchDispatcher = /* @__PURE__ */ __name(function(request, env3, ctx) {
+    if (worker.fetch === void 0) {
+      throw new Error("Handler does not export a fetch() function.");
+    }
+    return worker.fetch(request, env3, ctx);
+  }, "fetchDispatcher");
+  return {
+    ...worker,
+    fetch(request, env3, ctx) {
+      const dispatcher = /* @__PURE__ */ __name(function(type, init) {
+        if (type === "scheduled" && worker.scheduled !== void 0) {
+          const controller = new __Facade_ScheduledController__2(
+            Date.now(),
+            init.cron ?? "",
+            () => {
+            }
+          );
+          return worker.scheduled(controller, env3, ctx);
+        }
+      }, "dispatcher");
+      return __facade_invoke__2(request, env3, ctx, dispatcher, fetchDispatcher);
+    }
+  };
+}
+__name(wrapExportedHandler2, "wrapExportedHandler");
+function wrapWorkerEntrypoint2(klass) {
+  if (__INTERNAL_WRANGLER_MIDDLEWARE__2 === void 0 || __INTERNAL_WRANGLER_MIDDLEWARE__2.length === 0) {
+    return klass;
+  }
+  for (const middleware of __INTERNAL_WRANGLER_MIDDLEWARE__2) {
+    __facade_register__2(middleware);
+  }
+  return class extends klass {
+    #fetchDispatcher = /* @__PURE__ */ __name((request, env3, ctx) => {
+      this.env = env3;
+      this.ctx = ctx;
+      if (super.fetch === void 0) {
+        throw new Error("Entrypoint class does not define a fetch() function.");
+      }
+      return super.fetch(request);
+    }, "#fetchDispatcher");
+    #dispatcher = /* @__PURE__ */ __name((type, init) => {
+      if (type === "scheduled" && super.scheduled !== void 0) {
+        const controller = new __Facade_ScheduledController__2(
+          Date.now(),
+          init.cron ?? "",
+          () => {
+          }
+        );
+        return super.scheduled(controller);
+      }
+    }, "#dispatcher");
+    fetch(request) {
+      return __facade_invoke__2(
+        request,
+        this.env,
+        this.ctx,
+        this.#dispatcher,
+        this.#fetchDispatcher
+      );
+    }
+  };
+}
+__name(wrapWorkerEntrypoint2, "wrapWorkerEntrypoint");
+var WRAPPED_ENTRY2;
+if (typeof middleware_insertion_facade_default2 === "object") {
+  WRAPPED_ENTRY2 = wrapExportedHandler2(middleware_insertion_facade_default2);
+} else if (typeof middleware_insertion_facade_default2 === "function") {
+  WRAPPED_ENTRY2 = wrapWorkerEntrypoint2(middleware_insertion_facade_default2);
+}
+var middleware_loader_entry_default2 = WRAPPED_ENTRY2;
+export {
+  __INTERNAL_WRANGLER_MIDDLEWARE__2 as __INTERNAL_WRANGLER_MIDDLEWARE__,
+  middleware_loader_entry_default2 as default
+};
+//# sourceMappingURL=functionsWorker-0.6645425921016455.js.map

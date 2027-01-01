@@ -122,7 +122,7 @@ function renderCategory() {
   var el = document.getElementById("categoryStrip");
   if (!el) return;
   el.innerHTML = CATEGORIES.map(function(c) {
-    return '<a class="cat-card ' + c.color + (state.category === c.id ? " active" : "") + '" href="/??cat=' + c.id + '" aria-pressed="' + (state.category === c.id) + '"><span class="cat-icon">' + c.icon + '</span><span class="cat-label"><strong>' + c.label + '</strong><small>' + c.desc + '</small></span></a>';
+    return '<a class="cat-card ' + c.color + (state.category === c.id ? " active" : "") + '" href="/?cat=' + c.id + '" aria-pressed="' + (state.category === c.id) + '"><span class="cat-icon">' + c.icon + '</span><span class="cat-label"><strong>' + c.label + '</strong><small>' + c.desc + '</small></span></a>';
   }).join("");
 }
 
@@ -157,7 +157,7 @@ function fetchCatalog() {
     if (grid) grid.style.display = "none";
     if (empty) {
       empty.style.display = "block";
-      empty.innerHTML = emptyHTML("cloud", "暂时连接不上红果官网", err.message || "当前网络或官网暂不可用。", "/??cat=" + state.category + "&page=1", "重试", true);
+      empty.innerHTML = emptyHTML("cloud", "暂时连接不上红果官网", err.message || "当前网络或官网暂不可用。", "/?cat=" + state.category + "&page=1", "重试", true);
     }
   });
 }
@@ -171,7 +171,7 @@ function renderCatalog(data) {
   if (data.error && !data.items) {
     grid.style.display = "none";
     empty.style.display = "block";
-    empty.innerHTML = emptyHTML("cloud", "暂时连接不上红果官网", data.error || "当前网络或官网暂不可用。", "/??cat=" + state.category + "&page=1", "重试", true);
+    empty.innerHTML = emptyHTML("cloud", "暂时连接不上红果官网", data.error || "当前网络或官网暂不可用。", "/?cat=" + state.category + "&page=1", "重试", true);
     return;
   }
 
@@ -182,7 +182,7 @@ function renderCatalog(data) {
   if (!items.length) {
     grid.style.display = "none";
     empty.style.display = "block";
-    empty.innerHTML = emptyHTML("search", "暂无剧集", "当前分类下没有找到剧集。", "/??cat=" + state.category, "换个分类");
+    empty.innerHTML = emptyHTML("search", "暂无剧集", "当前分类下没有找到剧集。", "/?cat=" + state.category, "换个分类");
     return;
   }
 
@@ -190,7 +190,7 @@ function renderCatalog(data) {
   empty.style.display = "none";
   grid.className = "poster-grid";
   grid.innerHTML = items.map(posterHTML).join("");
-  pager.innerHTML = pagerHTML(data, state.page, "/??cat=" + state.category + (state.genre ? "&genre=" + state.genre : "") + "&sort=" + state.sort + "&page={page}");
+  pager.innerHTML = pagerHTML(data, state.page, "/?cat=" + state.category + (state.genre ? "&genre=" + state.genre : "") + "&sort=" + state.sort + "&page={page}");
 
   renderGenres(data.genres || []);
 }
@@ -200,11 +200,11 @@ function renderGenres(genres) {
   if (!el) return;
   var topGenres = genres.slice(0, 8);
   var chips = topGenres.map(function(g) {
-    return '<a class="filter-chip' + (state.genre === g.slug ? " active" : "") + '" href="/??cat=' + state.category + '&genre=' + g.slug + '" aria-pressed="' + (state.genre === g.slug) + '">' + g.label + '</a>';
+    return '<a class="filter-chip' + (state.genre === g.slug ? " active" : "") + '" href="/?cat=' + state.category + '&genre=' + g.slug + '" aria-pressed="' + (state.genre === g.slug) + '">' + g.label + '</a>';
   }).join("");
-  var allChip = '<a class="filter-chip' + (!state.genre ? " active" : "") + '" href="/??cat=' + state.category + '" aria-pressed="' + (!state.genre) + '">全部题材</a>';
+  var allChip = '<a class="filter-chip' + (!state.genre ? " active" : "") + '" href="/?cat=' + state.category + '" aria-pressed="' + (!state.genre) + '">全部题材</a>';
   if (genres.length > 8) {
-    chips += '<a class="filter-chip" href="/??cat=' + state.category + '&genre=more">更多</a>';
+    chips += '<a class="filter-chip" href="/?cat=' + state.category + '&genre=more">更多</a>';
   }
   el.innerHTML = allChip + chips;
   var note = CATEGORIES.find(function(c) { return c.id === state.category; });
@@ -231,17 +231,17 @@ function searchSubmit(e) {
   var t = String(v || "").trim();
   if (!t) { window.location.href = "search"; return; }
   var id = seriesInput(t);
-  if (id) { window.location.href = "detail??sid=" + id; return; }
+  if (id) { window.location.href = "detail?sid=" + id; return; }
   var link = shareLink(t);
   if (link) {
     apiRequest("resolve?url=" + encodeURIComponent(link)).then(function(r) {
-      if (r.seriesId) window.location.href = "detail??sid=" + r.seriesId;
+      if (r.seriesId) window.location.href = "detailsid=" + r.seriesId;
       else toast("无法识别该分享链接");
     }).catch(function() { toast("无法识别该分享链接"); });
     return;
   }
   if (t.length > 100) { toast("搜索词不能超过 100 字"); return; }
-  window.location.href = "/search??q=" + encodeURIComponent(t);
+  window.location.href = "/searchq=" + encodeURIComponent(t);
 }
 
 function init() {

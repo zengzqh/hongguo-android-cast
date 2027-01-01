@@ -101,11 +101,11 @@ function searchSubmit(e) {
   if (!t) return;
   state.input = t;
   var id = seriesInput(t);
-  if (id) { window.location.href = "detail??sid=" + id; return; }
+  if (id) { window.location.href = "detailsid=" + id; return; }
   var link = shareLink(t);
   if (link) {
     apiRequest("resolve?url=" + encodeURIComponent(link)).then(function(r) {
-      if (r.seriesId) window.location.href = "detail??sid=" + r.seriesId;
+      if (r.seriesId) window.location.href = "detailsid=" + r.seriesId;
       else toast("无法识别该分享链接");
     }).catch(function() { toast("无法识别该分享链接"); });
     return;
@@ -156,7 +156,7 @@ function fetchSearch() {
     if (grid) grid.style.display = "none";
     if (empty) {
       empty.style.display = "block";
-      empty.innerHTML = emptyHTML("cloud", "暂时无法搜索红果官网", err.message || "当前网络或官网暂不可用。", "/search??q=" + encodeURIComponent(state.query), "重试", true);
+      empty.innerHTML = emptyHTML("cloud", "暂时无法搜索红果官网", err.message || "当前网络或官网暂不可用。", "/searchq=" + encodeURIComponent(state.query), "重试", true);
     }
   });
 }
@@ -170,7 +170,7 @@ function renderSearch(data) {
   if (data.error && !data.items) {
     grid.style.display = "none";
     empty.style.display = "block";
-    empty.innerHTML = emptyHTML("cloud", "暂时无法搜索红果官网", data.error || "当前网络或官网暂不可用。", "/search??q=" + encodeURIComponent(state.query), "重试", true);
+    empty.innerHTML = emptyHTML("cloud", "暂时无法搜索红果官网", data.error || "当前网络或官网暂不可用。", "/searchq=" + encodeURIComponent(state.query), "重试", true);
     return;
   }
 
@@ -186,7 +186,7 @@ function renderSearch(data) {
   grid.className = "poster-grid";
   grid.innerHTML = data.items.map(posterHTML).join("");
   pager.style.display = "block";
-  pager.innerHTML = pagerHTML(data, state.page, "/search??q=" + encodeURIComponent(state.query) + "&page={page}");
+  pager.innerHTML = pagerHTML(data, state.page, "/searchq=" + encodeURIComponent(state.query) + "&page={page}");
 }
 
 function clearSearchHistory() {

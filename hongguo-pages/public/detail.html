@@ -79,7 +79,7 @@ function fetchDetail() {
     renderDetail();
     if (detailState.activeEpisode) fetchPlayback(detailState.activeEpisode);
   }).catch(function(err) {
-    renderError(err.message || "加载失败", "detail??sid=" + detailState.seriesId);
+    renderError(err.message || "加载失败", "detail?sid=" + detailState.seriesId);
   });
 }
 
