@@ -1,0 +1,2 @@
+/hero.jpg /hero.jpg 200
+/api/* /api/:splat 200
