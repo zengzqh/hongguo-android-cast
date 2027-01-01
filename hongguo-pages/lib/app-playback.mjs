@@ -195,7 +195,7 @@ async function mediaUrl(value, keySeed) {
   const length = Math.floor((bytes.length - 4) / 16) * 16;
   try {
     const key = await crypto.subtle.importKey('raw', hash2.slice(0, 16), { name: 'AES-CBC', iv: hash2.slice(16, 32) }, false, ['decrypt']);
-    const plaintext = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv: hash2.slice(16, 32) }, key, bytes.slice(4, 4 + length)));
+    let plaintext = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv: hash2.slice(16, 32) }, key, bytes.slice(4, 4 + length)));
     const padding = plaintext[plaintext.length - 1];
     if (padding >= 1 && padding <= 16 && padding <= plaintext.length && plaintext.slice(-padding).every(b => b === padding)) plaintext = plaintext.slice(0, -padding);
     while (plaintext.length && plaintext[plaintext.length - 1] === 0) plaintext = plaintext.slice(0, -1);
