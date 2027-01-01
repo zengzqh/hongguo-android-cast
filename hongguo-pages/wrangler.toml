@@ -6,7 +6,6 @@ pages_build_output_dir = "./public"
 
 [env.production]
 name = "hongguo-pages"
-
 [vars]
 ACCESS_PASSWORD = "your-access-password-here"
 SITE = "https://hongguoduanju.com"
