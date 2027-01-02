@@ -67,3 +67,9 @@
 
 /* Pager at the top of the film list: easy to reach with a remote or a short scroll. */
 .cms-browser .pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 10px 0; font-size: 12px; color: #aeb4c3; }
+
+/* On-screen page scroll (cursor / remote). Hidden on phones, where touch scrolling is used. */
+.page-scroll { position: fixed; right: 26px; bottom: 26px; z-index: 6; display: flex; flex-direction: column; gap: 10px; }
+.page-scroll-button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 62px; height: 62px; border-radius: 50%; border: 1px solid #3a3f4d; background: #1f2230e6; color: #f4f4f7; font-size: 11px; cursor: pointer; box-shadow: 0 6px 18px #0008; }
+.page-scroll-button:hover, .page-scroll-button:focus-visible { background: #2b1d24; color: #ff776b; border-color: #694149; outline: none; }
+@media (max-width: 650px) { .page-scroll { display: none; } }

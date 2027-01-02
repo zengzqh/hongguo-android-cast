@@ -107,6 +107,17 @@ try {
   await page.getByRole('alert').waitFor({ timeout: 45_000 });
   await page.screenshot({ path: path.join(shots, 'sources.png'), fullPage: true });
 
+  // Remote / cursor scrolling: the on-screen 下翻/上翻 buttons and the arrow keys move the page.
+  const scrollOf = () => page.evaluate(() => document.querySelector('.main-content').scrollTop);
+  await page.evaluate(() => document.querySelector('.main-content').scrollTo(0, 0));
+  await page.getByRole('button', { name: '下翻' }).click();
+  await page.waitForFunction(() => document.querySelector('.main-content').scrollTop > 100, null, { timeout: 5000 });
+  const afterDown = await scrollOf();
+  await page.getByRole('button', { name: '上翻' }).click();
+  await page.waitForFunction(value => document.querySelector('.main-content').scrollTop < value, afterDown, { timeout: 5000 });
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(value => document.querySelector('.main-content').scrollTop > value, await scrollOf(), { timeout: 5000 });
+
   // TVBox config: supported sites are listed, unsupported ones are explained.
   await page.getByRole('tab', { name: 'TVBox 配置' }).click();
   await page.getByLabel('TVBox 配置地址（JSON）').fill('https://config.example.com/tv.json');
