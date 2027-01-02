@@ -4,6 +4,8 @@ import { api, coverProxy, mediaError, mediaHref, seriesInput, shareLink } from '
 import { compact, readPreferenceStore, readStore, saveFavorite, saveHistory, timeText, writeStore } from './storage.js';
 import { DEFAULT_PREFERENCES, normalizePreferences } from './preferences.js';
 import { AuthPanel, SettingsPanel } from './account.jsx';
+import LivePage from './live.jsx';
+import SourcesPage from './sources.jsx';
 
 const CATEGORIES = [
   { id: 'real-drama', label: '真人剧', short: '真人', icon: 'film', description: '都市情感 · 甜宠逆袭', color: 'real' },
@@ -20,8 +22,10 @@ const NAV = [
   { id: 'search', label: '搜索', short: '搜索', icon: 'search' },
   { id: 'library', label: '我的追剧', short: '追剧', icon: 'heart' },
   { id: 'history', label: '观看历史', short: '历史', icon: 'history' },
+  { id: 'live', label: '直播', short: '直播', icon: 'tv' },
+  { id: 'sources', label: '影视源', short: '影视', icon: 'film' },
 ];
-const TITLES = { discover: '发现短剧', rank: '热播榜', search: '搜索短剧', library: '我的追剧', history: '观看历史', login: '访问登录', settings: '设置' };
+const TITLES = { discover: '发现短剧', rank: '热播榜', search: '搜索短剧', library: '我的追剧', history: '观看历史', live: '直播', sources: '影视源', login: '访问登录', settings: '设置' };
 const SUGGESTIONS = ['甜宠', '逆袭', '都市', '古装', '重生', '悬疑'];
 const HERO = [
   { first: '好剧开场，', second: '一集入坑。', text: '甜宠、逆袭、悬疑……好故事不止一种。', sub: '打开红果，发现你的下一部心头好。' },
@@ -362,6 +366,8 @@ export default function App() {
       <main ref={contentRef} className="main-content" id="main-content">
         {(gated || view === 'login') && <AuthPanel key={displayedView} sessionInfo={{ ...sessionInfo, checking: !sessionReady }} onAuthenticated={authenticated} notify={notify} retrySession={() => setSessionRevision(value => value + 1)} />}
         {!gated && view === 'settings' && <SettingsPanel preferences={preferences} onPreferences={setPreferences} navigate={navigate} notify={notify} clearData={clearData} counts={{ history: history.length, favorites: favorites.length, search: searchHistory.length }} onAbout={() => setAbout(true)} />}
+        {!gated && view === 'live' && <LivePage notify={notify} />}
+        {!gated && view === 'sources' && <SourcesPage notify={notify} />}
         {!gated && view === 'discover' && <>
           <section className="hero" aria-label="红果短剧网页版"><img src="./hero.jpg" alt="" fetchPriority="high" /><div className="hero-shade" /><div className="hero-content"><div className="hero-kicker"><span><i /></span>红果短剧 <b>·</b> 网页版</div><h1>{HERO[heroSlide].first}<br /><em>{HERO[heroSlide].second}</em></h1><p>{HERO[heroSlide].text}<br className="hero-break" />{HERO[heroSlide].sub}</p><div className="hero-actions"><button type="button" className="button primary" onClick={explore}><Icon name="play" size={21} />开始探索</button><button type="button" className="button hero-secondary" onClick={() => navigate('rank')}><Icon name="flame" size={21} />查看热播榜</button></div><div className="hero-foot"><span><i />无需安装</span><b /> <span>随时继续观看</span></div></div><div className="hero-index"><span>{String(heroSlide + 1).padStart(2, '0')}</span><i /><button type="button" aria-label="下一条推荐语" onClick={() => setHeroSlide(value => (value + 1) % HERO.length)}>03</button></div><div className="hero-caption"><span>SHORT DRAMA</span><span>好故事，正在发生。</span></div></section>
           <div className="category-strip" aria-label="短剧类型">{CATEGORIES.map(item => <button type="button" key={item.id} className={`category-card ${item.color}${category === item.id ? ' selected' : ''}`} aria-pressed={category === item.id} onClick={() => changeCategory(item.id)}><span className="category-icon"><Icon name={item.icon} size={23} /></span><span><strong>{item.label}</strong><small>{item.description}</small></span><Icon name="chevron" size={19} /></button>)}</div>

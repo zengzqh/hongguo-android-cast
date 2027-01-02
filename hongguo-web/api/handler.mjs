@@ -9,6 +9,7 @@ import { appSearch, packSearchCursor, searchCursor, unpackSearchCursor } from '.
 import { getMedia, identityRow, identityStatus, resetIdentity, saveMedia } from './playback-store.mjs';
 import { packMediaToken, unpackMediaToken } from './playback-token.mjs';
 import { decryptCenc, MAX_CENC_FILE } from './cenc.mjs';
+import { handleLive } from './live.mjs';
 
 const cache = new Map();
 const pending = new Map();
@@ -500,6 +501,8 @@ export async function handleApi(request, options = {}) {
     if (playbackMatch) return await playback(fetcher, request, playbackMatch[1], playbackMatch[2], account, accessPassword(options));
     const mediaMatch = /^\/api\/media\/([^/]+)\/([^/]+)$/.exec(path);
     if (mediaMatch) return await media(fetcher, request, mediaMatch[1], mediaMatch[2], account, accessPassword(options));
+    const live = await handleLive(request, url, path, fetcher);
+    if (live) return live;
     return json({ error: '接口不存在' }, 404);
   } catch (error) { return errorReply(error); }
 }

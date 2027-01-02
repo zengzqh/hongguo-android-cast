@@ -6,6 +6,7 @@ import './style.css';
 import './account.css';
 // Keep after the base sheets: fallbacks for old WebViews (Android 6) override layout only when needed.
 import './legacy.css';
+import './live.css';
 import { markLegacyFeatures } from './legacy-features.js';
 
 markLegacyFeatures();

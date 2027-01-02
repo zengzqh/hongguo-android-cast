@@ -1,0 +1,45 @@
+/* Live TV and film sources (src/live.jsx, src/sources.jsx, src/media.jsx). */
+.live-grid { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.live-panel, .live-main { min-width: 0; }
+.live-form { display: grid; gap: 10px; margin-bottom: 14px; }
+.live-form label { display: grid; gap: 6px; font-size: 12px; color: #c9cdd9; font-weight: 600; min-width: 0; }
+.live-form input, .live-search, .live-paste textarea, .page-search input { width: 100%; min-width: 0; height: 38px; border-radius: 7px; border: 1px solid #353b4a; background: #12151d; color: #f4f4f7; padding: 0 11px; font-size: 12px; }
+.live-paste { margin-bottom: 14px; font-size: 12px; color: #c9cdd9; }
+.live-paste summary { cursor: pointer; margin-bottom: 8px; }
+.live-paste textarea { height: auto; padding: 9px 11px; font-family: ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+.live-paste .button { margin-top: 8px; }
+.live-sources, .source-list, .channel-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.live-sources li, .source-list li { display: flex; gap: 6px; align-items: stretch; }
+.live-sources button, .source-list button { flex: 1; min-width: 0; text-align: left; padding: 9px 11px; border-radius: 7px; background: #1b1e27; border: 1px solid #2a2e3a; color: #d7dae4; font-size: 12px; display: grid; gap: 3px; }
+.source-list button strong { font-weight: 650; }
+.source-list small { color: #858b9b; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-sources button.active, .source-list button.active, .channel-list button.active { border-color: #694149; background: #2b2028; color: #ff776b; }
+.source-disabled { flex: 1; padding: 9px 11px; border: 1px dashed #343844; border-radius: 7px; color: #727786; display: grid; gap: 3px; font-size: 12px; }
+.source-disabled small { font-size: 10px; }
+.source-tabs { margin-bottom: 14px; }
+.live-now { margin-bottom: 14px; }
+.live-now p { display: flex; align-items: center; gap: 7px; margin: 9px 0 0; font-size: 12px; color: #c9cdd9; }
+.live-now p span { color: #727786; margin-left: 6px; }
+.live-tools { display: grid; gap: 10px; margin-bottom: 12px; }
+.live-tools .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.live-tools .filter-chips button { padding: 5px 10px; border-radius: 6px; border: 1px solid #2f3340; background: #1b1e27; color: #b9bdca; font-size: 11px; }
+.live-tools .filter-chips button.active { border-color: #694149; background: #2b2028; color: #ff776b; }
+.channel-list { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; max-height: 70vh; overflow: auto; }
+.channel-list button { width: 100%; display: flex; align-items: center; gap: 9px; text-align: left; padding: 7px 9px; border-radius: 7px; background: #1b1e27; border: 1px solid #2a2e3a; color: #d7dae4; }
+.channel-list img, .channel-logo { width: 34px; height: 34px; border-radius: 6px; object-fit: contain; background: #232733; flex: none; display: grid; place-items: center; color: #858b9b; }
+.channel-list strong { display: block; font-size: 12px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel-list small { display: block; font-size: 10px; color: #858b9b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stream-player { position: relative; background: #0c0e14; border-radius: 8px; overflow: hidden; }
+.stream-player video { width: 100%; max-height: 62vh; display: block; background: #000; }
+.stream-error { margin: 0; padding: 9px 12px; color: #ff8d84; font-size: 12px; background: #2b1d22; }
+.cms-browser { margin-top: 16px; display: grid; gap: 12px; }
+.cms-browser .page-search button { height: 38px; }
+.cms-detail { display: grid; gap: 10px; padding: 16px; border-radius: 10px; background: #191c25; border: 1px solid #2c303d; }
+.cms-detail header { display: flex; align-items: baseline; gap: 10px; }
+.cms-detail h3 { font-size: 16px; }
+.cms-detail header span { font-size: 11px; color: #ff8d84; }
+.cms-desc { font-size: 12px; line-height: 1.7; color: #b9bdca; margin: 0; }
+.cms-group h4 { font-size: 12px; color: #c9cdd9; margin: 4px 0 8px; }
+.cms-group .episode-grid button.active { border-color: #694149; color: #ff776b; background: #2b2028; }
+.source-form { max-width: 520px; }
+@media (max-width: 800px) { .live-grid { grid-template-columns: 1fr; } }
