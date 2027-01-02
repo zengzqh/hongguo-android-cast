@@ -1,7 +1,7 @@
 // Live (M3U) playlists, the generic stream proxy, Apple CMS source browsing and TVBox JSON configs.
 // Every route runs behind the site password (handleApi checks the session first). Each upstream URL
 // must pass publicUrl() and every redirect hop is checked again before it is followed.
-import { MAX_CONFIG, MAX_PLAYLIST, parseCmsEpisodes, parseCmsList, parseM3u, parseTvBoxConfig, publicUrl, rewritePlaylist } from './live-core.mjs';
+import { MAX_CONFIG, MAX_PLAYLIST, coverUrl, parseCmsEpisodes, parseCmsList, parseM3u, parseTvBoxConfig, publicUrl, rewritePlaylist } from './live-core.mjs';
 
 const UA = 'Mozilla/5.0 (Linux; Android 6.0; Nexus 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0 Mobile Safari/537.36';
 const TIMEOUT = 15_000;
@@ -121,7 +121,7 @@ async function cmsListRoute(fetcher, request, url) {
   const api = url.searchParams.get('api') || '';
   const keyword = (url.searchParams.get('wd') || '').slice(0, 80);
   const payload = await cmsFetch(fetcher, api, { ac: 'list', t: (url.searchParams.get('t') || '').replace(/[^\d]/g, '').slice(0, 10), pg: page(url.searchParams.get('pg')), wd: keyword });
-  const parsed = parseCmsList(payload);
+  const parsed = parseCmsList(payload, api);
   if (!parsed) throw fail('影视源返回的列表格式不正确', 502, 'CMS_FORMAT');
   return json(parsed);
 }
@@ -136,7 +136,7 @@ async function cmsDetailRoute(fetcher, request, url) {
   return json({
     id: String(row.vod_id ?? id),
     title: String(row.vod_name || '').trim(),
-    cover: publicUrl(String(row.vod_pic || '')),
+    cover: coverUrl(row.vod_pic, api),
     remarks: String(row.vod_remarks || ''),
     actor: String(row.vod_actor || '').slice(0, 200),
     director: String(row.vod_director || '').slice(0, 200),

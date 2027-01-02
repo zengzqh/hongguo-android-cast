@@ -131,3 +131,9 @@ test('built-in live and TVBox lists match the app: 4 public playlists, 55 provin
   assert.equal(TVBOX_PRESETS.length, 6);
   assert.ok(TVBOX_PRESETS.every(row => publicUrl(row.url)), 'every built-in TVBox preset is a public URL');
 });
+
+test('CMS covers: relative art is resolved against the API host, unsafe art is dropped', () => {
+  const list = parseCmsList({ list: [{ vod_id: 1, vod_name: '甲', vod_pic: '/upload/a.jpg' }, { vod_id: 2, vod_name: '乙', vod_pic: 'http://192.168.1.2/b.jpg' }] }, 'https://api.example.com/api.php/provide/vod/');
+  assert.equal(list.items[0].cover, 'https://api.example.com/upload/a.jpg');
+  assert.equal(list.items[1].cover, '');
+});

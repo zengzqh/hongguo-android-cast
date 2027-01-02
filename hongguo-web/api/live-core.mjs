@@ -192,7 +192,14 @@ const decode = value => {
 };
 
 // Apple CMS list/detail payloads (ac=list, ac=detail). Returns normalized items.
-export function parseCmsList(value) {
+// Cover art may be relative to the API host (some maccms sites return "/upload/..."), so resolve it first.
+export function coverUrl(value, base = '') {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  try { return publicUrl(base ? new URL(raw, base).href : raw); } catch { return ''; }
+}
+
+export function parseCmsList(value, base = '') {
   if (!value || typeof value !== 'object') return null;
   const rows = Array.isArray(value.list) ? value.list : [];
   return {
@@ -203,7 +210,7 @@ export function parseCmsList(value) {
     items: rows.slice(0, 200).map(row => ({
       id: String(row.vod_id ?? ''),
       title: String(row.vod_name || '').trim(),
-      cover: publicUrl(String(row.vod_pic || '')),
+      cover: coverUrl(row.vod_pic, base),
       remarks: String(row.vod_remarks || ''),
       category: String(row.type_name || ''),
       year: String(row.vod_year || ''),

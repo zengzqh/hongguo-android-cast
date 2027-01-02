@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import { readStore, writeStore } from './storage.js';
 import { CMS_PRESETS, TVBOX_PRESETS } from '../api/live-core.mjs';
-import { StreamPlayer } from './media.jsx';
+import { StreamPlayer, streamHref } from './media.jsx';
 import Icon from './icons.jsx';
 
 const CUSTOM_KEY = 'cms-custom';
@@ -188,7 +188,7 @@ function CmsBrowser({ source }) {
     {error && <div className="inline-error"><span>{error}</span></div>}
     {list && !loading && !list.items.length && <p className="count-note">没有找到相关影片。</p>}
     {list?.items?.length > 0 && <div className="poster-grid">{list.items.map(row => <button type="button" key={row.id} className="poster" onClick={() => open(row)} aria-label={`打开${row.title}`}>
-      <span className="poster-art">{row.cover ? <img src={row.cover} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="poster-placeholder"><Icon name="film" size={32} /><span>暂无封面</span></span>}
+      <span className="poster-art">{row.cover ? <img src={streamHref(row.cover)} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }} /> : <span className="poster-placeholder"><Icon name="film" size={32} /><span>暂无封面</span></span>}
         {row.remarks && <span className="poster-label">{row.remarks}</span>}</span>
       <strong title={row.title}>{row.title}</strong>
       <span className="poster-caption">{[row.category, row.year].filter(Boolean).join(' · ') || '影视'}</span>
