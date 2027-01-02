@@ -168,12 +168,16 @@ function CmsBrowser({ source }) {
     try {
       const data = await api(`cms/detail?${new URLSearchParams({ api: source.api, id: row.id })}`);
       setDetail(data);
-      const first = data.sources?.[0]?.episodes?.[0];
       setPlayFailed('');
-      if (first) setPlaying({ name: first.name, url: first.url, referer: first.referer || '', from: data.sources[0].name, tries: 0 });
     } catch (failure) { setDetail({ id: row.id, title: row.title, sources: [], error: failure.message }); }
     finally { setDetailLoading(false); }
   };
+
+  const pager = list && list.pageCount > 1 && <div className="pager">
+    <button type="button" className="button secondary small" disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button>
+    <span>第 {page} 页 / 共 {list.pageCount} 页</span>
+    <button type="button" className="button secondary small" disabled={page >= list.pageCount} onClick={() => setPage(page + 1)}>下一页</button>
+  </div>;
 
   return <div className="cms-browser">
     <form className="page-search" onSubmit={event => { event.preventDefault(); setPage(1); setQuery(keyword.trim()); }} role="search">
@@ -188,17 +192,14 @@ function CmsBrowser({ source }) {
     {loading && <p className="count-note" role="status">正在读取 {source.name}…</p>}
     {error && <div className="inline-error"><span>{error}</span></div>}
     {list && !loading && !list.items.length && <p className="count-note">没有找到相关影片。</p>}
+    {list?.items?.length > 0 && pager}
     {list?.items?.length > 0 && <div className="poster-grid">{list.items.map(row => <button type="button" key={row.id} className="poster" onClick={() => open(row)} aria-label={`打开${row.title}`}>
       <span className="poster-art">{row.cover ? <img src={streamHref(row.cover)} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }} /> : <span className="poster-placeholder"><Icon name="film" size={32} /><span>暂无封面</span></span>}
         {row.remarks && <span className="poster-label">{row.remarks}</span>}</span>
       <strong title={row.title}>{row.title}</strong>
       <span className="poster-caption">{[row.category, row.year].filter(Boolean).join(' · ') || '影视'}</span>
     </button>)}</div>}
-    {list && list.pageCount > 1 && <div className="pager">
-      <button type="button" className="button secondary small" disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button>
-      <span>第 {page} 页 / 共 {list.pageCount} 页</span>
-      <button type="button" className="button secondary small" disabled={page >= list.pageCount} onClick={() => setPage(page + 1)}>下一页</button>
-    </div>}
+    {pager}
     {detail && <div className="cms-detail" ref={panelRef}>
       <header><h3>{detail.title}</h3>{detail.remarks && <span>{detail.remarks}</span>}</header>
       {detailLoading && <p className="count-note" role="status">正在读取分集…</p>}

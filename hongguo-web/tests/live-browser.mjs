@@ -99,7 +99,10 @@ try {
   // The opened detail panel must be in the visible viewport, not left below the poster grid.
   await page.waitForFunction(() => { const box = document.querySelector('.cms-detail')?.getBoundingClientRect(); return box && box.top >= -5 && box.top < window.innerHeight; }, null, { timeout: 5000 });
   assert.equal(await page.locator('.cms-detail .episode-grid button').count(), 2);
-  // Both test episodes fail to load, so playback moves to the next episode and then reports the failure.
+  // The episode list shows first; choosing the first episode starts playback. Both test episodes fail to load,
+  // so playback moves to the next episode and then reports the failure.
+  assert.equal(await page.locator('.cms-detail .stream-player').count(), 0, 'no player until an episode is chosen');
+  await page.locator('.cms-detail .episode-grid button').first().click();
   await page.getByText('已自动切换到下一集').waitFor({ timeout: 45_000 });
   await page.getByRole('alert').waitFor({ timeout: 45_000 });
   await page.screenshot({ path: path.join(shots, 'sources.png'), fullPage: true });
