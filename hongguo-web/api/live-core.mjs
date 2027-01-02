@@ -4,15 +4,29 @@ export const MAX_CHANNELS = 5000;
 export const MAX_PLAYLIST = 4 * 1024 * 1024;
 export const MAX_CONFIG = 2 * 1024 * 1024;
 
-// Built-in Apple CMS (maccms) provide/vod JSON endpoints, mirrored from scripts/maccms-providers.json.
+// Built-in film sources: the "精选直连仓" pack shipped in the app (TvBoxPresets.builtinMacCmsJson),
+// 20 Apple CMS (maccms) JSON sites. Same ids, names and API URLs as the app.
 export const CMS_PRESETS = Object.freeze([
-  { id: 'lzzy', name: '量子资源', api: 'https://cj.lziapi.com/api.php/provide/vod/' },
-  { id: 'bfzy', name: '暴风资源', api: 'https://bfzyapi.com/api.php/provide/vod/' },
-  { id: 'ffzy', name: '非凡资源', api: 'https://cj.ffzyapi.com/api.php/provide/vod/' },
-  { id: 'jszy', name: '极速资源', api: 'https://jszyapi.com/api.php/provide/vod/' },
-  { id: 'hnzy', name: '红牛资源', api: 'https://hongniuzy2.com/api.php/provide/vod/' },
-  { id: 'modu', name: '魔都资源', api: 'https://www.mdzyapi.com/api.php/provide/vod/' },
-  { id: 'zy360', name: '360资源', api: 'https://360zy.com/api.php/provide/vod/' },
+  { id: "hnzy", name: "红牛资源", api: "https://www.hongniuzy2.com/api.php/provide/vod/" },
+  { id: "modu", name: "魔都资源", api: "https://www.mdzyapi.com/api.php/provide/vod/" },
+  { id: "zy360", name: "360资源", api: "https://360zy.com/api.php/provide/vod/" },
+  { id: "ryzy", name: "如意资源", api: "https://cj.rycjapi.com/api.php/provide/vod/" },
+  { id: "jyzy", name: "金鹰资源", api: "https://jyzyapi.com/provide/vod/" },
+  { id: "yhzy", name: "樱花资源", api: "https://m3u8.apiyhzy.com/api.php/provide/vod/" },
+  { id: "ikun", name: "爱坤资源", api: "https://ikunzyapi.com/api.php/provide/vod/" },
+  { id: "ffzy", name: "非凡资源", api: "https://cj.ffzyapi.com/api.php/provide/vod/" },
+  { id: "lzzy", name: "量子资源", api: "https://cj.lziapi.com/api.php/provide/vod/" },
+  { id: "bfzy", name: "暴风资源", api: "https://bfzyapi.com/api.php/provide/vod/" },
+  { id: "jszy", name: "极速资源", api: "https://jszyapi.com/api.php/provide/vod/" },
+  { id: "snzy", name: "索尼资源", api: "https://suoniapi.com/api.php/provide/vod/" },
+  { id: "wjzy", name: "无尽资源", api: "https://api.wujinapi.me/api.php/provide/vod/" },
+  { id: "zdzy", name: "最大资源", api: "https://api.zuidapi.com/api.php/provide/vod/" },
+  { id: "gszy", name: "光速资源", api: "https://api.guangsuapi.com/api.php/provide/vod/" },
+  { id: "sdzy", name: "闪电资源", api: "https://sdzyapi.com/api.php/provide/vod/" },
+  { id: "hhzy", name: "豪华资源", api: "https://hhzyapi.com/api.php/provide/vod/" },
+  { id: "sbzy", name: "速播资源", api: "https://subocaiji.com/api.php/provide/vod/" },
+  { id: "mtzy", name: "茅台资源", api: "https://caiji.maotaizy.cc/api.php/provide/vod/" },
+  { id: "dytt", name: "电影天堂", api: "https://caiji.dyttzyapi.com/api.php/provide/vod/" },
 ]);
 
 const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;

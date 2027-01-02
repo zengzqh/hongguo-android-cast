@@ -87,7 +87,7 @@ try {
   // Film sources: built-in CMS source browse and episode list.
   await page.goto(`${origin}/#sources`, { waitUntil: 'networkidle' });
   await page.getByRole('heading', { name: '影视源', exact: true }).waitFor();
-  assert.equal(await page.locator('.source-list button').count(), 7, 'seven built-in CMS sources');
+  assert.equal(await page.locator('.source-list button').count(), 20, 'twenty built-in CMS sources from the app pack');
   await page.getByRole('button', { name: /量子资源/ }).click();
   await page.getByRole('button', { name: '打开样片甲' }).waitFor();
   assert.ok(calls.some(item => item.startsWith('/api/cms/list') && item.includes('pg=1')), 'list request made');

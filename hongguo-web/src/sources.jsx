@@ -8,7 +8,7 @@ import Icon from './icons.jsx';
 const CUSTOM_KEY = 'cms-custom';
 const TVBOX_KEY = 'tvbox-configs';
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-const TABS = [['builtin', '内置影视源'], ['custom', '自定义接口'], ['tvbox', 'TVBox 配置']];
+const TABS = [['builtin', '应用内置源'], ['custom', '自定义接口'], ['tvbox', 'TVBox 配置']];
 
 // Film sources: Apple CMS (maccms) JSON APIs, browsed through the server proxy.
 export default function SourcesPage({ notify }) {
@@ -25,7 +25,7 @@ export default function SourcesPage({ notify }) {
     <div className="filter-chips source-tabs" role="tablist">
       {TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{label}</button>)}
     </div>
-    {tab === 'builtin' && <ul className="source-list">{CMS_PRESETS.map(row => <li key={row.id}><button type="button" className={source?.api === row.api ? 'active' : ''} onClick={() => choose(row)}><strong>{row.name}</strong><small>苹果 CMS · 内置</small></button></li>)}</ul>}
+    {tab === 'builtin' && <><p className="count-note">与应用「精选直连仓」相同的 {CMS_PRESETS.length} 个站点，无需添加。</p><ul className="source-list">{CMS_PRESETS.map(row => <li key={row.id}><button type="button" className={source?.api === row.api ? 'active' : ''} onClick={() => choose(row)}><strong>{row.name}</strong><small>应用内置 · 苹果 CMS</small></button></li>)}</ul></>}
     {tab === 'custom' && <CustomSources custom={custom} saveCustom={saveCustom} choose={choose} selected={source} />}
     {tab === 'tvbox' && <TvBoxConfigs choose={choose} saveCustom={saveCustom} custom={custom} notify={notify} />}
     {source && <CmsBrowser key={source.api} source={source} />}
