@@ -115,6 +115,21 @@ try {
   const afterDown = await scrollOf();
   await page.getByRole('button', { name: '上翻' }).click();
   await page.waitForFunction(value => document.querySelector('.main-content').scrollTop < value, afterDown, { timeout: 5000 });
+  // Holding the button keeps scrolling; the pad can be dragged by its grip.
+  await page.evaluate(() => document.querySelector('.main-content').scrollTo(0, 0));
+  const downButton = await page.getByRole('button', { name: '下翻' }).boundingBox();
+  await page.mouse.move(downButton.x + downButton.width / 2, downButton.y + downButton.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+  assert.ok(await scrollOf() > afterDown, 'holding 下翻 scrolls continuously');
+  const grip = await page.locator('.page-scroll-grip').boundingBox();
+  const topBefore = await page.locator('.page-scroll').evaluate(el => el.style.top);
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 120, { steps: 6 });
+  await page.mouse.up();
+  assert.notEqual(await page.locator('.page-scroll').evaluate(el => el.style.top), topBefore, 'grip drag moves the pad');
   await page.keyboard.press('ArrowDown');
   await page.waitForFunction(value => document.querySelector('.main-content').scrollTop > value, await scrollOf(), { timeout: 5000 });
 
