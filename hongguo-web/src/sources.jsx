@@ -136,11 +136,12 @@ function CmsBrowser({ source }) {
   const [detailLoading, setDetailLoading] = useState(false);
   const [playing, setPlaying] = useState(null);
   const [playFailed, setPlayFailed] = useState('');
-  const detailRef = useRef(null);
+  const panelRef = useRef(null);
   const flat = detail?.sources?.flatMap(group => group.episodes.map(episode => ({ ...episode, from: group.name }))) || [];
+  // The detail panel sits below the poster grid; bring it into view when a poster is opened.
   useEffect(() => {
-    if (detail?.id && detailRef.current) detailRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }, [detail?.id]);
+    if (detail) panelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [detail]);
   // A line that fails to play moves on to the next episode (at most three automatic switches per pick).
   const onPlayFailed = message => {
     const index = flat.findIndex(item => item.url === playing?.url);
@@ -174,7 +175,7 @@ function CmsBrowser({ source }) {
     finally { setDetailLoading(false); }
   };
 
-  return <div className="cms-browser" ref={detailRef}>
+  return <div className="cms-browser">
     <form className="page-search" onSubmit={event => { event.preventDefault(); setPage(1); setQuery(keyword.trim()); }} role="search">
       <Icon name="search" size={21} />
       <input value={keyword} onChange={event => setKeyword(event.target.value)} placeholder={`在 ${source.name} 中搜索`} aria-label="搜索影视" maxLength={80} />
@@ -198,7 +199,7 @@ function CmsBrowser({ source }) {
       <span>第 {page} 页 / 共 {list.pageCount} 页</span>
       <button type="button" className="button secondary small" disabled={page >= list.pageCount} onClick={() => setPage(page + 1)}>下一页</button>
     </div>}
-    {detail && <div className="cms-detail">
+    {detail && <div className="cms-detail" ref={panelRef}>
       <header><h3>{detail.title}</h3>{detail.remarks && <span>{detail.remarks}</span>}</header>
       {detailLoading && <p className="count-note" role="status">正在读取分集…</p>}
       {detail.error && <div className="inline-error"><span>{detail.error}</span></div>}

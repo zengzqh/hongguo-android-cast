@@ -96,6 +96,8 @@ try {
   assert.ok(calls.some(item => item.startsWith('/api/cms/list') && item.includes('pg=1')), 'list request made');
   await page.getByRole('button', { name: '打开样片甲' }).click();
   await page.locator('.cms-detail .episode-grid button').first().waitFor();
+  // The opened detail panel must be in the visible viewport, not left below the poster grid.
+  await page.waitForFunction(() => { const box = document.querySelector('.cms-detail')?.getBoundingClientRect(); return box && box.top >= -5 && box.top < window.innerHeight; }, null, { timeout: 5000 });
   assert.equal(await page.locator('.cms-detail .episode-grid button').count(), 2);
   // Both test episodes fail to load, so playback moves to the next episode and then reports the failure.
   await page.getByText('已自动切换到下一集').waitFor({ timeout: 45_000 });
