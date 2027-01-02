@@ -43,7 +43,7 @@ export default function PageScrollButtons({ targetRef }) {
 
   const page = direction => {
     const node = targetRef.current;
-    if (node) node.scrollBy({ top: direction * Math.round(node.clientHeight * 0.9), behavior: 'smooth' });
+    if (node) node.scrollBy({ top: direction * Math.round(node.clientHeight * 0.4), behavior: 'smooth' });
   };
 
   function stopHold() {
