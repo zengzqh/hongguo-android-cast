@@ -30,6 +30,13 @@ const HERO = [
 ];
 const REPO = 'https://github.com/zengzqh/hongguo-android-cast';
 
+// Element.scrollTo arrived in Chrome 61; older WebViews (Android 6) only get the scrollTop fallback.
+function scrollToTop(element) {
+  if (!element) return;
+  if (typeof element.scrollTo === 'function') element.scrollTo({ top: 0, behavior: 'instant' });
+  else element.scrollTop = 0;
+}
+
 function initialRoute() {
   const raw = window.location.hash.slice(1);
   const series = raw.match(/^series\/([1-9]\d{0,29})$/)?.[1] || new URLSearchParams(window.location.search).get('series');
@@ -290,7 +297,7 @@ export default function App() {
     if (id === 'register') id = 'login';
     setView(id); setSelected(null);
     window.history.pushState(null, '', `${window.location.pathname}#${id}`);
-    contentRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+    scrollToTop(contentRef.current);
   };
   useEffect(() => {
     if (sessionInfo.user && view === 'login') navigate('discover');
@@ -331,7 +338,7 @@ export default function App() {
     setQuery(text); setSearchPage(1); setView('search'); setSelected(null);
     window.history.pushState(null, '', `${window.location.pathname}#search?q=${encodeURIComponent(text)}`);
     if (preferences.rememberSearch) setSearchHistory(value => [text, ...value.filter(row => row !== text)].slice(0, 12));
-    contentRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+    scrollToTop(contentRef.current);
   };
   const changeCategory = id => { setCategory(id); setGenre(''); setPage(1); setSort('default'); };
   const explore = () => { if (view !== 'discover') navigate('discover'); setTimeout(() => document.getElementById('browse')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };

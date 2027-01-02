@@ -100,6 +100,12 @@ npm run deploy
 
 首次使用时需在 Cloudflare 创建或确认 Pages 项目 `hongguo-web` 并设置 Production 环境变量 `SITE_PASSWORD`。`npm run deploy` 先构建，再执行 `wrangler pages deploy dist --project-name hongguo-web --branch main`，明确发布到 `main` 对应的生产环境。
 
+## Android 6 兼容
+
+- 构建同时输出原生模块包（现代浏览器）和 `nomodule` ES5/SystemJS 旧版包（Chrome 52 级别 WebView，即 Android 6.0 默认内核），旧版包内含 core-js 与 AbortController 补丁。
+- 旧版浏览器缺少 CSS grid、aspect-ratio 或 flex gap 时，`src/legacy-features.js` 给 `<html>` 加 `no-grid` / `no-aspect` / `no-flex-gap`，`scripts/legacy-css.mjs` 与 `src/legacy.css` 提供对应的布局回退；现代浏览器不会收到这些类名。
+- `npm run check:legacy-syntax` 检查旧版包语法；`npm run test:legacy` 在无台式机的环境里用 headless Chromium 分别以现代模式和旧版模式跑登录与发现页布局。真机 Android 6 尚未验证。
+
 ## 功能与边界
 
 - 使用仓库已有的红果官网目录、Android 匿名设备注册、App 搜索与数字分集及 App 播放模型；搜索优先使用应用接口，失败时回退官网搜索，不把推荐当作搜索结果。浏览器只请求同源 `/api/*`，由 Pages Functions 请求固定上游，避免浏览器跨域限制。未登录不能浏览目录、搜索、详情、封面、播放或管理线路；直接打开内容路由同样先登录。

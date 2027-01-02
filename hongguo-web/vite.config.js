@@ -1,5 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import legacy from '@vitejs/plugin-legacy';
+import legacyCss from './scripts/legacy-css.mjs';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { handleApi } from './api/handler.mjs';
@@ -45,7 +47,20 @@ export default defineConfig(({ mode }) => {
   const env = { SITE_PASSWORD: site.SITE_PASSWORD, WEB_PASSWORD: web.WEB_PASSWORD };
   return {
     base: './',
-    plugins: [react(), apiMiddleware(env)],
+    css: { postcss: { plugins: [legacyCss()] } },
+    plugins: [
+      react(),
+      // Android 6 (API 23) ships a WebView around Chrome 52: no ES modules, no optional chaining,
+      // no AbortController. The legacy plugin emits a nomodule ES5/SystemJS bundle with core-js
+      // polyfills; modern browsers keep the native module bundle.
+      legacy({
+        targets: ['Chrome >= 52', 'Android >= 6'],
+        modernPolyfills: false,
+        renderModernChunks: true,
+        additionalLegacyPolyfills: ['abortcontroller-polyfill/dist/polyfill-patch-fetch'],
+      }),
+      apiMiddleware(env),
+    ],
     server: { host: '0.0.0.0', port: 5173, allowedHosts: true },
     preview: { host: '0.0.0.0', port: 4173, allowedHosts: true },
     build: { target: 'es2020', outDir: 'dist', emptyOutDir: true },
