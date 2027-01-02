@@ -52,3 +52,12 @@ export function StreamPlayer({ url, referer = '', label = '视频', onFatal }) {
     {error && <p className="stream-error" role="alert">{error}</p>}
   </div>;
 }
+
+// Whether this browser can decode H.265 (HEVC). Many TV browsers play the audio of an HEVC stream but
+// show a black picture, so the page checks this before starting such a stream.
+export function canDecodeHevc() {
+  try {
+    const element = document.createElement('video');
+    return ['video/mp4; codecs="hvc1.1.6.L93.B0"', 'video/mp4; codecs="hev1.1.6.L93.B0"'].some(type => element.canPlayType(type) !== '');
+  } catch { return true; }
+}

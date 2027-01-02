@@ -7,6 +7,7 @@ import { AuthPanel, SettingsPanel } from './account.jsx';
 import LivePage from './live.jsx';
 import SourcesPage from './sources.jsx';
 import PageScrollButtons from './pagescroll.jsx';
+import { canDecodeHevc } from './media.jsx';
 
 const CATEGORIES = [
   { id: 'real-drama', label: '真人剧', short: '真人', icon: 'film', description: '都市情感 · 甜宠逆袭', color: 'real' },
@@ -173,6 +174,10 @@ function Detail({ selected, close, favorites, toggleFavorite, history, recordHis
     try {
       const data = await api(`playback/${item.seriesId}/${episode.vid}`, { signal: controller.signal });
       if (controller.signal.aborted) return;
+      if (data.codec === 'hevc' && !canDecodeHevc()) {
+        setPlay({ status: 'error', data: null, error: '这个片源是 H.265（HEVC）编码，当前浏览器无法解码，会出现有声没画面。可以换一集试试，或前往官网观看。' });
+        return;
+      }
       setPlay({ status: 'ready', data, error: '' });
     } catch (error) {
       if (error.name !== 'AbortError') setPlay({ status: 'error', data: null, error: error.message || '播放暂不可用。' });
@@ -385,7 +390,7 @@ export default function App() {
         {!gated && ['library', 'history'].includes(view) && <section className="browse-section personal-section"><header className="section-heading"><div><div className="heading-kicker">{view === 'library' ? 'YOUR COLLECTION' : 'PICK UP WHERE YOU LEFT OFF'}</div><h2><Icon name={view === 'library' ? 'heart' : 'history'} size={25} />{TITLES[view]}<span className="heading-dot" /></h2><p>{view === 'library' ? '喜欢的剧，收藏在这里。仅保存在当前浏览器。' : '继续上次的故事。观看进度仅保存在当前浏览器。'}</p></div>{view === 'history' && history.length > 0 && <button type="button" className="button secondary small" onClick={() => { if (window.confirm('确定清空当前浏览器的观看历史吗？')) { setHistory([]); notify('观看历史已清空'); } }}><Icon name="trash" size={17} />清空历史</button>}</header>{(view === 'library' ? favorites : history).length ? <div className="poster-grid">{(view === 'library' ? favorites : history).map(item => <Poster key={item.seriesId} item={item} onOpen={open} history={view === 'history'} />)}</div> : <Empty icon={view === 'library' ? 'heart' : 'history'} title={view === 'library' ? '还没有追剧' : '还没有观看记录'} text={view === 'library' ? '在剧集详情里点击「加入追剧」，就能在这里找到它。' : '播放一部短剧后，观看进度会自动保存在当前浏览器。'} action="去发现短剧" onAction={() => navigate('discover')} />}</section>}
         {!gated && <footer className="main-footer"><span>红果短剧 <b>·</b> 好故事，随时开场。</span><div><button type="button" onClick={() => setAbout(true)}>关于网页端</button><a href="https://hongguoduanju.com/" target="_blank" rel="noreferrer">红果官网 <Icon name="external" size={13} /></a></div></footer>}
       </main>
-      {!gated && <PageScrollButtons targetRef={contentRef} />}
+      {!gated && (view === 'sources' || view === 'live') && <PageScrollButtons targetRef={contentRef} />}
     </div>
     {!gated && <nav className="mobile-nav" aria-label="移动导航">{NAV.map(item => <button type="button" key={item.id} className={view === item.id ? 'active' : ''} onClick={() => navigate(item.id)} aria-label={item.label} aria-current={view === item.id ? 'page' : undefined}><Icon name={item.icon} size={22} /><span>{item.short}</span></button>)}<button type="button" className={view === 'settings' ? 'active' : ''} onClick={() => navigate('settings')} aria-label="设置" aria-current={view === 'settings' ? 'page' : undefined}><Icon name="settings" size={22} /><span>设置</span></button></nav>}
     {!gated && selected && <Detail key={selected.seriesId} selected={selected} close={close} favorites={favorites} toggleFavorite={toggleFavorite} history={history} recordHistory={recordHistory} notify={notify} preferences={preferences} />}
