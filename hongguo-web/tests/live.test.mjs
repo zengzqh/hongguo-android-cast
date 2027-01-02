@@ -2,7 +2,7 @@ import test, { before } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleApi as rawHandleApi } from '../api/handler.mjs';
 import { fixtureSession, TEST_PASSWORD, ORIGIN } from './fixtures.mjs';
-import { parseCmsEpisodes, parseCmsList, parseM3u, parseTvBoxConfig, publicUrl, rewritePlaylist } from '../api/live-core.mjs';
+import { LIVE_PROVINCES, LIVE_PUBLIC, TVBOX_PRESETS, parseCmsEpisodes, parseCmsList, parseM3u, parseTvBoxConfig, publicUrl, rewritePlaylist } from '../api/live-core.mjs';
 
 let cookie = '';
 const handleApi = (request, options = {}) => rawHandleApi(request, { env: { SITE_PASSWORD: TEST_PASSWORD }, ...options });
@@ -102,4 +102,32 @@ test('CMS detail route proxies the upstream JSON and returns episodes', async ()
   assert.equal(response.status, 200);
   const data = await response.json();
   assert.equal(data.title, '样片'); assert.equal(data.sources[0].episodes[0].url, 'https://v.example.com/1.m3u8');
+});
+
+test('CMS play lines: direct media lines come before HTML share pages, TVBox @Referer is kept', () => {
+  const sources = parseCmsEpisodes({ vod_play_from: 'feifan$$$ffm3u8', vod_play_url: '第1集$https://share.example.com/p1.html#第2集$https://share.example.com/p2.html$$$第1集$https://cdn.example.com/1/index.m3u8@Referer=https://site.example.com/' });
+  assert.deepEqual(sources.map(row => row.name), ['ffm3u8', 'feifan']);
+  assert.equal(sources[0].episodes[0].url, 'https://cdn.example.com/1/index.m3u8');
+  assert.equal(sources[0].episodes[0].referer, 'https://site.example.com/');
+  assert.equal(sources[1].episodes[0].referer, '');
+});
+
+test('stream route forwards a public Referer and refuses a private one', async () => {
+  const seen = [];
+  const fetch = async (url, init) => { seen.push(init.headers); return new Response('#EXTM3U\n#EXTINF:4,\nseg.ts\n', { headers: { 'content-type': 'application/vnd.apple.mpegurl' } }); };
+  const target = encodeURIComponent('https://cdn.example.com/1/index.m3u8');
+  const withRef = await handleApi(get(`/api/live/stream?url=${target}&ref=${encodeURIComponent('https://site.example.com/')}`), { fetch });
+  assert.match(await withRef.text(), /ref=https%3A%2F%2Fsite\.example\.com%2F/, 'segments keep the referer');
+  assert.equal(seen[0].Referer, 'https://site.example.com/');
+  await handleApi(get(`/api/live/stream?url=${target}&ref=${encodeURIComponent('http://192.168.1.9/')}`), { fetch });
+  assert.equal(seen[1].Referer, undefined, 'private referer is not forwarded');
+});
+
+test('built-in live and TVBox lists match the app: 4 public playlists, 55 province/ISP playlists, 6 TVBox presets', () => {
+  assert.equal(LIVE_PUBLIC.length, 4);
+  assert.equal(LIVE_PROVINCES.length, 55);
+  assert.equal(new Set(LIVE_PROVINCES.map(row => row.province)).size, 29);
+  assert.ok(LIVE_PROVINCES.every(row => publicUrl(row.url)), 'every built-in playlist is a public URL');
+  assert.equal(TVBOX_PRESETS.length, 6);
+  assert.ok(TVBOX_PRESETS.every(row => publicUrl(row.url)), 'every built-in TVBox preset is a public URL');
 });

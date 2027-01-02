@@ -43,3 +43,8 @@
 .cms-group .episode-grid button.active { border-color: #694149; color: #ff776b; background: #2b2028; }
 .source-form { max-width: 520px; }
 @media (max-width: 800px) { .live-grid { grid-template-columns: 1fr; } }
+
+/* Built-in source pickers (province / ISP). */
+.live-panel .live-form { display: grid; gap: 10px; }
+.live-panel .live-form label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: #e3e6ef; }
+.live-panel .live-form select { height: 38px; border-radius: 7px; border: 1px solid #353b4a; background: #12151d; color: #f4f4f7; padding: 0 9px; font-size: 12px; }

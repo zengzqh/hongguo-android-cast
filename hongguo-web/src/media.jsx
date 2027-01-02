@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 // Same-origin proxy path for an upstream stream (server checks the URL, see api/live.mjs).
-export function streamHref(url) { return `./api/live/stream?url=${encodeURIComponent(url)}`; }
+export function streamHref(url, referer = '') { return `./api/live/stream?url=${encodeURIComponent(url)}${referer ? `&ref=${encodeURIComponent(referer)}` : ''}`; }
 
 // hls.js drives HLS where MediaSource exists (Chrome 52+ on Android 6 has MSE); other media
 // (MP4) and browsers without MSE use the native <video> element.
@@ -9,14 +9,20 @@ export function streamHref(url) { return `./api/live/stream?url=${encodeURICompo
 let hlsModule = null;
 const loadHls = () => (hlsModule ||= import('hls.js/light').then(module => module.default));
 
-export function StreamPlayer({ url, label = '视频' }) {
+// onFatal(): the stream could not be played; the parent may switch to another episode.
+export function StreamPlayer({ url, referer = '', label = '视频', onFatal }) {
   const video = useRef(null);
   const [error, setError] = useState('');
+  const fatalRef = useRef(onFatal);
+  fatalRef.current = onFatal;
+  const fail = message => {
+    if (fatalRef.current) fatalRef.current(message); else setError(message);
+  };
   useEffect(() => {
     const element = video.current;
     if (!element || !url) return undefined;
     setError('');
-    const src = streamHref(url);
+    const src = streamHref(url, referer);
     let hls = null;
     let alive = true;
     const start = async () => {
@@ -24,7 +30,7 @@ export function StreamPlayer({ url, label = '视频' }) {
       if (!alive) return;
       if (Hls && Hls.isSupported()) {
         hls = new Hls({ maxBufferLength: 30, maxMaxBufferLength: 60 });
-        hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) setError(`${label}无法播放，可以换一个线路或稍后重试。`); });
+        hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) fail(`${label}无法播放，可以换一个线路或稍后重试。`); });
         hls.loadSource(src);
         hls.attachMedia(element);
       } else {
@@ -40,9 +46,9 @@ export function StreamPlayer({ url, label = '视频' }) {
       element.removeAttribute('src');
       element.load();
     };
-  }, [url]);
+  }, [url, referer]);
   return <div className="stream-player">
-    <video ref={video} controls playsInline preload="metadata" referrerPolicy="no-referrer" onError={() => setError(`${label}加载失败，可以换一个线路或稍后重试。`)} />
+    <video ref={video} controls playsInline preload="metadata" referrerPolicy="no-referrer" onError={() => fail(`${label}加载失败，可以换一个线路或稍后重试。`)} />
     {error && <p className="stream-error" role="alert">{error}</p>}
   </div>;
 }

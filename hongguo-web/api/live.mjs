@@ -64,7 +64,7 @@ async function upstream(fetcher, start, { headers = {}, signal, label = '上游'
   throw fail('上游跳转次数过多', 502, 'UPSTREAM_REDIRECT_LOOP');
 }
 
-function proxyPath(target) { return `/api/live/stream?url=${encodeURIComponent(target)}`; }
+function proxyPath(target, referer = '') { return `/api/live/stream?url=${encodeURIComponent(target)}${referer ? `&ref=${encodeURIComponent(referer)}` : ''}`; }
 
 function isPlaylist(url, type) {
   return /\.m3u8?(?:$|\?)/i.test(url) || /mpegurl/i.test(type);
@@ -83,7 +83,12 @@ async function m3uRoute(fetcher, request, url) {
 async function streamRoute(fetcher, request, url) {
   const raw = url.searchParams.get('url') || '';
   const range = request.headers.get('range');
-  const { response, url: finalUrl } = await upstream(fetcher, raw, { headers: range && /^bytes=\d*-\d*$/.test(range) ? { Range: range } : {}, label: '视频源' });
+  // Optional Referer from a TVBox play entry (@Referer=...). Only a public URL is forwarded.
+  const referer = publicUrl(url.searchParams.get('ref') || '');
+  const forward = {};
+  if (range && /^bytes=\d*-\d*$/.test(range)) forward.Range = range;
+  if (referer) forward.Referer = referer;
+  const { response, url: finalUrl } = await upstream(fetcher, raw, { headers: forward, label: '视频源' });
   if (!response.ok && response.status !== 206) {
     await response.body?.cancel().catch(() => {});
     throw fail(`视频源不可用（HTTP ${response.status}）`, 502, 'UPSTREAM_HTTP');
@@ -91,7 +96,7 @@ async function streamRoute(fetcher, request, url) {
   const type = response.headers.get('content-type') || '';
   if (isPlaylist(finalUrl, type)) {
     const text = await readBounded(response, MAX_PLAYLIST, '播放列表');
-    const body = rewritePlaylist(text, finalUrl, proxyPath);
+    const body = rewritePlaylist(text, finalUrl, target => proxyPath(target, referer));
     return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers: { 'Content-Type': 'application/vnd.apple.mpegurl; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
   }
   const headers = { 'Content-Type': type || 'application/octet-stream', 'Cache-Control': 'no-store', 'Accept-Ranges': response.headers.get('accept-ranges') || 'bytes', 'X-Content-Type-Options': 'nosniff' };

@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import { readStore, writeStore } from './storage.js';
-import { CMS_PRESETS } from '../api/live-core.mjs';
+import { CMS_PRESETS, TVBOX_PRESETS } from '../api/live-core.mjs';
 import { StreamPlayer } from './media.jsx';
 import Icon from './icons.jsx';
 
@@ -17,6 +17,10 @@ export default function SourcesPage({ notify }) {
   const [source, setSource] = useState(null);
   const saveCustom = next => { setCustom(next); writeStore(CUSTOM_KEY, next); };
   const choose = row => { setSource(row); };
+  // Bring the film browser into view after a source is picked (it sits below the tabs).
+  useEffect(() => {
+    if (source) document.querySelector('.cms-browser')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [source]);
 
   return <section className="browse-section sources-section" aria-label="影视源">
     <header className="section-heading">
@@ -71,6 +75,7 @@ function TvBoxConfigs({ choose, saveCustom, custom, notify }) {
     catch (failure) { setError(failure.message || '配置读取失败'); }
     finally { setLoading(false); }
   };
+  const sitesOf = list => list.filter(site => site.supported).length;
   const addSite = site => {
     if (custom.some(row => row.api === site.api)) { notify?.('该站点已在自定义接口中'); return; }
     saveCustom([{ id: newId(), name: site.name, api: site.api }, ...custom].slice(0, 40));
@@ -85,6 +90,17 @@ function TvBoxConfigs({ choose, saveCustom, custom, notify }) {
     load(url, url);
   };
   return <>
+    <p className="count-note">应用内置的 TVBox 内容：</p>
+    <ul className="source-list">
+      <li><button type="button" className={active === 'builtin_maccms' ? 'active' : ''} onClick={() => setActive('builtin_maccms')}><strong>精选直连仓</strong><small>免 Jar · 20 站优选（与应用一致）</small></button></li>
+    </ul>
+    {active === 'builtin_maccms' && <ul className="source-list">{CMS_PRESETS.map(row => <li key={row.id}>
+      <button type="button" onClick={() => choose(row)}><strong>{row.name}</strong><small>JSON 接口 · 点击浏览</small></button>
+      <button type="button" className="button secondary small" onClick={() => addSite({ name: row.name, api: row.api })}>加入自定义</button>
+    </li>)}</ul>}
+    <ul className="source-list">{TVBOX_PRESETS.map(row => <li key={row.id}>
+      <button type="button" className={active === row.url ? 'active' : ''} onClick={() => load(row.url, row.url)} disabled={loading}><strong>{row.name}</strong><small>{row.tag}{row.needsJar ? ' · 仅 JSON 站可用' : ''}</small></button>
+    </li>)}</ul>
     <form className="live-form source-form" onSubmit={submit}>
       <label>TVBox 配置地址（JSON）<input value={address} onChange={event => setAddress(event.target.value)} maxLength={2048} type="url" required placeholder="https://example.com/config.json" /></label>
       <button type="submit" className="button primary small" disabled={loading}><Icon name="plus" size={16} />读取配置</button>
@@ -96,7 +112,7 @@ function TvBoxConfigs({ choose, saveCustom, custom, notify }) {
     {loading && <p className="count-note" role="status">正在读取配置…</p>}
     {error && <div className="inline-error"><span>{error}</span></div>}
     {data && <>
-      <p className="count-note">共 {data.total} 个站点，可直接使用 {data.sites.filter(site => site.supported).length} 个{data.spiderCount ? `；${data.spiderCount} 个需要 JS/Jar 爬虫或 XML 接口，网页端暂不支持` : ''}。</p>
+      <p className="count-note">共 {data.total} 个站点，可直接使用 {sitesOf(data.sites)} 个{data.spiderCount ? `；${data.spiderCount} 个需要 JS/Jar 爬虫或 XML 接口，网页端暂不支持` : ''}。</p>
       <ul className="source-list">{data.sites.map(site => <li key={site.key}>
         {site.supported
           ? <><button type="button" onClick={() => choose({ id: site.key, name: site.name, api: site.api })}><strong>{site.name}</strong><small>JSON 接口 · 点击浏览</small></button>
@@ -119,6 +135,20 @@ function CmsBrowser({ source }) {
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [playing, setPlaying] = useState(null);
+  const [playFailed, setPlayFailed] = useState('');
+  const detailRef = useRef(null);
+  const flat = detail?.sources?.flatMap(group => group.episodes.map(episode => ({ ...episode, from: group.name }))) || [];
+  useEffect(() => {
+    if (detail?.id && detailRef.current) detailRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [detail?.id]);
+  // A line that fails to play moves on to the next episode (at most three automatic switches per pick).
+  const onPlayFailed = message => {
+    const index = flat.findIndex(item => item.url === playing?.url);
+    const next = flat[index + 1];
+    if (next && (playing.tries || 0) < 3) { setPlayFailed(''); setPlaying({ ...next, tries: (playing.tries || 0) + 1 }); }
+    else setPlayFailed(message);
+  };
+  const pick = (episode, from) => { setPlayFailed(''); setPlaying({ name: episode.name, url: episode.url, referer: episode.referer || '', from, tries: 0 }); };
 
   useEffect(() => {
     let alive = true;
@@ -138,12 +168,13 @@ function CmsBrowser({ source }) {
       const data = await api(`cms/detail?${new URLSearchParams({ api: source.api, id: row.id })}`);
       setDetail(data);
       const first = data.sources?.[0]?.episodes?.[0];
-      if (first) setPlaying({ name: first.name, url: first.url, from: data.sources[0].name });
+      setPlayFailed('');
+      if (first) setPlaying({ name: first.name, url: first.url, referer: first.referer || '', from: data.sources[0].name, tries: 0 });
     } catch (failure) { setDetail({ id: row.id, title: row.title, sources: [], error: failure.message }); }
     finally { setDetailLoading(false); }
   };
 
-  return <div className="cms-browser">
+  return <div className="cms-browser" ref={detailRef}>
     <form className="page-search" onSubmit={event => { event.preventDefault(); setPage(1); setQuery(keyword.trim()); }} role="search">
       <Icon name="search" size={21} />
       <input value={keyword} onChange={event => setKeyword(event.target.value)} placeholder={`在 ${source.name} 中搜索`} aria-label="搜索影视" maxLength={80} />
@@ -172,10 +203,11 @@ function CmsBrowser({ source }) {
       {detailLoading && <p className="count-note" role="status">正在读取分集…</p>}
       {detail.error && <div className="inline-error"><span>{detail.error}</span></div>}
       {detail.description && <p className="cms-desc">{detail.description}</p>}
-      {playing && <><StreamPlayer url={playing.url} label="影片" /><p className="count-note">{playing.from} · {playing.name}</p></>}
+      {playing && <><StreamPlayer url={playing.url} referer={playing.referer} label="影片" onFatal={onPlayFailed} /><p className="count-note">{playing.from} · {playing.name}{playing.tries ? '（已自动切换到下一集）' : ''}</p></>}
+      {playFailed && <div className="inline-error" role="alert"><span>{playFailed}</span></div>}
       {detail.sources?.map(group => <div className="cms-group" key={group.name}>
         <h4>{group.name}</h4>
-        <div className="episode-grid">{group.episodes.map((episode, index) => <button type="button" key={`${episode.url}-${index}`} className={playing?.url === episode.url ? 'active' : ''} onClick={() => setPlaying({ name: episode.name, url: episode.url, from: group.name })}>{episode.name}</button>)}</div>
+        <div className="episode-grid">{group.episodes.map((episode, index) => <button type="button" key={`${episode.url}-${index}`} className={playing?.url === episode.url ? 'active' : ''} onClick={() => pick(episode, group.name)}>{episode.name}</button>)}</div>
       </div>)}
       {!detailLoading && !detail.error && !detail.sources?.length && <p className="count-note">该影片没有可播放的分集。</p>}
     </div>}

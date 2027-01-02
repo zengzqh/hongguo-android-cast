@@ -72,15 +72,18 @@ try {
   await page.getByRole('button', { name: '进入短剧' }).click();
   await page.getByRole('heading', { name: /好剧开场，\s*一集入坑。/ }).waitFor();
 
-  // Live TV: paste an M3U playlist, then filter and play a channel.
+  // Live TV: the built-in public playlist loads, a province and ISP can be switched, a channel plays.
   await page.goto(`${origin}/#live`, { waitUntil: 'networkidle' });
   await page.getByRole('heading', { name: '直播', exact: true }).waitFor();
-  await page.locator('.live-paste summary').click();
-  await page.locator('.live-paste textarea').fill('#EXTM3U\n#EXTINF:-1 group-title="央视",CCTV-1\nhttps://live.example.com/cctv1.m3u8\n#EXTINF:-1 group-title="卫视",湖南卫视\nhttp://192.168.1.9/private.m3u8\n#EXTINF:-1 group-title="卫视",湖南卫视\nhttps://live.example.com/hunan.m3u8\n');
-  await page.getByRole('button', { name: '解析粘贴内容' }).click();
   await page.getByRole('button', { name: /CCTV-1/ }).waitFor();
-  assert.equal(await page.locator('.channel-list li').count(), 2, 'private URL is dropped from the pasted playlist');
-  await page.getByRole('button', { name: /CCTV-1/ }).click();
+  assert.equal(await page.locator('.channel-list li').count(), 2, 'built-in public playlist loads its channels');
+  assert.ok(calls.some(item => item.startsWith('/api/live/m3u') && item.includes(encodeURIComponent('raw.githubusercontent.com/vbskycn'))), 'built-in vbskycn playlist requested');
+  await page.getByLabel('省份').selectOption('上海');
+  assert.equal(await page.getByLabel('运营商').locator('option').count(), 2, 'Shanghai has unicom and mobile playlists');
+  await page.getByLabel('运营商').selectOption({ label: '联通' });
+  await page.waitForFunction(() => document.querySelectorAll('.channel-list li').length === 2);
+  assert.ok(calls.some(item => item.includes(encodeURIComponent('shanghai-unicom.m3u'))), 'province/ISP playlist requested from the built-in list');
+  await page.getByRole('button', { name: /湖南卫视/ }).click();
   await page.locator('.live-now video').waitFor();
   await page.screenshot({ path: path.join(shots, 'live.png') });
 
@@ -94,6 +97,9 @@ try {
   await page.getByRole('button', { name: '打开样片甲' }).click();
   await page.locator('.cms-detail .episode-grid button').first().waitFor();
   assert.equal(await page.locator('.cms-detail .episode-grid button').count(), 2);
+  // Both test episodes fail to load, so playback moves to the next episode and then reports the failure.
+  await page.getByText('已自动切换到下一集').waitFor({ timeout: 45_000 });
+  await page.getByRole('alert').waitFor({ timeout: 45_000 });
   await page.screenshot({ path: path.join(shots, 'sources.png'), fullPage: true });
 
   // TVBox config: supported sites are listed, unsupported ones are explained.
@@ -102,9 +108,17 @@ try {
   await page.getByRole('button', { name: '读取配置' }).click();
   await page.getByText('测试站甲').waitFor();
   assert.match(await page.locator('.sources-section').innerText(), /JS\/Jar|XML 接口暂不支持/);
-  await page.getByRole('button', { name: '加入自定义' }).click();
+  await page.locator('.source-list li', { hasText: '测试站甲' }).getByRole('button', { name: '加入自定义' }).click();
   await page.getByRole('tab', { name: '自定义接口' }).click();
   await page.locator('.source-list button', { hasText: '测试站甲' }).first().waitFor();
+
+  // Built-in TVBox content: the 20-site pack and the app's TVBox presets, listed without adding anything.
+  await page.getByRole('tab', { name: 'TVBox 配置' }).click();
+  await page.getByRole('button', { name: /精选直连仓/ }).click();
+  assert.equal(await page.locator('.sources-section .source-list button', { hasText: '量子资源' }).count(), 1, 'built-in pack sites appear under TVBox');
+  await page.getByRole('button', { name: /饭太硬/ }).click();
+  await page.waitForFunction(() => document.querySelector('.sources-section')?.innerText.includes('共 3 个站点'));
+  assert.ok(calls.some(item => item.startsWith('/api/tvbox/config') && item.includes(encodeURIComponent('http://www.饭太硬.net/tv'))), 'built-in TVBox preset requested from the server');
 
   assert.deepEqual(errors, [], 'no page errors');
   console.log(`Live and source browser checks passed; screenshots in ${shots}.`);
