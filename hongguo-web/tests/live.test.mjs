@@ -137,3 +137,17 @@ test('CMS covers: relative art is resolved against the API host, unsafe art is d
   assert.equal(list.items[0].cover, 'https://api.example.com/upload/a.jpg');
   assert.equal(list.items[1].cover, '');
 });
+
+test('CMS list without covers fills them from one batched detail request', async () => {
+  const calls = [];
+  const fetch = async url => {
+    calls.push(url);
+    if (url.includes('ac=detail')) return new Response(JSON.stringify({ list: [{ vod_id: 11, vod_pic: 'https://img.example.com/11.jpg' }] }), { headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify({ page: 1, pagecount: 1, list: [{ vod_id: 11, vod_name: '无图' }, { vod_id: 12, vod_name: '有图', vod_pic: 'https://img.example.com/12.jpg' }] }), { headers: { 'content-type': 'application/json' } });
+  };
+  const response = await handleApi(get(`/api/cms/list?api=${encodeURIComponent('https://cms.example.com/api.php/provide/vod/')}&pg=1`), { fetch });
+  const body = await response.json();
+  assert.equal(body.items[0].cover, 'https://img.example.com/11.jpg');
+  assert.equal(body.items[1].cover, 'https://img.example.com/12.jpg');
+  assert.equal(calls.filter(url => url.includes('ac=detail')).length, 1, 'one batched detail call');
+});

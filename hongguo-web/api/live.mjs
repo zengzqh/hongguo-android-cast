@@ -123,6 +123,15 @@ async function cmsListRoute(fetcher, request, url) {
   const payload = await cmsFetch(fetcher, api, { ac: 'list', t: (url.searchParams.get('t') || '').replace(/[^\d]/g, '').slice(0, 10), pg: page(url.searchParams.get('pg')), wd: keyword });
   const parsed = parseCmsList(payload, api);
   if (!parsed) throw fail('影视源返回的列表格式不正确', 502, 'CMS_FORMAT');
+  // Some sites leave vod_pic out of ac=list but include it in ac=detail. Fill the gaps with one batched detail call.
+  const missing = parsed.items.filter(item => !item.cover && /^\d{1,12}$/.test(item.id)).map(item => item.id).slice(0, 20);
+  if (missing.length) {
+    try {
+      const detail = await cmsFetch(fetcher, api, { ac: 'detail', ids: missing.join(',') });
+      const covers = new Map((Array.isArray(detail?.list) ? detail.list : []).map(row => [String(row.vod_id), coverUrl(row.vod_pic, api)]));
+      for (const item of parsed.items) if (!item.cover && covers.get(item.id)) item.cover = covers.get(item.id);
+    } catch { /* covers are optional; the list still shows */ }
+  }
   return json(parsed);
 }
 
